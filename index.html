@@ -1237,6 +1237,16 @@ body.ase-mode.ase-tas #gp #gpPageBack { display: none !important; }
 .gua-t td .tag { margin: 2px auto; }
 .gua-rec > span:first-child { display: grid; gap: 4px; }
 .gua-acts { gap: 4px 12px; }
+.gua-acts, .gua-acts-c { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gua-acts-c { flex-direction: column; align-items: stretch; margin-top: 4px; }
+.gua-act { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 5px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+.gua-act:hover { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-color: var(--accent); }
+.gua-act.ghost { background: transparent; border-color: var(--line); color: var(--ink-2); font-weight: 500; }
+.gua-act.ghost:hover { border-color: var(--ink-2); }
+.gua-st { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.gua-st.warn { background: color-mix(in srgb, #d9822b 14%, transparent); color: #a85a12; }
+.gua-t td .gua-act { font-size: 12px; min-height: 28px; padding: 4px 10px; white-space: normal; }
+.gua-t td .gua-st { font-size: 12px; justify-content: center; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -10263,17 +10273,11 @@ body.ase-mode.ase-tas #gp #gpPageBack { display: none !important; }
       if (ase) {
         if (g) nodes.push(el('b', { text: mine ? 'Vos' : (g.nombre || 'Ocupada') }));
         var meA = gGet('asesores', ase); if (!g && !past && meA && !aseGuardiaOK(meA, f)) nodes.push(el('span', { class: 'sm', text: meA.activo === false ? 'Dado de baja' : 'En pausa' }));
-        else if (!g && !past) nodes.push(el('button', { type: 'button', class: 'btn sm-btn', text: 'Anotarme', onclick: function () { guaSet(id, { fecha: f, turno: t, aseId: ase, nombre: window.ASE_MODE ? aseFull({ nombre: (gGet('asesores', ase) || {}).nombre || window.ASE_MODE.nombre || '' }) : aseName(ase), creado: new Date().toISOString(), por: meNameSafe() }); toast('Anotado en la guardia del ' + guaDia(f) + ', ' + GUA_T[t].h + '.', { action: { label: 'Agendar', fn: function () { window.open(guaOutlook({ fecha: f, turno: t }), '_blank'); } } }); guaRefresh(); } }));
-        if (mine && !past) {
-          nodes.push(el('a', { class: 'g-link-btn sm', href: guaOutlook(g), target: '_blank', rel: 'noopener', text: 'Agendar en Outlook' }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Descargar (.ics)', onclick: function () { guaIcs(g); } }));
-          if (g.busca) nodes.push(el('span', { class: 'tag warn', text: 'Pediste reemplazo' }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Cancelar pedido', onclick: function () { guaPatch(g, { busca: null, buscaMail: '' }, 'Canceló el pedido de reemplazo'); } }));
-          else if (g.cambio) { var gc = guaById(g.cambio.conId); nodes.push(el('span', { class: 'tag warn', text: 'Cambio propuesto' + (gc ? ' a ' + String(gc.nombre || '').split(' ')[0] : '') }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Cancelar propuesta', onclick: function () { guaPatch(g, { cambio: null, cambioMail: '' }, 'Canceló la propuesta de cambio'); } })); }
-          else nodes.push(el('button', { type: 'button', class: 'g-link-btn sm', text: 'Pedir que me cubran', onclick: function () { guaPedirReemplazo(g); } }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Proponer un cambio', onclick: function () { guaProponerCambio(g, ase); } }));
-          if (guaHoras(g) > 48 && !g.busca && !g.cambio) nodes.push(el('button', { type: 'button', class: 'g-link-btn sm', text: 'Darme de baja', onclick: function () { guaDel(id); guaRefresh(); } }));
-        }
+        else if (!g && !past) nodes.push(el('button', { type: 'button', class: 'btn sm-btn', text: 'Anotarme', onclick: function () { guaSet(id, { fecha: f, turno: t, aseId: ase, nombre: window.ASE_MODE ? aseFull({ nombre: (gGet('asesores', ase) || {}).nombre || window.ASE_MODE.nombre || '' }) : aseName(ase), creado: new Date().toISOString(), por: meNameSafe() }); toast('Anotado en la guardia del ' + guaDia(f) + ', ' + GUA_T[t].h + '. Te llega la invitación al calendario.'); guaRefresh(); } }));
+        if (mine && !past) nodes.push(el('div', { class: 'gua-acts-c' }, guaMisAcciones(g)));
         if (g && !mine && !past && g.busca) {
           nodes.push(el('span', { class: 'tag warn', text: 'Busca reemplazo' }));
-          if (meA && aseGuardiaOK(meA, f)) nodes.push(el('button', { type: 'button', class: 'btn sm-btn primary', text: 'Cubrir', onclick: function () { guaCubrir(g, ase); } }));
+          if (meA && aseGuardiaOK(meA, f)) nodes.push(el('button', { type: 'button', class: 'gua-act', onclick: function () { guaCubrir(g, ase); } }, icon('hand', 15), 'Cubrir'));
         }
       } else {
         var s = el('select', { 'aria-label': 'Guardia ' + guaDia(f) + ' ' + GUA_T[t].h }, [el('option', { value: '', text: past ? '—' : 'Libre' })].concat(G.asesores.filter(function (a) { return aseGuardiaOK(a, f) || (g && g.aseId === a.id); }).sort(function (x, y) { return aseFull(x).localeCompare(aseFull(y), 'es'); }).map(function (a) { return el('option', { value: a.id, text: aseFull(a) }); })));
@@ -10335,11 +10339,11 @@ body.ase-mode.ase-tas #gp #gpPageBack { display: none !important; }
     var N = guaNav('guaWa', function () { gFill(); });
     var mias = G.guardias.filter(function (g) { return g.aseId === a.id && g.fecha >= todayStr(); }).sort(function (x, y) { return guaInicio(x) - guaInicio(y); });
     gBody([el('div', { class: 'g-pane' },
-      el('p', { class: 'sm', text: 'Anotate en las guardias de la semana. Lunes a viernes de 10 a 14 y de 14 a 18 hs; sábados de 10 a 14 hs. Te llega un recordatorio 48 hs antes.' }),
+      el('p', { class: 'sm', text: 'Anotate en las guardias de la semana. Lunes a viernes de 10 a 14 y de 14 a 18 hs; sábados de 10 a 14 hs. Al anotarte te llega la invitación al calendario y un recordatorio 48 hs antes. Una vez tomada, la guardia es tuya: si no podés ir, pedí que te cubran o proponé un cambio.' }),
       el('p', { class: 'banner-lite', text: GUA_MSG }),
       N.bar, guaSemana(N.lun, a.id),
       el('section', { class: 'g-sec' }, el('h3', { class: 'g-sec-h', text: 'Tus próximas guardias' }),
-        mias.length ? el('div', { class: 'g-links' }, mias.map(function (g) { return el('div', { class: 'gua-rec' }, el('span', {}, el('b', { text: guaDia(g.fecha) + ' · ' + GUA_T[g.turno].h }), el('span', { class: 'row-wrap gua-acts' }, guaMisAcciones(g))), el('span', { class: 'row-wrap' }, el('a', { class: 'btn ghost sm-btn', href: guaOutlook(g), target: '_blank', rel: 'noopener', text: 'Agregar a Outlook' }), el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Descargar para Outlook (.ics)', onclick: function () { guaIcs(g); } }), el('a', { class: 'btn ghost sm-btn', href: guaGcal(g), target: '_blank', rel: 'noopener', text: 'Google Calendar' }))); })) : el('p', { class: 'hint', text: 'Todavía no te anotaste.' })))]);
+        mias.length ? el('div', { class: 'g-links' }, mias.map(function (g) { return el('div', { class: 'gua-rec' }, el('b', { text: guaDia(g.fecha) + ' · ' + GUA_T[g.turno].h }), el('span', { class: 'gua-acts' }, guaMisAcciones(g))); })) : el('p', { class: 'hint', text: 'Todavía no te anotaste.' })))]);
   }
   /* recordatorio en la plataforma: aviso en el resumen del asesor */
   aseResumen = (function (o) { return function (a) {
@@ -10770,11 +10774,14 @@ body.ase-mode.ase-tas #gp #gpPageBack { display: none !important; }
   asePreviewEnd = (function (o) { return function () { var r = o.apply(this, arguments); aseSideSync(); return r; }; })(asePreviewEnd);
 
 
+  ICONS.swap = '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>';
+  ICONS.hand = '<path d="M18 11V6a2 2 0 0 0-4 0v1"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>';
   function guaMisAcciones(g) {
     if (guaHoras(g) <= 0) return [];
-    if (g.busca) return [el('span', { class: 'tag warn', text: 'Pediste reemplazo' }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Cancelar pedido', onclick: function () { guaPatch(g, { busca: null, buscaMail: '' }, 'Canceló el pedido de reemplazo'); } })];
-    if (g.cambio) { var gc = guaById(g.cambio.conId); return [el('span', { class: 'tag warn', text: 'Cambio propuesto' + (gc ? ' a ' + String(gc.nombre || '').split(' ')[0] : '') }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Cancelar propuesta', onclick: function () { guaPatch(g, { cambio: null, cambioMail: '' }, 'Canceló la propuesta de cambio'); } })]; }
-    return [el('button', { type: 'button', class: 'g-link-btn sm', text: 'Pedir que me cubran', onclick: function () { guaPedirReemplazo(g); } }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Proponer un cambio', onclick: function () { guaProponerCambio(g, g.aseId); } })];
+    if (g.busca) return [el('span', { class: 'gua-st warn' }, icon('hand', 15), 'Buscando quién te cubra'), el('button', { type: 'button', class: 'gua-act ghost', text: 'Cancelar pedido', onclick: function () { guaPatch(g, { busca: null, buscaMail: '' }, 'Canceló el pedido de reemplazo'); } })];
+    if (g.cambio) { var gc = guaById(g.cambio.conId); return [el('span', { class: 'gua-st warn' }, icon('swap', 15), 'Cambio propuesto' + (gc ? ' a ' + String(gc.nombre || '').split(' ')[0] : '')), el('button', { type: 'button', class: 'gua-act ghost', text: 'Cancelar propuesta', onclick: function () { guaPatch(g, { cambio: null, cambioMail: '' }, 'Canceló la propuesta de cambio'); } })]; }
+    return [el('button', { type: 'button', class: 'gua-act', title: 'Avisa a los demás asesores para que alguien la tome', onclick: function () { guaPedirReemplazo(g); } }, icon('hand', 16), 'Pedir que me cubran'),
+      el('button', { type: 'button', class: 'gua-act', title: 'Ofrecerla a cambio de la guardia de otro asesor', onclick: function () { guaProponerCambio(g, g.aseId); } }, icon('swap', 16), 'Proponer un cambio')];
   }
   /* ===================== Guardias: pedir reemplazo y cambios entre asesores ===================== */
   function guaById(id) { return G.guardias.filter(function (g) { return g.id === id; })[0] || null; }
@@ -10788,15 +10795,14 @@ body.ase-mode.ase-tas #gp #gpPageBack { display: none !important; }
     guaPatch(g, Object.assign({ aseId: aid, nombre: nombre, busca: null, buscaMail: '', cambio: null, cambioMail: '', calBorrar: g.calId || g.calBorrar || '', calId: '', mailEl: '' }, extra || {}), log);
   }
   async function guaPedirReemplazo(g) {
-    var mot = el('input', { type: 'text', placeholder: 'Opcional: por qué no podés' });
-    var ok = await showModal('Pedir que te cubran', el('div', { class: 'field' },
+    var ok = await showModal('Pedir que te cubran', el('div', {},
       el('p', {}, 'Guardia del ', el('b', { text: guaDia(g.fecha) + ', ' + GUA_T[g.turno].h }), '.'),
-      el('p', { class: 'sm', text: 'Les llega un aviso a los demás asesores y la guardia aparece en la grilla con el botón "Cubrir". Hasta que alguien la tome, seguís siendo responsable de cubrirla.' }), fld('Motivo', mot)), [
+      el('p', { class: 'sm', text: 'Les avisamos a los demás asesores y la guardia aparece en la grilla para que alguien la tome. Hasta que alguien la cubra, la guardia sigue siendo tuya.' })), [
       el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
       el('button', { type: 'button', class: 'btn primary', text: 'Pedir reemplazo', onclick: function () { closeModal(true); } })]);
     if (!ok) return;
-    guaPatch(g, { busca: { t: new Date().toISOString(), motivo: mot.value.trim() }, buscaMail: '' }, 'Pidió reemplazo' + (mot.value.trim() ? ': ' + mot.value.trim() : ''));
-    toast('Listo: avisamos a los demás asesores. Seguís a cargo hasta que alguien la cubra.');
+    guaPatch(g, { busca: { t: new Date().toISOString() }, buscaMail: '' }, 'Pidió reemplazo');
+    toast('Listo: avisamos a los demás asesores. La guardia sigue siendo tuya hasta que alguien la cubra.');
   }
   async function guaCubrir(g, aid) {
     var ok = await showModal('Cubrir la guardia', el('p', {}, 'Vas a quedar a cargo de la guardia del ', el('b', { text: guaDia(g.fecha) + ', ' + GUA_T[g.turno].h }), ' en lugar de ' + (g.nombre || 'otro asesor') + '.'), [
@@ -10838,8 +10844,8 @@ body.ase-mode.ase-tas #gp #gpPageBack { display: none !important; }
       L.map(function (A) { var B = guaById(A.cambio.conId); return el('div', { class: 'gua-rec' }, el('span', {}, el('b', { text: (A.nombre || 'Un asesor') }), ' te ofrece su guardia del ', el('b', { text: guaDia(A.fecha) + ' ' + GUA_T[A.turno].h }), ' a cambio de tu ', el('b', { text: guaDia(B.fecha) + ' ' + GUA_T[B.turno].h })),
         el('span', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn sm-btn primary', text: 'Aceptar', onclick: function () { guaAceptarCambio(A, aid); } }), el('button', { type: 'button', class: 'btn sm-btn', text: 'Rechazar', onclick: function () { guaPatch(A, { cambio: null, cambioMail: '' }, 'Rechazaron el cambio'); toast('Propuesta rechazada.'); } }))); }),
       R.length ? el('h3', { class: 'g-sec-h', text: 'Guardias que buscan reemplazo' }) : null,
-      R.map(function (g) { return el('div', { class: 'gua-rec' }, el('span', {}, el('b', { text: guaDia(g.fecha) + ' · ' + GUA_T[g.turno].h }), el('span', { class: 'sm', text: ' · ' + (g.nombre || '') + (g.busca.motivo ? ' · ' + g.busca.motivo : '') })),
-        meA && aseGuardiaOK(meA, g.fecha) ? el('button', { type: 'button', class: 'btn sm-btn primary', text: 'Cubrir', onclick: function () { guaCubrir(g, aid); } }) : null); }));
+      R.map(function (g) { return el('div', { class: 'gua-rec' }, el('span', {}, el('b', { text: guaDia(g.fecha) + ' · ' + GUA_T[g.turno].h }), el('span', { class: 'sm', text: 'Pide reemplazo: ' + (g.nombre || 'un asesor') })),
+        meA && aseGuardiaOK(meA, g.fecha) ? el('button', { type: 'button', class: 'gua-act', onclick: function () { guaCubrir(g, aid); } }, icon('hand', 16), 'Cubrir') : null); }));
   }
   aseGuardTab = (function (o) { return function (a) {
     o.apply(this, arguments);
