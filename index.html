@@ -1233,6 +1233,10 @@ body.ase-mode { --side-w: 264px; }
 body.ase-mode.ase-tas #gp #gpPageBack { display: none !important; }
 .ase-side .side-name span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ase-side .side-name { min-width: 0; }
+.gua-props { border: 1px solid color-mix(in srgb, #d9822b 40%, var(--line)); background: color-mix(in srgb, #d9822b 6%, var(--surface)); border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; }
+.gua-t td .tag { margin: 2px auto; }
+.gua-rec > span:first-child { display: grid; gap: 4px; }
+.gua-acts { gap: 4px 12px; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -10262,14 +10266,20 @@ body.ase-mode.ase-tas #gp #gpPageBack { display: none !important; }
         else if (!g && !past) nodes.push(el('button', { type: 'button', class: 'btn sm-btn', text: 'Anotarme', onclick: function () { guaSet(id, { fecha: f, turno: t, aseId: ase, nombre: window.ASE_MODE ? aseFull({ nombre: (gGet('asesores', ase) || {}).nombre || window.ASE_MODE.nombre || '' }) : aseName(ase), creado: new Date().toISOString(), por: meNameSafe() }); toast('Anotado en la guardia del ' + guaDia(f) + ', ' + GUA_T[t].h + '.', { action: { label: 'Agendar', fn: function () { window.open(guaOutlook({ fecha: f, turno: t }), '_blank'); } } }); guaRefresh(); } }));
         if (mine && !past) {
           nodes.push(el('a', { class: 'g-link-btn sm', href: guaOutlook(g), target: '_blank', rel: 'noopener', text: 'Agendar en Outlook' }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Descargar (.ics)', onclick: function () { guaIcs(g); } }));
-          if (guaHoras(g) > 48) nodes.push(el('button', { type: 'button', class: 'g-link-btn sm', text: 'Darme de baja', onclick: function () { guaDel(id); guaRefresh(); } }));
-          else nodes.push(el('span', { class: 'sm', text: 'Para cambiarla, hablá con la oficina' }));
+          if (g.busca) nodes.push(el('span', { class: 'tag warn', text: 'Pediste reemplazo' }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Cancelar pedido', onclick: function () { guaPatch(g, { busca: null, buscaMail: '' }, 'Canceló el pedido de reemplazo'); } }));
+          else if (g.cambio) { var gc = guaById(g.cambio.conId); nodes.push(el('span', { class: 'tag warn', text: 'Cambio propuesto' + (gc ? ' a ' + String(gc.nombre || '').split(' ')[0] : '') }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Cancelar propuesta', onclick: function () { guaPatch(g, { cambio: null, cambioMail: '' }, 'Canceló la propuesta de cambio'); } })); }
+          else nodes.push(el('button', { type: 'button', class: 'g-link-btn sm', text: 'Pedir que me cubran', onclick: function () { guaPedirReemplazo(g); } }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Proponer un cambio', onclick: function () { guaProponerCambio(g, ase); } }));
+          if (guaHoras(g) > 48 && !g.busca && !g.cambio) nodes.push(el('button', { type: 'button', class: 'g-link-btn sm', text: 'Darme de baja', onclick: function () { guaDel(id); guaRefresh(); } }));
+        }
+        if (g && !mine && !past && g.busca) {
+          nodes.push(el('span', { class: 'tag warn', text: 'Busca reemplazo' }));
+          if (meA && aseGuardiaOK(meA, f)) nodes.push(el('button', { type: 'button', class: 'btn sm-btn primary', text: 'Cubrir', onclick: function () { guaCubrir(g, ase); } }));
         }
       } else {
         var s = el('select', { 'aria-label': 'Guardia ' + guaDia(f) + ' ' + GUA_T[t].h }, [el('option', { value: '', text: past ? '—' : 'Libre' })].concat(G.asesores.filter(function (a) { return aseGuardiaOK(a, f) || (g && g.aseId === a.id); }).sort(function (x, y) { return aseFull(x).localeCompare(aseFull(y), 'es'); }).map(function (a) { return el('option', { value: a.id, text: aseFull(a) }); })));
         s.value = g ? g.aseId : '';
         s.addEventListener('change', function () { if (!s.value) guaDel(id); else guaSet(id, { fecha: f, turno: t, aseId: s.value, nombre: aseName(s.value), creado: new Date().toISOString(), por: meNameSafe() }); guaRefresh(); });
-        nodes.push(s); if (conf) nodes.push(el('span', { class: 'sm gua-warn', text: gA.activo === false ? 'Está dado de baja' : 'Está en pausa' }));
+        nodes.push(s); if (g && g.busca && !past) nodes.push(el('span', { class: 'tag warn', text: 'Busca reemplazo' })); if (g && g.cambio && !past) nodes.push(el('span', { class: 'tag muted', text: 'Propuso un cambio' })); if (conf) nodes.push(el('span', { class: 'sm gua-warn', text: gA.activo === false ? 'Está dado de baja' : 'Está en pausa' }));
       }
       return el('td', { class: cls }, nodes);
     }
@@ -10329,7 +10339,7 @@ body.ase-mode.ase-tas #gp #gpPageBack { display: none !important; }
       el('p', { class: 'banner-lite', text: GUA_MSG }),
       N.bar, guaSemana(N.lun, a.id),
       el('section', { class: 'g-sec' }, el('h3', { class: 'g-sec-h', text: 'Tus próximas guardias' }),
-        mias.length ? el('div', { class: 'g-links' }, mias.map(function (g) { return el('div', { class: 'gua-rec' }, el('b', { text: guaDia(g.fecha) + ' · ' + GUA_T[g.turno].h }), el('span', { class: 'row-wrap' }, el('a', { class: 'btn ghost sm-btn', href: guaOutlook(g), target: '_blank', rel: 'noopener', text: 'Agregar a Outlook' }), el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Descargar para Outlook (.ics)', onclick: function () { guaIcs(g); } }), el('a', { class: 'btn ghost sm-btn', href: guaGcal(g), target: '_blank', rel: 'noopener', text: 'Google Calendar' }))); })) : el('p', { class: 'hint', text: 'Todavía no te anotaste.' })))]);
+        mias.length ? el('div', { class: 'g-links' }, mias.map(function (g) { return el('div', { class: 'gua-rec' }, el('span', {}, el('b', { text: guaDia(g.fecha) + ' · ' + GUA_T[g.turno].h }), el('span', { class: 'row-wrap gua-acts' }, guaMisAcciones(g))), el('span', { class: 'row-wrap' }, el('a', { class: 'btn ghost sm-btn', href: guaOutlook(g), target: '_blank', rel: 'noopener', text: 'Agregar a Outlook' }), el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Descargar para Outlook (.ics)', onclick: function () { guaIcs(g); } }), el('a', { class: 'btn ghost sm-btn', href: guaGcal(g), target: '_blank', rel: 'noopener', text: 'Google Calendar' }))); })) : el('p', { class: 'hint', text: 'Todavía no te anotaste.' })))]);
   }
   /* recordatorio en la plataforma: aviso en el resumen del asesor */
   aseResumen = (function (o) { return function (a) {
@@ -10758,6 +10768,90 @@ body.ase-mode.ase-tas #gp #gpPageBack { display: none !important; }
   fillAse = (function (o) { return function () { var r = o.apply(this, arguments); try { aseSideSync(); } catch (e) {} return r; }; })(fillAse);
   if (typeof fillTas === 'function') fillTas = (function (o) { return function () { var r = o.apply(this, arguments); try { if (window.ASE_MODE) aseSideSync(); } catch (e) {} return r; }; })(fillTas);
   asePreviewEnd = (function (o) { return function () { var r = o.apply(this, arguments); aseSideSync(); return r; }; })(asePreviewEnd);
+
+
+  function guaMisAcciones(g) {
+    if (guaHoras(g) <= 0) return [];
+    if (g.busca) return [el('span', { class: 'tag warn', text: 'Pediste reemplazo' }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Cancelar pedido', onclick: function () { guaPatch(g, { busca: null, buscaMail: '' }, 'Canceló el pedido de reemplazo'); } })];
+    if (g.cambio) { var gc = guaById(g.cambio.conId); return [el('span', { class: 'tag warn', text: 'Cambio propuesto' + (gc ? ' a ' + String(gc.nombre || '').split(' ')[0] : '') }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Cancelar propuesta', onclick: function () { guaPatch(g, { cambio: null, cambioMail: '' }, 'Canceló la propuesta de cambio'); } })]; }
+    return [el('button', { type: 'button', class: 'g-link-btn sm', text: 'Pedir que me cubran', onclick: function () { guaPedirReemplazo(g); } }), el('button', { type: 'button', class: 'g-link-btn sm', text: 'Proponer un cambio', onclick: function () { guaProponerCambio(g, g.aseId); } })];
+  }
+  /* ===================== Guardias: pedir reemplazo y cambios entre asesores ===================== */
+  function guaById(id) { return G.guardias.filter(function (g) { return g.id === id; })[0] || null; }
+  function guaMeNombre(aid) { var a = gGet('asesores', aid); return a ? aseFull(a) : aseName(aid); }
+  function guaPatch(g, f, log) {
+    var x = Object.assign({}, g, f); delete x.id;
+    if (log) x.hist = (g.hist || []).concat([{ t: new Date().toISOString(), por: meNameSafe(), txt: log }]);
+    guaSet(g.id, x); guaRefresh();
+  }
+  function guaReasignar(g, aid, nombre, extra, log) {
+    guaPatch(g, Object.assign({ aseId: aid, nombre: nombre, busca: null, buscaMail: '', cambio: null, cambioMail: '', calBorrar: g.calId || g.calBorrar || '', calId: '', mailEl: '' }, extra || {}), log);
+  }
+  async function guaPedirReemplazo(g) {
+    var mot = el('input', { type: 'text', placeholder: 'Opcional: por qué no podés' });
+    var ok = await showModal('Pedir que te cubran', el('div', { class: 'field' },
+      el('p', {}, 'Guardia del ', el('b', { text: guaDia(g.fecha) + ', ' + GUA_T[g.turno].h }), '.'),
+      el('p', { class: 'sm', text: 'Les llega un aviso a los demás asesores y la guardia aparece en la grilla con el botón "Cubrir". Hasta que alguien la tome, seguís siendo responsable de cubrirla.' }), fld('Motivo', mot)), [
+      el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+      el('button', { type: 'button', class: 'btn primary', text: 'Pedir reemplazo', onclick: function () { closeModal(true); } })]);
+    if (!ok) return;
+    guaPatch(g, { busca: { t: new Date().toISOString(), motivo: mot.value.trim() }, buscaMail: '' }, 'Pidió reemplazo' + (mot.value.trim() ? ': ' + mot.value.trim() : ''));
+    toast('Listo: avisamos a los demás asesores. Seguís a cargo hasta que alguien la cubra.');
+  }
+  async function guaCubrir(g, aid) {
+    var ok = await showModal('Cubrir la guardia', el('p', {}, 'Vas a quedar a cargo de la guardia del ', el('b', { text: guaDia(g.fecha) + ', ' + GUA_T[g.turno].h }), ' en lugar de ' + (g.nombre || 'otro asesor') + '.'), [
+      el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+      el('button', { type: 'button', class: 'btn primary', text: 'Sí, la cubro', onclick: function () { closeModal(true); } })]);
+    if (!ok) return;
+    var cur = guaById(g.id); if (!cur || !cur.busca) { toast('Esa guardia ya la cubrió otro asesor.', { kind: 'error' }); return; }
+    guaReasignar(cur, aid, guaMeNombre(aid), { cubiertaDe: { aseId: cur.aseId, nombre: cur.nombre || '', t: new Date().toISOString() } }, 'La cubrió ' + guaMeNombre(aid) + ' (era de ' + (cur.nombre || '') + ')');
+    toast('Listo: la guardia es tuya. Te llega la invitación al calendario.');
+  }
+  async function guaProponerCambio(g, aid) {
+    var hoy = todayStr(), opts = G.guardias.filter(function (x) { return x.aseId !== aid && x.fecha >= hoy && !x.busca && !x.cambio && guaHoras(x) > 0; }).sort(function (a, b) { return guaInicio(a) - guaInicio(b); });
+    if (!opts.length) { toast('No hay guardias de otros asesores para proponer un cambio.', { kind: 'error' }); return; }
+    var sel = el('select', {}, opts.map(function (x) { return el('option', { value: x.id, text: guaDia(x.fecha) + ' · ' + GUA_T[x.turno].h + ' · ' + (x.nombre || '') }); }));
+    var ok = await showModal('Proponer un cambio', el('div', { class: 'field' },
+      el('p', {}, 'Ofrecés tu guardia del ', el('b', { text: guaDia(g.fecha) + ', ' + GUA_T[g.turno].h }), ' a cambio de:'), fld('Guardia que querés tomar', sel),
+      el('p', { class: 'sm', text: 'Al otro asesor le llega la propuesta. Si la acepta, se intercambian solas y a los dos les llega la actualización del calendario.' })), [
+      el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+      el('button', { type: 'button', class: 'btn primary', text: 'Proponer', onclick: function () { closeModal(sel.value); } })]);
+    if (!ok) return;
+    var o = guaById(ok);
+    guaPatch(g, { cambio: { conId: ok, t: new Date().toISOString() }, cambioMail: '' }, 'Propuso cambiarla por la del ' + (o ? guaDia(o.fecha) + ' ' + GUA_T[o.turno].h + ' de ' + (o.nombre || '') : ''));
+    toast('Propuesta enviada a ' + (o && o.nombre ? o.nombre : 'el otro asesor') + '.');
+  }
+  function guaPropuestasPara(aid) { return G.guardias.filter(function (g) { if (!g.cambio || g.aseId === aid) return false; var o = guaById(g.cambio.conId); return o && o.aseId === aid && guaHoras(g) > 0; }); }
+  function guaAceptarCambio(A, aid) {
+    var B = guaById(A.cambio.conId); if (!B || B.aseId !== aid) { toast('Esa propuesta ya no está vigente.', { kind: 'error' }); return; }
+    var de = { aseId: A.aseId, nombre: A.nombre };
+    guaReasignar(A, aid, guaMeNombre(aid), null, 'Cambio aceptado: pasó a ' + guaMeNombre(aid));
+    guaReasignar(B, de.aseId, de.nombre, null, 'Cambio aceptado: pasó a ' + de.nombre);
+    toast('Cambio hecho. A los dos les llega la actualización del calendario.');
+  }
+  function guaPropBox(aid) {
+    var L = guaPropuestasPara(aid), R = G.guardias.filter(function (g) { return g.busca && g.aseId !== aid && guaHoras(g) > 0; }).sort(function (a, b) { return guaInicio(a) - guaInicio(b); });
+    if (!L.length && !R.length) return null;
+    var meA = gGet('asesores', aid);
+    return el('section', { class: 'g-sec gua-props' },
+      L.length ? el('h3', { class: 'g-sec-h', text: 'Te proponen un cambio' }) : null,
+      L.map(function (A) { var B = guaById(A.cambio.conId); return el('div', { class: 'gua-rec' }, el('span', {}, el('b', { text: (A.nombre || 'Un asesor') }), ' te ofrece su guardia del ', el('b', { text: guaDia(A.fecha) + ' ' + GUA_T[A.turno].h }), ' a cambio de tu ', el('b', { text: guaDia(B.fecha) + ' ' + GUA_T[B.turno].h })),
+        el('span', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn sm-btn primary', text: 'Aceptar', onclick: function () { guaAceptarCambio(A, aid); } }), el('button', { type: 'button', class: 'btn sm-btn', text: 'Rechazar', onclick: function () { guaPatch(A, { cambio: null, cambioMail: '' }, 'Rechazaron el cambio'); toast('Propuesta rechazada.'); } }))); }),
+      R.length ? el('h3', { class: 'g-sec-h', text: 'Guardias que buscan reemplazo' }) : null,
+      R.map(function (g) { return el('div', { class: 'gua-rec' }, el('span', {}, el('b', { text: guaDia(g.fecha) + ' · ' + GUA_T[g.turno].h }), el('span', { class: 'sm', text: ' · ' + (g.nombre || '') + (g.busca.motivo ? ' · ' + g.busca.motivo : '') })),
+        meA && aseGuardiaOK(meA, g.fecha) ? el('button', { type: 'button', class: 'btn sm-btn primary', text: 'Cubrir', onclick: function () { guaCubrir(g, aid); } }) : null); }));
+  }
+  aseGuardTab = (function (o) { return function (a) {
+    o.apply(this, arguments);
+    try { var box = guaPropBox(a.id), pane = $('#gpBody .g-pane'); if (box && pane) { var nav = pane.querySelector('.gua-nav'); if (nav) nav.before(box); else pane.prepend(box); } } catch (e) {}
+  }; })(aseGuardTab);
+  NOTIF_T.push(['guardia_cambio', 'Guardias: pedidos de reemplazo y cambios']);
+  notifItems = (function (o) { return function () {
+    var L = o.apply(this, arguments), k = notifKey(), lim = new Date(Date.now() - 30 * 864e5).toISOString();
+    if (!notifPara('guardia_cambio', k)) return L;
+    G.guardias.forEach(function (g) { (g.hist || []).forEach(function (h, i) { if (h.t >= lim && h.por !== meNameSafe()) L.push({ tipo: 'guardia_cambio', id: 'gc:' + g.id + ':' + i, t: h.t, txt: 'Guardia ' + guaDia(g.fecha) + ' ' + GUA_T[g.turno].h + ': ' + h.txt, sub: h.por || '', open: function () { setView('gua'); } }); }); });
+    return L.sort(function (a, b) { return a.t < b.t ? 1 : -1; });
+  }; })(notifItems);
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
