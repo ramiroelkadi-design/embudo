@@ -7608,7 +7608,7 @@ button.g-tr.g-blue:hover { filter: brightness(0.98); }
   function km(a, b) { if (!a || !b || a.lat == null || b.lat == null) return null; var R = 6371, dLa = (b.lat - a.lat) * Math.PI / 180, dLo = (b.lng - a.lng) * Math.PI / 180, x = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLo / 2) * Math.sin(dLo / 2); return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)); }
   ICONS.poly = '<path d="M5 7l7-4 8 5-2 10-11 2z"/><circle cx="5" cy="7" r="1.6"/><circle cx="12" cy="3" r="1.6"/><circle cx="20" cy="8" r="1.6"/><circle cx="18" cy="18" r="1.6"/><circle cx="7" cy="20" r="1.6"/>';
   function inPoly(p, poly) { if (!p || p.lat == null || !poly || poly.length < 3) return false; var x = p.lng, y = p.lat, ins = false; for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) { var xi = poly[i][1], yi = poly[i][0], xj = poly[j][1], yj = poly[j][0]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) ins = !ins; } return ins; }
-  function zonaOf(t) { var z = (t.cfg || {}).zona; return z && z.length >= 3 ? z : null; }
+  function zonaOf(t) { var z = (t.cfg || {}).zona; if (!z || z.length < 3) return null; return z.map(function (p) { return Array.isArray(p) ? p : [+p.lat, +p.lng]; }); }
   function polyArea(z) { var a = 0, la = z[0][0] * Math.PI / 180, kx = 111.32 * Math.cos(la), ky = 110.57; for (var i = 0, j = z.length - 1; i < z.length; j = i++) a += (z[j][1] * kx) * (z[i][0] * ky) - (z[i][1] * kx) * (z[j][0] * ky); return Math.abs(a / 2); }
   function median(a) { if (!a.length) return null; var s = a.slice().sort(function (x, y) { return x - y; }), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
   function quant(a, q) { if (!a.length) return null; var s = a.slice().sort(function (x, y) { return x - y; }), p = (s.length - 1) * q, lo = Math.floor(p), hi = Math.ceil(p); return s[lo] + (s[hi] - s[lo]) * (p - lo); }
@@ -7651,7 +7651,7 @@ button.g-tr.g-blue:hover { filter: brightness(0.98); }
       if (ctl) {
         var pts = [], line = null, guide = null, vx = [], drawing = false;
         function clear() { if (line) m.removeLayer(line); if (guide) m.removeLayer(guide); vx.forEach(function (v) { m.removeLayer(v); }); line = guide = null; vx = []; pts = []; }
-        function stop() { drawing = false; m.off('click', onClk); m.off('mousemove', onMv); m.doubleClickZoom.enable(); box.classList.remove('drawing'); clear(); if (ctl.onState) ctl.onState(false, 0); }
+        function stop() { drawing = false; window.__tasDraw = false; m.off('click', onClk); m.off('mousemove', onMv); m.doubleClickZoom.enable(); box.classList.remove('drawing'); clear(); if (ctl.onState) ctl.onState(false, 0); }
         function finish() { if (pts.length < 3) { toast('Marcá al menos 3 puntos para cerrar la zona.', { kind: 'error' }); return; } var z = pts.map(function (p) { return [Math.round(p[0] * 1e6) / 1e6, Math.round(p[1] * 1e6) / 1e6]; }); stop(); ctl.onZona(z); }
         function onClk(e) {
           var p = [e.latlng.lat, e.latlng.lng];
@@ -7662,7 +7662,7 @@ button.g-tr.g-blue:hover { filter: brightness(0.98); }
           if (ctl.onState) ctl.onState(true, pts.length);
         }
         function onMv(e) { if (!pts.length) return; var ll = [pts[pts.length - 1], [e.latlng.lat, e.latlng.lng]]; if (guide) guide.setLatLngs(ll); else guide = L.polyline(ll, { color: '#1F69FF', weight: 1.5, dashArray: '5 6' }).addTo(m); }
-        ctl.start = function () { if (drawing) return; drawing = true; if (zl) { m.removeLayer(zl); zl = null; } m.doubleClickZoom.disable(); box.classList.add('drawing'); m.on('click', onClk); m.on('mousemove', onMv); m.on('dblclick', function h() { m.off('dblclick', h); if (drawing) finish(); }); if (ctl.onState) ctl.onState(true, 0); };
+        ctl.start = function () { if (drawing) return; drawing = true; window.__tasDraw = true; if (zl) { m.removeLayer(zl); zl = null; } m.doubleClickZoom.disable(); box.classList.add('drawing'); m.on('click', onClk); m.on('mousemove', onMv); m.on('dblclick', function h() { m.off('dblclick', h); if (drawing) finish(); }); if (ctl.onState) ctl.onState(true, 0); };
         ctl.undo = function () { if (!pts.length) return; pts.pop(); var v = vx.pop(); if (v) m.removeLayer(v); if (line) line.setLatLngs(pts); if (guide && !pts.length) { m.removeLayer(guide); guide = null; } if (ctl.onState) ctl.onState(true, pts.length); };
         ctl.finish = finish; ctl.cancel = function () { stop(); gFill(); };
         ctl.ready = true; if (ctl.onReady) ctl.onReady();
@@ -7915,13 +7915,12 @@ button.g-tr.g-blue:hover { filter: brightness(0.98); }
         el('button', { type: 'button', class: 'btn sm-btn primary', text: 'Terminar', disabled: n < 3, onclick: function () { ctl.finish(); } }),
         el('button', { type: 'button', class: 'btn sm-btn ghost', text: 'Cancelar', onclick: function () { ctl.cancel(); } }));
     };
-    ctl.onZona = function (z) { setCfg({ zona: z }); toast('Zona guardada. Los comparables se filtran por ella.'); };
+    ctl.onZona = function (z) { setCfg({ zona: z.map(function (p) { return { lat: p[0], lng: p[1] }; }), barrios: null, barriosKey: null }); toast('Zona guardada. Los comparables y las búsquedas en portales usan esa zona.'); };
     zIdle();
     var filt = el('div', { class: 'tas-filt' }, zona ? null : fld('Radio (km)', ninp(cf.radio, 'radio', 1)), fld('Superficie ±%', ninp(cf.m2p, 'm2p', 100)), fld('Ambientes ±', ninp(cf.amb, 'amb', 1)), chk('vend', 'Vendidas'), chk('pub', 'Publicadas nuestras'));
     var mapBox = el('div', { class: 'tas-map' });
     var candSec = sect('Sugeridos de nuestra base (' + cands.length + ')', [filt,
       el('p', { class: 'sm', text: zona ? 'Mismo tipo, superficie y ambientes parecidos, dentro de la zona dibujada (las que no tienen ubicación se toman si son de la misma localidad del inmueble). En el mapa: verde vendidas, celeste publicadas.' : (t.s || {}).lat != null ? 'Mismo tipo, superficie y ambientes parecidos, dentro del radio (las que no tienen ubicación se toman si son de la misma localidad). En el mapa: verde vendidas, celeste publicadas.' : 'Ubicá el inmueble en el mapa para filtrar por cercanía. Mientras tanto se usan los de la misma localidad.' }),
-      zbar, mapBox,
       cands.length ? el('div', { class: 'tas-cands' }, cands.slice(0, 40).map(function (c) {
         var u = compUSD(c), h = m2Hom(c.m2c, c.m2t, cf.coef);
         return el('div', { class: 'tas-cand' }, (c.fotos || [])[0] ? fotoImg(c.fotos[0], 'tas-cimg') : el('span', { class: 'tag ' + (c.src === 'base-v' ? 'ok' : 'soon'), text: c.src === 'base-v' ? 'Vendida' : 'Publicada' }),
@@ -7955,7 +7954,8 @@ button.g-tr.g-blue:hover { filter: brightness(0.98); }
       el('div', { class: 'tas-filt' }, fld('Negociación para publicadas (%)', ninp(cf.neg, 'neg', 100), 'Promedio real de la base: ' + pctTxt(tasNeg(), 1)), fld('Coef. m² descubiertos', ninp(cf.coef, 'coef', 1), '0,5 = cuentan la mitad')),
       el('p', { class: 'sm', text: 'Ajuste %: corregí por ubicación, estado, antigüedad, cochera, piso, etc. (ej.: −5 si el comparable es mejor que el inmueble). U$S/m² ajustado = precio × (1 + negociación si está publicada) × (1 + ajuste) ÷ m² homogeneizados.' }),
       tbl, comps.length ? el('div', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn primary', text: 'Ver el resultado', onclick: function () { gOpen.tab = 'res'; gFill(); } })) : null]);
-    gBody([el('div', { class: 'g-pane' }, sel, ext, candSec)]);
+    var mapSec = sect('Zona de búsqueda', [zbar, mapBox, el('p', { class: 'sm', text: 'Dibujá la zona primero: con ella se filtran los comparables de nuestra base y se arman las búsquedas en los portales.' })]); mapSec.classList.add('tas-mapsec');
+    gBody([el('div', { class: 'g-pane' }, mapSec, sel, ext, candSec)]);
     tasMap(mapBox, t, cands, function (c) { tasAdd(t, [c]); }, ctl);
   }
   function tasRes(t) {
@@ -9149,7 +9149,7 @@ button.g-tr.g-blue:hover { filter: brightness(0.98); }
         el('div', { class: 'row-wrap' }, a('Mercado Libre', L.ml), a('Zonaprop', L.zp), a('Argenprop', L.ap), a('Roomix', L.rx)),
         el('p', { class: 'sm hint', text: (L.bb ? 'Mercado Libre abre el mapa exactamente en la zona de búsqueda. ' : 'Ubicá el inmueble o dibujá una zona para que Mercado Libre abra el mapa en esa área. ') + 'Zonaprop, Argenprop y Roomix no permiten pasarles un área por link: abren su mapa con los barrios de la zona, y ahí podés ajustar con su herramienta «Dibujar». Abrí los avisos que sirvan y tocá «★ Enviar a Juntos».' }));
     }
-    var pane = $('#gpBody .g-pane') || ext.parentNode; pane.insertBefore(box, pane.firstChild);
+    var pane = $('#gpBody .g-pane') || ext.parentNode, ms = pane.querySelector('.tas-mapsec'); if (ms) ms.after(box); else pane.insertBefore(box, pane.firstChild);
   }; })(tasComp);
   /* ===================== Informe ACM v3: diseño editorial ===================== */
   ACM_DEF.oficina = 'Av. Maipú 2463 (1636) Olivos · Tel. 011 4799-6606';
@@ -10688,6 +10688,9 @@ button.g-tr.g-blue:hover { filter: brightness(0.98); }
     } catch (e) {}
     return r;
   }; })(aseResumen);
+
+  /* mientras se dibuja la zona en el mapa no se redibuja el panel (si no, se pierden los puntos) */
+  gFill = (function (o) { return function () { if (window.__tasDraw) { gDirty = true; return; } return o.apply(this, arguments); }; })(gFill);
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
