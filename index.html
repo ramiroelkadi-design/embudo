@@ -1200,6 +1200,39 @@ button.g-tr.g-blue:hover { filter: brightness(0.98); }
 .ss-none { padding: 10px; color: var(--ink-2); font-size: 14px; }
 .gua-t td.hl { box-shadow: inset 0 0 0 2px var(--accent); }
 .gua-t td.dim { opacity: .4; }
+/* ===== Portal del asesor: menú lateral ===== */
+body.ase-mode { --side-w: 248px; }
+body.ase-mode #aseSide { display: flex !important; }
+body.ase-mode #gp.page { left: var(--side-w); }
+body.ase-mode #gpTabs { display: none !important; }
+body.ase-real #aseBar { display: none !important; }
+#aseSide[hidden] { display: none !important; }
+.ase-side-me { display: flex; align-items: center; gap: 10px; padding: 10px 8px 14px; border-bottom: 1px solid rgba(255,255,255,.14); margin-bottom: 6px; }
+.ase-side-me > span { display: grid; min-width: 0; }
+.ase-side-me b { color: #fff; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ase-side-me .sm { color: rgba(255,255,255,.7); }
+.ase-side .side-nav { display: flex; flex-direction: column; gap: 2px; }
+.ase-side .side-nav .vbtn { position: relative; }
+.ase-side-foot { flex-direction: column; align-items: stretch; }
+.ase-side .ase-out { width: 100%; justify-content: center; background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.25); }
+.ase-side .ase-out:hover { background: rgba(255,255,255,.18); }
+body.ase-mode #gp.page .panel-head { padding-top: 22px; }
+@media (max-width: 899px) {
+  body.ase-mode, body.ase-mode.side-mini { --side-w: 0px; }
+  body.ase-mode #gp.page { left: 0; bottom: 64px; }
+  body.ase-mode #aseSide { transform: none; inset: auto 0 0 0; width: auto; height: calc(64px + env(safe-area-inset-bottom, 0px)); flex-direction: row; padding: 0 4px env(safe-area-inset-bottom, 0px); gap: 0; overflow: visible; box-shadow: 0 -4px 18px rgba(0,0,0,.18); }
+  body.ase-mode #aseSide .side-brand, body.ase-mode #aseSide .ase-side-me, body.ase-mode #aseSide .side-foot { display: none; }
+  body.ase-mode #aseSide .side-nav { flex-direction: row; width: 100%; overflow-x: auto; gap: 0; scrollbar-width: none; }
+  body.ase-mode #aseSide .side-nav .vbtn { flex: 1 0 64px !important; width: auto !important; flex-direction: column; gap: 3px; min-height: 64px; padding: 8px 4px; font-size: 11px; justify-content: center; border-radius: 0; }
+  body.ase-mode #aseSide .side-nav .vbtn .vl { white-space: nowrap; }
+  body.ase-mode #aseSide .side-nav .vbtn[aria-pressed="true"] { background: rgba(255,255,255,.14); color: #fff; }
+  body.ase-mode #aseSide .side-nav .vbtn[aria-pressed="true"]::before { left: 12px; right: 12px; top: 0; bottom: auto; width: auto; height: 3px; border-radius: 0 0 3px 3px; }
+  body.ase-real #gp.page .panel-head::after { content: none; }
+}
+body.ase-mode { --side-w: 264px; }
+body.ase-mode.ase-tas #gp #gpPageBack { display: none !important; }
+.ase-side .side-name span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ase-side .side-name { min-width: 0; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -10691,6 +10724,40 @@ button.g-tr.g-blue:hover { filter: brightness(0.98); }
 
   /* mientras se dibuja la zona en el mapa no se redibuja el panel (si no, se pierden los puntos) */
   gFill = (function (o) { return function () { if (window.__tasDraw) { gDirty = true; return; } return o.apply(this, arguments); }; })(gFill);
+  /* ===================== Portal del asesor: menú lateral propio ===================== */
+  function aseSideItems(a) {
+    return [['resumen', 'Inicio', 'home'], ['ops', 'Mis operaciones', 'receipt'], (aseOnbData(a) ? ['onb', 'Mi onboarding', 'grad'] : null), (aseCapAvail(a) ? ['cap', 'Mis captaciones', 'building'] : null),
+      ['tas', 'Tasaciones', 'calc'], ['guard', 'Guardias', 'shield'], ['cc', 'Cuenta corriente', 'wallet']].filter(Boolean);
+  }
+  function aseSideSync() {
+    var M = window.ASE_MODE, sd = document.getElementById('aseSide');
+    document.body.classList.toggle('ase-real', !!(M && !M.preview));
+    if (!M) { if (sd) sd.hidden = true; return; }
+    var a = gGet('asesores', M.asesorId); if (!a) return;
+    if (!sd) {
+      sd = el('aside', { id: 'aseSide', class: 'side ase-side', 'aria-label': 'Menú del asesor' });
+      document.body.prepend(sd);
+    }
+    sd.hidden = false;
+    var tab = gOpen && gOpen.t === 'tas' ? 'tas' : (gOpen && gOpen.tab) || 'resumen';
+    if (!M.preview && gOpen && gOpen.t === 'ase' && tab === 'resumen') { var tt = $('#gpTitle'); if (tt) tt.textContent = 'Hola, ' + String(a.apodo || a.nombre || '').split(' ')[0]; }
+    var logo = document.querySelector('#side .side-logo');
+    sd.replaceChildren(
+      el('div', { class: 'side-brand' }, logo ? logo.cloneNode(true) : null, el('span', { class: 'side-name' }, el('b', { text: 'Juntos Gestión' }), el('span', { text: 'Coldwell Banker · Olivos' }))),
+      el('div', { class: 'ase-side-me' }, aseAv(a.id), el('span', {}, el('b', { text: aseFull(a) }), el('span', { class: 'sm', text: M.preview ? 'Vista previa' : 'Asesor' }))),
+      el('nav', { class: 'side-nav', 'aria-label': 'Secciones' }, aseSideItems(a).map(function (x) {
+        return el('button', { type: 'button', class: 'vbtn', 'aria-pressed': String(tab === x[0]), onclick: function () {
+          if (gOpen && gOpen.t === 'tas') { gOpen = { t: 'ase', id: M.asesorId, tab: x[0], draft: {} }; document.body.classList.remove('ase-tas'); }
+          else { gOpen.tab = x[0]; }
+          gFill(); gPageSync(); try { $('#gp .panel-body').scrollTop = 0; window.scrollTo(0, 0); } catch (e) {}
+        } }, icon(x[2], 20), el('span', { class: 'vl', text: x[1] }));
+      })),
+      el('div', { class: 'side-foot ase-side-foot' },
+        el('button', { type: 'button', class: 'btn ase-out', onclick: function () { var b = $('#aseBarOut'); if (b) b.click(); } }, M.preview ? 'Salir de la vista previa' : 'Cerrar sesión')));
+  }
+  fillAse = (function (o) { return function () { var r = o.apply(this, arguments); try { aseSideSync(); } catch (e) {} return r; }; })(fillAse);
+  if (typeof fillTas === 'function') fillTas = (function (o) { return function () { var r = o.apply(this, arguments); try { if (window.ASE_MODE) aseSideSync(); } catch (e) {} return r; }; })(fillTas);
+  asePreviewEnd = (function (o) { return function () { var r = o.apply(this, arguments); aseSideSync(); return r; }; })(asePreviewEnd);
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
