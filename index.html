@@ -1318,6 +1318,21 @@ body.ase-mode #gp.page .panel-head { padding-left: max(24px, calc((100% - 1180px
 .g-pane > p.sm, .g-sec > p.sm, .g-sec > .hint, .page-sub { max-width: 78ch; }
 .field .hint { font-size: 12px; opacity: .85; }
 #gview > p.sm, #gview > .hint { max-width: 78ch; }
+.pre-form { display: grid; gap: 10px; } .pre-form .grid > * { min-width: 0; } .pre-form input, .pre-form select, .pre-form textarea { width: 100%; box-sizing: border-box; } .pre-form .grid { gap: 10px; } button.pre-row { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.pre-h { margin: 14px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); }
+.pre-form .pre-h:first-of-type { margin-top: 6px; }
+.pre-rng { flex-wrap: nowrap; gap: 6px; } .pre-rng > select { width: 84px !important; flex: none; } .pre-rng > input { flex: 1; min-width: 0; }
+.pre-g3 { grid-template-columns: 90px 1fr 1.4fr; }
+.pre-val { display: grid; gap: 10px; }
+.pre-hist { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); } .pre-hist p { margin: 0; }
+.pre-chips { justify-content: flex-end; gap: 4px; }
+button.pre-row.due { box-shadow: inset 4px 0 0 #d9822b; }
+.pre-grp { margin-bottom: 8px; }
+.pre-seg { margin-top: 18px; padding: 16px; }
+.pre-mots { gap: 6px; margin: 6px 0 4px; align-items: center; }
+.pre-ban { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 16px 16px 0; }
+@media (max-width: 600px) { .pre-g3 { grid-template-columns: 1fr; } button.pre-row { flex-wrap: wrap; } .pre-chips { justify-content: flex-start; } }
+button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -5870,7 +5885,7 @@ body.ase-mode #gp.page .panel-head { padding-left: max(24px, calc((100% - 1180px
     $('#gp').classList.toggle('wide', !isNew && (gOpen.tab === 'ops' || gOpen.tab === 'cc'));
     var s = isNew ? null : aseStats(a, y);
     gHeadSet(isNew ? 'Nuevo asesor' : aseFull(d), isNew ? [] : [aseAv(a.id), el('span', { class: 'sm', text: [d.team, antig(d.ingreso)].filter(Boolean).join(' · ') }), asePill(s), d.activo === false ? tag('muted', 'Dado de baja') : asePausado(d) ? tag('warn', 'En pausa' + (d.pausa.hasta ? ' hasta ' + dmy(d.pausa.hasta) : '')) : null],
-      isNew ? null : [['resumen', 'Resumen'], ['ops', 'Planilla'], (aseOnbData(a) || !window.ASE_MODE) ? ['onb', 'Onboarding'] : null, aseCapAvail(a) ? ['cap', 'Captaciones'] : null, ['tas', 'Tasaciones'], ['guard', 'Guardias'], ['cc', 'Cuenta corriente'], window.ASE_MODE ? null : ['datos', 'Datos']].filter(Boolean));
+      isNew ? null : [['resumen', 'Resumen'], ['ops', 'Planilla'], (aseOnbData(a) || !window.ASE_MODE) ? ['onb', 'Onboarding'] : null, aseCapAvail(a) ? ['cap', 'Captaciones'] : null, ['pre', 'Prelistings'], ['tas', 'Tasaciones'], ['guard', 'Guardias'], ['cc', 'Cuenta corriente'], window.ASE_MODE ? null : ['datos', 'Datos']].filter(Boolean));
     if (window.ASE_MODE && gOpen.tab === 'datos') gOpen.tab = 'resumen';
     if (isNew || gOpen.tab === 'datos') aseDatos(a, d, isNew);
     else if (gOpen.tab === 'onb') aseOnbPanel(a);
@@ -5879,6 +5894,7 @@ body.ase-mode #gp.page .panel-head { padding-left: max(24px, calc((100% - 1180px
     else if (gOpen.tab === 'cc') aseCuenta(a);
     else if (gOpen.tab === 'tas') aseTasTab(a);
     else if (gOpen.tab === 'guard') aseGuardTab(a);
+    else if (gOpen.tab === 'pre') asePreTab(a);
     else aseResumen(a, s, y);
     if (window.ASE_MODE) gFoot([]);
     else if (isNew) gFoot([el('p', { id: 'gMsg', class: 'hint err', hidden: true, style: 'flex-basis:100%;text-align:right' }), el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closePanels(); } }), el('button', { type: 'button', class: 'btn primary', text: 'Guardar asesor', onclick: saveNewAse })]);
@@ -10933,6 +10949,52 @@ body.ase-mode #gp.page .panel-head { padding-left: max(24px, calc((100% - 1180px
     G.guardias.forEach(function (g) { (g.hist || []).forEach(function (h, i) { if (h.t >= lim && h.por !== meNameSafe()) L.push({ tipo: 'guardia_cambio', id: 'gc:' + g.id + ':' + i, t: h.t, txt: 'Guardia ' + guaDia(g.fecha) + ' ' + GUA_T[g.turno].h + ': ' + h.txt, sub: h.por || '', open: function () { setView('gua'); } }); }); });
     return L.sort(function (a, b) { return a.t < b.t ? 1 : -1; });
   }; })(notifItems);
+  /* ===================== Prelistings (reuniones con propietarios) ===================== */
+  G.prelistings = [];
+  var PRE_R = { seg: ['muted', 'En seguimiento'], cap: ['ok', 'Captada'], no: ['bad', 'No captada'] };
+  aseW = (function (o) { return function (n) { return o(n) || (n === 'prelistings' && aseLive() && aseDb); }; })(aseW);
+  aseModeStart = (function (o) { return function (db) {
+    o.apply(this, arguments);
+    var M = window.ASE_MODE; if (!M || M.preview || !db) return;
+    try { var q = db.collection('prelistings').where('ase', '==', M.asesorId); q.onSnapshot(function (sn) { G.prelistings = sn.docs.map(function (d) { var x = clone(d.data() || {}); x.id = d.id; return x; }); gReady.prelistings = true; tasAseRefresh(); }, function () { gReady.prelistings = true; }); } catch (e) {}
+  }; })(aseModeStart);
+  function preForm(p, aseFijo) {
+    var M = window.ASE_MODE, isNew = !p; p = p || { fecha: todayStr(), ase: M ? M.asesorId : (aseFijo || ''), resultado: 'seg' };
+    var f = el('input', { type: 'date', value: p.fecha || todayStr() }), dir = el('input', { type: 'text', value: p.dir || '', placeholder: 'Calle y número' }), loc = el('input', { type: 'text', value: p.loc || '' }),
+      pro = el('input', { type: 'text', value: p.propietario || '', placeholder: 'Nombre del propietario' }), nota = el('textarea', { rows: 2, placeholder: 'Opcional: valor que pretende, qué se habló, próximo paso…' }),
+      res = el('select', {}, Object.keys(PRE_R).map(function (k) { return el('option', { value: k, text: PRE_R[k][1] }); }));
+    nota.value = p.nota || ''; res.value = p.resultado || 'seg';
+    var ase = p.ase, aseF = M ? null : aseSimpleSel(p.ase || '', function (v) { ase = v; });
+    var msg = el('p', { class: 'hint err', hidden: true });
+    showModal(isNew ? 'Registrar prelisting' : 'Prelisting', el('div', { class: 'pre-form' },
+      el('p', { class: 'sm', text: 'La reunión con el propietario para captar la propiedad. La tasación puede estar hecha a ojo: no hace falta cargarla.' }),
+      el('div', { class: 'grid' }, fld('Fecha de la reunión', f), aseF ? fld('Asesor', aseF) : null),
+      el('div', { class: 'grid' }, fld('Dirección', dir), fld('Localidad', loc)),
+      el('div', { class: 'grid' }, fld('Propietario', pro), fld('Resultado', res)), fld('Nota', nota), msg),
+      [isNew ? null : el('button', { type: 'button', class: 'btn danger', text: 'Borrar', onclick: function () { var prev = JSON.parse(JSON.stringify(p)); gDel('prelistings', p.id); closeModal(null); preRefresh(); undoToast('Prelisting borrado.', function () { var id = prev.id; delete prev.id; gSet('prelistings', id, prev); preRefresh(); }); } }),
+        el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () {
+          if (!ase) { msg.textContent = 'Elegí el asesor.'; msg.hidden = false; return; }
+          if (!dir.value.trim()) { msg.textContent = 'Poné al menos la dirección.'; msg.hidden = false; return; }
+          var data = { fecha: f.value || todayStr(), ase: ase, dir: dir.value.trim(), loc: loc.value.trim(), propietario: pro.value.trim(), resultado: res.value, nota: nota.value.trim() };
+          if (isNew) gSet('prelistings', gNewId('prelistings'), Object.assign(data, { creado: new Date().toISOString(), creadoPor: meNameSafe() })); else gUpd('prelistings', p.id, data);
+          closeModal(true); toast(isNew ? 'Prelisting registrado.' : 'Prelisting guardado.'); preRefresh();
+        } })].filter(Boolean));
+  }
+  function preRefresh() { try { if (gOpen && !$('#gp').hidden) gFill(); if (view === 'ase') gRenderView(); } catch (e) {} }
+  function asePreTab(a) {
+    var L = G.prelistings.filter(function (p) { return p.ase === a.id; }).sort(function (x, y) { return String(y.fecha) < String(x.fecha) ? -1 : 1; });
+    var y = String(new Date().getFullYear()), anio = L.filter(function (p) { return String(p.fecha).slice(0, 4) === y; });
+    var capt = anio.filter(function (p) { return p.resultado === 'cap'; }).length;
+    gBody([el('div', { class: 'g-pane' }, el('section', { class: 'g-sec' },
+      el('div', { class: 'row-wrap', style: 'justify-content:space-between;align-items:center;margin-bottom:12px' },
+        el('p', { class: 'sm', style: 'margin:0', text: anio.length + ' prelistings en ' + y + (anio.length ? ' · ' + capt + ' captadas (' + Math.round(capt / anio.length * 100) + '%)' : '') }),
+        el('button', { type: 'button', class: 'btn primary', onclick: function () { preForm(null, a.id); } }, icon('plus', 16), 'Registrar prelisting')),
+      L.length ? el('div', { class: 'g-links' }, L.map(function (p) { var r = PRE_R[p.resultado] || PRE_R.seg; return el('button', { type: 'button', class: 'gua-rec pre-row', onclick: function () { preForm(p); } },
+        el('span', {}, el('b', { text: p.dir || 'Sin dirección' }), el('span', { class: 'sm', text: [dmy(p.fecha), p.loc, p.propietario].filter(Boolean).join(' · ') })), el('span', { class: 'tag ' + r[0], text: r[1] })); }))
+        : el('div', { class: 'empty-st' }, el('b', { text: 'Todavía no hay prelistings' }), el('p', { class: 'sm', text: 'Cada vez que ' + (window.ASE_MODE ? 'tenés' : 'tiene') + ' una reunión con un propietario para captar, registrala acá: con la dirección alcanza. Es la primera etapa del embudo.' }),
+          el('button', { type: 'button', class: 'btn', onclick: function () { preForm(null, a.id); } }, 'Registrar el primero'))))]);
+  }
   /* =====================================================================
      MEJORAS GENERALES
      ===================================================================== */
@@ -10944,7 +11006,7 @@ body.ase-mode #gp.page .panel-head { padding-left: max(24px, calc((100% - 1180px
     function inP(d) { d = String(d || ''); return P.m ? d.slice(0, 7) === P.y + '-' + pad2(P.m) : d.slice(0, 4) === String(P.y); }
     var caps = (typeof capUnicas === 'function' ? capUnicas(G.captaciones) : G.captaciones).filter(function (p) { return capAse(p) === aid && inP(String(p.alta || p.primeraVez || '').slice(0, 10)); });
     return {
-      tas: (G.tasaciones || []).filter(function (t) { return t.ase === aid && inP(String(t.creado || t.fecha || '').slice(0, 10)); }).length,
+      tas: (G.prelistings || []).filter(function (t) { return t.ase === aid && inP(t.fecha); }).length,
       cap: caps.length,
       res: G.reservas.filter(function (r) { return (r.asesorIds || []).indexOf(aid) >= 0 && inP(r.fecha) && r.estado !== 'rechazada'; }).length,
       cie: G.cierres.filter(function (c) { return cShare(c, aid) && inP(c.fecha); }).length
@@ -10952,7 +11014,7 @@ body.ase-mode #gp.page .panel-head { padding-left: max(24px, calc((100% - 1180px
   }
   function embDiag(e) {
     if (!e.tas && !e.cap && !e.res && !e.cie) return ['muted', 'Sin actividad registrada'];
-    if (e.tas >= 3 && e.cap / e.tas < 0.3) return ['warn', 'Tasa pero capta poco: revisar la presentación de la tasación'];
+    if (e.tas >= 3 && e.cap / e.tas < 0.3) return ['warn', 'Hace prelistings pero capta poco: revisar la presentación y el precio sugerido'];
     if (e.cap >= 3 && !e.res) return ['warn', 'Capta pero no reserva: revisar precios y difusión'];
     if (e.res >= 2 && e.cie / e.res < 0.4) return ['warn', 'Reservas que no llegan a cierre'];
     if (!e.tas && !e.cap && (e.res || e.cie)) return ['muted', 'Opera sin captar: depende de búsquedas'];
@@ -10965,10 +11027,10 @@ body.ase-mode #gp.page .panel-head { padding-left: max(24px, calc((100% - 1180px
       .sort(function (x, y) { return (y.e.cie - x.e.cie) || (y.e.res - x.e.res) || (y.e.cap - x.e.cap); });
     function cell(n, prev) { return el('td', { class: 'num' }, el('b', { text: String(n) }), prev != null ? el('span', { class: 'sm emb-cv', text: ' ' + convTxt(prev, n) }) : null); }
     return el('div', {},
-      el('div', { class: 'row-wrap emb-head' }, el('p', { class: 'sm', text: 'Tasaciones → captaciones → reservas → cierres ' + P.txt + '. El porcentaje es la conversión desde la etapa anterior.' }),
+      el('div', { class: 'row-wrap emb-head' }, el('button', { type: 'button', class: 'btn', onclick: function () { preForm(); } }, icon('plus', 16), 'Registrar prelisting'), el('p', { class: 'sm', style: 'flex:1;margin:0', text: 'Prelistings → captaciones → reservas → cierres ' + P.txt + '. El porcentaje es la conversión desde la etapa anterior.' }),
         el('div', { class: 'views mini', role: 'group', 'aria-label': 'Período' }, [['mes', 'Este mes'], ['mesant', 'Mes anterior'], ['anio', 'Este año']].map(function (v) { return el('button', { type: 'button', class: 'vbtn', 'aria-pressed': String((gF.embP || 'anio') === v[0]), text: v[1], onclick: function () { gF.embP = v[0]; gKeepF(); gRenderView(); } }); }))),
       el('div', { class: 'mx-wrap' }, el('table', { class: 'g-rank emb-t' },
-        el('thead', {}, el('tr', {}, ['Asesor', 'Tasaciones', 'Captaciones', 'Reservas', 'Cierres', 'Dónde se traba'].map(function (h) { return el('th', { scope: 'col', text: h }); }))),
+        el('thead', {}, el('tr', {}, ['Asesor', 'Prelistings', 'Captaciones', 'Reservas', 'Cierres', 'Dónde se traba'].map(function (h) { return el('th', { scope: 'col', text: h }); }))),
         el('tbody', {}, rows.map(function (x) { var dg = embDiag(x.e); return el('tr', {},
           el('th', { scope: 'row' }, el('button', { type: 'button', class: 'mx-agent', onclick: function () { openAse(x.a.id); } }, aseAv(x.a.id), el('span', { text: aseFull(x.a) }))),
           cell(x.e.tas), cell(x.e.cap, x.e.tas), cell(x.e.res, x.e.cap), cell(x.e.cie, x.e.res), el('td', {}, el('span', { class: 'tag ' + dg[0], text: dg[1] }))); }),
@@ -10976,7 +11038,7 @@ body.ase-mode #gp.page .panel-head { padding-left: max(24px, calc((100% - 1180px
   }
   function embudoCard(a) {
     var P = { y: new Date().getFullYear(), m: 0, txt: 'en ' + new Date().getFullYear() }, e = embudoDe(a.id, P), dg = embDiag(e);
-    var steps = [['Tasaciones', e.tas, null], ['Captaciones', e.cap, e.tas], ['Reservas', e.res, e.cap], ['Cierres', e.cie, e.res]];
+    var steps = [['Prelistings', e.tas, null], ['Captaciones', e.cap, e.tas], ['Reservas', e.res, e.cap], ['Cierres', e.cie, e.res]];
     return el('section', { class: 'g-sec emb-card' }, el('h3', { class: 'g-sec-h', text: 'Embudo comercial ' + P.y }),
       el('div', { class: 'emb-steps' }, steps.map(function (s, i) { return el('div', { class: 'emb-step' }, el('span', { class: 'sm', text: s[0] }), el('b', { text: String(s[1]) }), i ? el('span', { class: 'sm emb-cv', text: convTxt(s[2], s[1]) === '–' ? ' ' : convTxt(s[2], s[1]) + ' de la etapa anterior' }) : el('span', { class: 'sm', text: ' ' })); })),
       el('p', {}, el('span', { class: 'tag ' + dg[0], text: dg[1] })));
@@ -11039,7 +11101,7 @@ body.ase-mode #gp.page .panel-head { padding-left: max(24px, calc((100% - 1180px
     function box(lbl, x, fmt) { return el('div', { class: 'emb-step' }, el('span', { class: 'sm', text: lbl }), el('b', { text: x.pos ? x.pos + '° de ' + x.n : '–' }), el('span', { class: 'sm', text: 'Vos: ' + fmt(x.v) + ' · promedio: ' + fmt(x.prom) })); }
     var n0 = function (v) { return String(Math.round(v * 10) / 10).replace('.', ','); };
     return el('section', { class: 'g-sec emb-card' }, el('h3', { class: 'g-sec-h', text: (window.ASE_MODE ? 'Tu posición' : 'Posición') + ' en la oficina · ' + R.y }),
-      el('div', { class: 'emb-steps' }, box('Facturación', R.fact, usdK), box('Cierres', R.cie, n0), box('Captaciones', R.cap, n0), box('Tasaciones', R.tas, n0)),
+      el('div', { class: 'emb-steps' }, box('Facturación', R.fact, usdK), box('Cierres', R.cie, n0), box('Captaciones', R.cap, n0), box('Prelistings', R.tas, n0)),
       el('p', { class: 'sm', text: window.ASE_MODE ? 'Comparado con los asesores activos de la oficina. Solo vos ves tus números.' : 'Esto es lo que el asesor ve en su portal: su posición contra los asesores activos, sin los números de los demás.' }));
   }
   aseResumen = (function (o) { return function (a) {
@@ -11120,12 +11182,12 @@ body.ase-mode #gp.page .panel-head { padding-left: max(24px, calc((100% - 1180px
   function aseAvisosTab(a) {
     var L = aseAvisos(a.id), v = avVisto(a.id);
     try { localStorage.setItem(avKey(a.id), new Date().toISOString()); } catch (e) {}
-    gBody([el('div', { class: 'g-pane' },
+    gBody([el('div', { class: 'g-pane' }, el('section', { class: 'g-sec' },
       L.length ? el('div', { class: 'notif-list av-list' }, L.map(function (x) { return el('button', { type: 'button', class: 'notif-it' + (x.t > v ? ' new' : ''), onclick: function () { gOpen.tab = x.tab; gFill(); } }, el('span', { class: 'notif-dot' }), el('span', { class: 'notif-tx' }, el('b', { text: x.txt }), x.sub ? el('span', { class: 'sm', text: x.sub }) : null), el('span', { class: 'sm notif-t', text: relTxt(x.t) })); }))
-        : el('div', { class: 'empty-st' }, el('b', { text: 'No tenés avisos nuevos' }), el('p', { class: 'sm', text: 'Acá vas a ver cuando te acepten una reserva, te liquiden una operación, te cubran o te propongan un cambio de guardia, o haya un movimiento en tu cuenta corriente.' })))]);
+        : el('div', { class: 'empty-st' }, el('b', { text: 'No tenés avisos nuevos' }), el('p', { class: 'sm', text: 'Acá vas a ver cuando te acepten una reserva, te liquiden una operación, te cubran o te propongan un cambio de guardia, o haya un movimiento en tu cuenta corriente.' }))))]);
     setTimeout(function () { try { aseSideSync(); } catch (e) {} }, 0);
   }
-  aseSideItems = (function (o) { return function (a) { var L = o.apply(this, arguments); L.splice(1, 0, ['avisos', 'Avisos', 'bell']); return L; }; })(aseSideItems);
+  aseSideItems = (function (o) { return function (a) { var L = o.apply(this, arguments); L.splice(1, 0, ['avisos', 'Avisos', 'bell']); var i = L.map(function (x) { return x[0]; }).indexOf('tas'); L.splice(i < 0 ? L.length : i, 0, ['pre', 'Prelistings', 'users']); return L; }; })(aseSideItems);
   fillAse = (function (o) { return function () {
     var M = window.ASE_MODE, isAv = M && gOpen && gOpen.tab === 'avisos';
     if (isAv) gOpen.tab = 'resumen';
@@ -11151,6 +11213,164 @@ body.ase-mode #gp.page .panel-head { padding-left: max(24px, calc((100% - 1180px
     });
   }
   gBody = (function (o) { return function () { var r = o.apply(this, arguments); try { if (window.ASE_MODE) tablaLabels($('#gpBody')); } catch (e) {} return r; }; })(gBody);
+  /* ----- prelistings: motivo, valuación y seguimiento ----- */
+  var PRE_MOT = { precio: ['No aceptó el valor de la tasación', 60], comision: ['No aceptó la comisión', 45], exclusiva: ['No quiso exclusividad', 60], papeles: ['Papeles no listos (sucesión, etc.)', 120], tiempo: ['Todavía no decidió vender', 90], otra: ['Eligió otra inmobiliaria', 120], otro: ['Otro motivo', 60] };
+  var PRE_VAL = { '': 'Sin valuación', sis: 'Tasación hecha en la plataforma', ext: 'Tasación de otro sistema (archivo)', man: 'Carga manual' };
+  function preAbierto(p) { return p.resultado !== 'cap' && p.resultado !== 'baja'; }
+  function preVence(p) { return preAbierto(p) && p.proximo && dayDiff(p.proximo) <= 0; }
+  function preDiasDef(p) { return p.resultado === 'seg' ? 15 : ((PRE_MOT[p.motivo] || PRE_MOT.otro)[1]); }
+  function preValor(p) {
+    if (p.val === 'sis') { var t = gGet('tasaciones', p.tasId); if (!t) return null; try { var r = tasCalc(t); return r.valorF ? { v: r.valorF, mon: 'U$S', lo: r.lo, hi: r.hi } : null; } catch (e) { return null; } }
+    if ((p.val === 'ext' || p.val === 'man') && +p.valor) return { v: +p.valor, mon: p.valMon || 'U$S', lo: +p.valMin || null, hi: +p.valMax || null };
+    return null;
+  }
+  function preValTxt(p) { var v = preValor(p); return v ? money(v.v, v.mon) + (v.lo && v.hi ? ' (' + money(v.lo, v.mon) + ' – ' + money(v.hi, v.mon) + ')' : '') : ''; }
+  function preDb() { return gDb || (typeof aseDb !== 'undefined' ? aseDb : null); }
+  async function preAdjSave(file, ase) {
+    var d = await new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(file); });
+    if (d.length > 950000 && /^data:image/.test(d)) d = await imgCompress(file, 1600, 0.7);
+    if (d.length > 950000) throw new Error('El archivo es muy pesado (máx. ~700 KB). Si es un PDF largo, subí solo la hoja del valor.');
+    var id = 'a' + uid().slice(1), db = preDb();
+    if (db) await db.collection('adjuntos').doc(id).set({ d: d, nombre: file.name, t: new Date().toISOString(), por: meNameSafe(), ase: ase || '' });
+    else { try { localStorage.setItem('juntos-adj-' + id, d); } catch (e) { throw new Error('No hay espacio en este navegador.'); } }
+    return { id: id, nombre: file.name };
+  }
+  async function preAdjOpen(ref) {
+    var d = null, db = preDb();
+    try { if (db) { var s = await db.collection('adjuntos').doc(ref.id).get(); var ex = s && (typeof s.exists === 'function' ? s.exists() : s.exists); d = ex ? (s.data() || {}).d : null; } else d = localStorage.getItem('juntos-adj-' + ref.id); } catch (e) {}
+    if (!d) { toast('No se encontró el archivo.', { kind: 'error' }); return; }
+    var b = await (await fetch(d)).blob(), u = URL.createObjectURL(b), w = window.open(u, '_blank'); if (!w) saveFile(ref.nombre || 'tasacion', b);
+  }
+  preForm = function (p, aseFijo) {
+    var M = window.ASE_MODE, isNew = !p; p = JSON.parse(JSON.stringify(p || { fecha: todayStr(), ase: M ? M.asesorId : (aseFijo || ''), resultado: 'seg' }));
+    function inp(type, v, ph) { var i = el('input', { type: type, value: v == null ? '' : v }); if (ph) i.placeholder = ph; return i; }
+    function sel(map, v) { var s = el('select', {}, Object.keys(map).map(function (k) { return el('option', { value: k, text: Array.isArray(map[k]) ? map[k][0] : map[k] }); })); s.value = v || Object.keys(map)[0]; return s; }
+    var f = inp('date', p.fecha || todayStr()), dir = inp('text', p.dir, 'Calle y número'), loc = inp('text', p.loc), pro = inp('text', p.propietario, 'Nombre'), tel = inp('tel', p.tel, 'Para volver a contactarlo');
+    var res = sel({ seg: 'En seguimiento (todavía decide)', no: 'No captada', cap: 'Captada', baja: 'Descartada (ya vendió / no vuelve)' }, p.resultado || 'seg');
+    var mot = sel(PRE_MOT, p.motivo || 'precio'), motTx = inp('text', p.motivoTx, 'Detalle (opcional)');
+    var pide = inp('text', p.pide ? fmtN(p.pide) : '', 'Lo que pretende el dueño'), pideMon = sel({ 'U$S': 'U$S', '$': '$' }, p.pideMon || 'U$S');
+    var val = sel(PRE_VAL, p.val || ''), valBox = el('div', { class: 'pre-val' });
+    var prox = inp('date', p.proximo || ''), cont = el('textarea', { rows: 2, placeholder: 'Qué te dijo, cómo quedaron…' });
+    var ase = p.ase, aseF = M ? null : aseSimpleSel(p.ase || '', function (v) { ase = v; drawVal(); });
+    var msg = el('p', { class: 'hint err', hidden: true }), adj = p.valAdj || null;
+    [pide].forEach(function (i) { i.inputMode = 'numeric'; i.addEventListener('input', function () { var n = String(i.value).replace(/\D/g, ''); i.value = n ? fmtN(+n) : ''; }); });
+    var vV = inp('text', p.valor ? fmtN(p.valor) : '', 'Valor sugerido'), vMin = inp('text', p.valMin ? fmtN(p.valMin) : '', 'Mínimo'), vMax = inp('text', p.valMax ? fmtN(p.valMax) : '', 'Máximo'), vMon = sel({ 'U$S': 'U$S', '$': '$' }, p.valMon || 'U$S'), vNota = el('textarea', { rows: 2, placeholder: 'Comparables o criterio usado (opcional)' });
+    vNota.value = p.valNota || '';
+    [vV, vMin, vMax].forEach(function (i) { i.inputMode = 'numeric'; i.addEventListener('input', function () { var n = String(i.value).replace(/\D/g, ''); i.value = n ? fmtN(+n) : ''; }); });
+    var tasSel = null;
+    function drawVal() {
+      var k = val.value, n = [];
+      if (k === 'sis') {
+        var L = G.tasaciones.filter(function (t) { return !ase || t.ase === ase; }).sort(function (a, b) { return String(b.creado) < String(a.creado) ? -1 : 1; });
+        tasSel = el('select', {}, [el('option', { value: '', text: L.length ? 'Elegí la tasación' : 'No hay tasaciones de este asesor' })].concat(L.map(function (t) { var s = t.s || {}, r = null; try { r = tasCalc(t); } catch (e) {} return el('option', { value: t.id, text: (s.dir || 'Sin dirección') + (s.loc ? ', ' + s.loc : '') + ' · ' + dmy(String(t.creado || '').slice(0, 10)) + (r && r.valorF ? ' · ' + usd(r.valorF) : '') }); })));
+        tasSel.value = p.tasId || '';
+        if (!tasSel.value && dir.value) { var m = L.filter(function (t) { return norm((t.s || {}).dir || '').indexOf(norm(dir.value).slice(0, 8)) === 0; })[0]; if (m) tasSel.value = m.id; }
+        n.push(fld('Tasación', tasSel, 'Toma el valor de mercado que calculó la plataforma.'));
+      } else if (k === 'ext' || k === 'man') {
+        n.push(el('div', { class: 'grid pre-g3' }, fld('Moneda', vMon), fld('Valor sugerido', vV), fld('Rango', el('div', { class: 'row-wrap pre-rng' }, vMin, vMax))));
+        if (k === 'ext') {
+          var fi = el('input', { type: 'file', accept: 'application/pdf,image/*', hidden: true }), lbl = el('span', { class: 'sm', text: adj ? adj.nombre : 'Ningún archivo' });
+          fi.addEventListener('change', async function () { var file = (fi.files || [])[0]; fi.value = ''; if (!file) return; lbl.textContent = 'Subiendo…'; try { adj = await preAdjSave(file, ase); lbl.textContent = adj.nombre; } catch (e) { lbl.textContent = e.message || 'No se pudo subir.'; } });
+          n.push(fld('Archivo de la tasación', el('div', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn sm-btn', text: adj ? 'Cambiar archivo' : 'Subir PDF o foto', onclick: function () { fi.click(); } }), adj ? el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Ver', onclick: function () { preAdjOpen(adj); } }) : null, lbl, fi)));
+        }
+        n.push(fld('Detalle', vNota));
+      }
+      valBox.replaceChildren.apply(valBox, n);
+    }
+    val.addEventListener('change', drawVal); drawVal();
+    var motRow = el('div', { class: 'grid' }, fld('Motivo', mot), fld('Detalle del motivo', motTx));
+    function upd() { motRow.hidden = res.value !== 'no'; proxF.hidden = res.value === 'cap' || res.value === 'baja'; if (!p.proximo && !prox.dataset.touched) prox.value = addDaysStr(todayStr(), preDiasDef({ resultado: res.value, motivo: mot.value })); }
+    prox.addEventListener('input', function () { prox.dataset.touched = '1'; });
+    var proxF = fld('Volver a contactarlo el', prox, 'Te avisamos ese día en Inicio, en Avisos y por mail.');
+    res.addEventListener('change', upd); mot.addEventListener('change', function () { if (!prox.dataset.touched) { p.proximo = ''; } upd(); }); upd();
+    var hist = (p.hist || []).slice().reverse();
+    showModal(isNew ? 'Registrar prelisting' : 'Prelisting · ' + (p.dir || ''), el('div', { class: 'pre-form' },
+      el('div', { class: 'grid' }, fld('Fecha de la reunión', f), aseF ? fld('Asesor', aseF) : null),
+      el('div', { class: 'grid' }, fld('Dirección', dir), fld('Localidad', loc)),
+      el('div', { class: 'grid' }, fld('Propietario', pro), fld('Teléfono', tel)),
+      el('h4', { class: 'pre-h', text: 'Valuación' }),
+      el('div', { class: 'grid' }, fld('Cómo se tasó', val), fld('Pretensión del propietario', el('div', { class: 'row-wrap pre-rng' }, pideMon, pide))), valBox,
+      el('h4', { class: 'pre-h', text: 'Resultado y seguimiento' }),
+      fld('Resultado', res), motRow, proxF,
+      isNew ? null : fld('Registrar un contacto', cont, 'Se guarda en el historial con la fecha de hoy.'),
+      hist.length ? el('div', { class: 'pre-hist' }, el('b', { class: 'sm', text: 'Historial' }), hist.map(function (h) { return el('p', { class: 'sm' }, el('b', { text: dmy(h.f) + ' · ' }), h.txt + (h.por ? ' (' + h.por + ')' : '')); })) : null,
+      msg),
+      [isNew ? null : el('button', { type: 'button', class: 'btn danger', text: 'Borrar', onclick: function () { var prev = JSON.parse(JSON.stringify(p)); gDel('prelistings', p.id); closeModal(null); preRefresh(); undoToast('Prelisting borrado.', function () { var id = prev.id; delete prev.id; gSet('prelistings', id, prev); preRefresh(); }); } }),
+        el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () {
+          function num(i) { return +String(i.value).replace(/\D/g, '') || null; }
+          if (!ase) { msg.textContent = 'Elegí el asesor.'; msg.hidden = false; return; }
+          if (!dir.value.trim()) { msg.textContent = 'Poné al menos la dirección.'; msg.hidden = false; return; }
+          var data = { fecha: f.value || todayStr(), ase: ase, dir: dir.value.trim(), loc: loc.value.trim(), propietario: pro.value.trim(), tel: tel.value.trim(), resultado: res.value,
+            motivo: res.value === 'no' ? mot.value : '', motivoTx: res.value === 'no' ? motTx.value.trim() : '', pide: num(pide), pideMon: pideMon.value,
+            val: val.value, tasId: val.value === 'sis' && tasSel ? tasSel.value : '', valor: /ext|man/.test(val.value) ? num(vV) : null, valMin: /ext|man/.test(val.value) ? num(vMin) : null, valMax: /ext|man/.test(val.value) ? num(vMax) : null,
+            valMon: vMon.value, valNota: /ext|man/.test(val.value) ? vNota.value.trim() : '', valAdj: val.value === 'ext' ? adj : null,
+            proximo: res.value === 'cap' || res.value === 'baja' ? '' : (prox.value || ''), nota: p.nota || '' };
+          var h = (p.hist || []).slice();
+          if (!isNew && p.resultado !== data.resultado) h.push({ f: todayStr(), txt: 'Pasó a «' + res.options[res.selectedIndex].text + '»', por: meNameSafe() });
+          if (cont.value.trim()) { h.push({ f: todayStr(), txt: cont.value.trim(), por: meNameSafe() }); data.ultimo = todayStr(); if (!prox.dataset.touched && data.proximo && dayDiff(data.proximo) <= 0) data.proximo = addDaysStr(todayStr(), preDiasDef(data)); }
+          data.hist = h;
+          if (data.proximo !== p.proximo) data.recMail = '';
+          if (isNew) gSet('prelistings', gNewId('prelistings'), Object.assign(data, { creado: new Date().toISOString(), creadoPor: meNameSafe() })); else gUpd('prelistings', p.id, data);
+          closeModal(true); toast(isNew ? 'Prelisting registrado.' : 'Prelisting guardado.'); preRefresh();
+        } })].filter(Boolean));
+  };
+  function preChips(p) {
+    var out = [], r = { seg: ['muted', 'En seguimiento'], no: ['bad', 'No captada'], cap: ['ok', 'Captada'], baja: ['muted', 'Descartada'] }[p.resultado] || ['muted', 'En seguimiento'];
+    out.push(el('span', { class: 'tag ' + r[0], text: r[1] }));
+    if (p.resultado === 'no' && p.motivo) out.push(el('span', { class: 'tag plain', text: PRE_MOT[p.motivo] ? PRE_MOT[p.motivo][0] : p.motivo }));
+    if (preAbierto(p) && p.proximo) { var d = relDue(p.proximo); out.push(el('span', { class: 'tag ' + (d.d <= 0 ? 'warn' : 'plain'), text: (d.d <= 0 ? 'Recontactar ' : 'Contactar ') + d.text })); }
+    return out;
+  }
+  function preRow(p, conAse) {
+    var v = preValTxt(p);
+    return el('button', { type: 'button', class: 'gua-rec pre-row' + (preVence(p) ? ' due' : ''), onclick: function () { preForm(p); } },
+      el('span', {}, el('b', { text: p.dir || 'Sin dirección' }), el('span', { class: 'sm', text: [conAse ? aseName(p.ase) : '', dmy(p.fecha), p.propietario, v ? 'Tasada en ' + v : '', p.pide ? 'Pide ' + money(p.pide, p.pideMon || 'U$S') : ''].filter(Boolean).join(' · ') })),
+      el('span', { class: 'row-wrap pre-chips' }, preChips(p)));
+  }
+  function preOrden(a, b) { var da = preAbierto(a) && a.proximo ? a.proximo : '9999', db = preAbierto(b) && b.proximo ? b.proximo : '9999'; return da < db ? -1 : da > db ? 1 : (String(b.fecha) < String(a.fecha) ? -1 : 1); }
+  asePreTab = function (a) {
+    var L = G.prelistings.filter(function (p) { return p.ase === a.id; }).sort(preOrden);
+    var y = String(new Date().getFullYear()), anio = L.filter(function (p) { return String(p.fecha).slice(0, 4) === y; }), capt = anio.filter(function (p) { return p.resultado === 'cap'; }).length;
+    var due = L.filter(preVence), abiertos = L.filter(function (p) { return preAbierto(p) && !preVence(p); }), cerrados = L.filter(function (p) { return !preAbierto(p); });
+    function grupo(t, X) { return X.length ? el('div', { class: 'pre-grp' }, el('h4', { class: 'pre-h', text: t + ' · ' + X.length }), el('div', { class: 'g-links' }, X.map(function (p) { return preRow(p); }))) : null; }
+    gBody([el('div', { class: 'g-pane' }, el('section', { class: 'g-sec' },
+      el('div', { class: 'row-wrap', style: 'justify-content:space-between;align-items:center;margin-bottom:12px' },
+        el('p', { class: 'sm', style: 'margin:0', text: anio.length + ' prelistings en ' + y + (anio.length ? ' · ' + capt + ' captados (' + Math.round(capt / anio.length * 100) + '%)' : '') }),
+        el('button', { type: 'button', class: 'btn primary', onclick: function () { preForm(null, a.id); } }, icon('plus', 16), 'Registrar prelisting')),
+      L.length ? el('div', {}, grupo('Para volver a contactar', due), grupo('En seguimiento', abiertos), grupo('Captados y descartados', cerrados))
+        : el('div', { class: 'empty-st' }, el('b', { text: 'Todavía no hay prelistings' }), el('p', { class: 'sm', text: 'Cada reunión con un propietario para captar se registra acá, aunque no prospere: con la dirección alcanza. Si no se capta, cargá el motivo y te avisamos cuándo volver a contactarlo.' }),
+          el('button', { type: 'button', class: 'btn', onclick: function () { preForm(null, a.id); } }, 'Registrar el primero'))))]);
+  };
+  /* vista general de seguimiento (admin, debajo del embudo) */
+  function preSeguimiento() {
+    var abiertos = G.prelistings.filter(preAbierto).sort(preOrden), due = abiertos.filter(preVence), prox = abiertos.filter(function (p) { return !preVence(p) && p.proximo && dayDiff(p.proximo) <= 30; });
+    var y = String(new Date().getFullYear()), noC = G.prelistings.filter(function (p) { return p.resultado === 'no' && String(p.fecha).slice(0, 4) === y; }), cnt = {};
+    noC.forEach(function (p) { var k = p.motivo || 'otro'; cnt[k] = (cnt[k] || 0) + 1; });
+    var mots = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; });
+    return el('section', { class: 'g-sec g-card pre-seg', id: 'preSeg' }, el('h3', { class: 'g-h3', text: 'Seguimiento de prelistings' }),
+      mots.length ? el('div', { class: 'row-wrap pre-mots' }, el('span', { class: 'sm', text: 'Por qué no se captó en ' + y + ':' }), mots.map(function (k) { return el('span', { class: 'tag plain', text: (PRE_MOT[k] ? PRE_MOT[k][0] : k) + ' · ' + cnt[k] }); })) : null,
+      due.length ? el('div', { class: 'pre-grp' }, el('h4', { class: 'pre-h', text: 'Para volver a contactar · ' + due.length }), el('div', { class: 'g-links' }, due.map(function (p) { return preRow(p, true); }))) : el('p', { class: 'sm', text: 'No hay propietarios para recontactar hoy.' }),
+      prox.length ? el('div', { class: 'pre-grp' }, el('h4', { class: 'pre-h', text: 'Próximos 30 días · ' + prox.length }), el('div', { class: 'g-links' }, prox.map(function (p) { return preRow(p, true); }))) : null);
+  }
+  embudoTabla = (function (o) { return function (list) { var n = o.apply(this, arguments); try { n.append(preSeguimiento()); } catch (e) {} return n; }; })(embudoTabla);
+  /* alertas: Inicio (admin), Inicio y Avisos (asesor) */
+  paraHoy = (function (o) { return function () {
+    var L = o.apply(this, arguments);
+    try { var due = G.prelistings.filter(preVence); if (due.length) L.push({ n: 2, txt: due.length + (due.length === 1 ? ' propietario para volver a contactar' : ' propietarios para volver a contactar'), sub: due.slice(0, 3).map(function (p) { return (p.dir || '') + ' (' + aseName(p.ase) + ')'; }).join(' · '), fn: function () { gF.aseMode = 'embudo'; gKeepF(); setView('ase'); setTimeout(function () { var s = $('#preSeg'); if (s) s.scrollIntoView({ behavior: 'smooth' }); }, 300); }, btn: 'Ver' }); L.sort(function (a, b) { return b.n - a.n; }); } catch (e) {}
+    return L;
+  }; })(paraHoy);
+  aseAvisos = (function (o) { return function (aid) {
+    var L = o.apply(this, arguments);
+    try { G.prelistings.filter(function (p) { return p.ase === aid && preVence(p); }).forEach(function (p) { L.unshift({ id: 'pr' + p.id + p.proximo, t: p.proximo + 'T08:00:00', txt: 'Volvé a contactar al propietario de ' + (p.dir || ''), sub: [p.propietario, p.motivo && PRE_MOT[p.motivo] ? PRE_MOT[p.motivo][0] : ''].filter(Boolean).join(' · '), tab: 'pre' }); }); } catch (e) {}
+    return L;
+  }; })(aseAvisos);
+  aseResumen = (function (o) { return function (a) {
+    var r = o.apply(this, arguments);
+    try { var due = G.prelistings.filter(function (p) { return p.ase === a.id && preVence(p); }), pane = $('#gpBody .g-pane');
+      if (due.length && pane) pane.prepend(el('div', { class: 'banner-lite warn pre-ban' }, el('span', { text: (window.ASE_MODE ? 'Tenés ' : 'Tiene ') + due.length + (due.length === 1 ? ' propietario para volver a contactar.' : ' propietarios para volver a contactar.') }), el('button', { type: 'button', class: 'btn sm-btn', text: 'Ver', onclick: function () { gOpen.tab = 'pre'; gFill(); } }))); } catch (e) {}
+    return r;
+  }; })(aseResumen);
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
