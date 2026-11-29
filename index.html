@@ -1333,6 +1333,28 @@ button.pre-row.due { box-shadow: inset 4px 0 0 #d9822b; }
 .pre-ban { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 16px 16px 0; }
 @media (max-width: 600px) { .pre-g3 { grid-template-columns: 1fr; } button.pre-row { flex-wrap: wrap; } .pre-chips { justify-content: flex-start; } }
 button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
+/* ===== Mi negocio ===== */
+.neg .g-sec > .neg-top { gap: 8px; align-items: center; }
+.neg-lead { margin: 4px 0 10px; max-width: 78ch; }
+.neg-salud { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: stretch; }
+.neg-score { display: grid; place-content: center; text-align: center; gap: 2px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); padding: 14px; }
+.neg-score b { font: 700 44px/1 var(--f-display); }
+.neg-score.s-ok b { color: var(--ok); } .neg-score.s-warn b { color: #d9822b; } .neg-score.s-bad b { color: #e5484d; }
+.neg-pil { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.neg-p { display: grid; grid-template-columns: 12px 1fr; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.neg-p > div { display: grid; gap: 2px; }
+.neg-v { font-weight: 600; }
+.neg-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--line); }
+.neg-p.s-ok .neg-dot { background: var(--ok); } .neg-p.s-warn .neg-dot { background: #d9822b; } .neg-p.s-bad .neg-dot { background: #e5484d; }
+.neg-flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; gap: 6px; align-items: stretch; margin-bottom: 14px; }
+.neg-arr { display: grid; place-content: center; text-align: center; color: var(--ink-2); min-width: 44px; }
+.neg-arr > span:first-child { font-size: 18px; }
+.neg-ins { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); }
+.neg-ins p { margin: 0; display: flex; gap: 8px; } .neg-i { color: var(--accent); font-size: 10px; margin-top: 4px; }
+.act-menu { display: grid; gap: 8px; min-width: min(420px, 80vw); }
+.act-opt { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+.act-opt:hover { border-color: var(--accent); }
+@media (max-width: 800px) { .neg-salud { grid-template-columns: 1fr; } .neg-flow { grid-template-columns: 1fr 1fr; } .neg-arr { display: none; } }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -5885,7 +5907,7 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
     $('#gp').classList.toggle('wide', !isNew && (gOpen.tab === 'ops' || gOpen.tab === 'cc'));
     var s = isNew ? null : aseStats(a, y);
     gHeadSet(isNew ? 'Nuevo asesor' : aseFull(d), isNew ? [] : [aseAv(a.id), el('span', { class: 'sm', text: [d.team, antig(d.ingreso)].filter(Boolean).join(' · ') }), asePill(s), d.activo === false ? tag('muted', 'Dado de baja') : asePausado(d) ? tag('warn', 'En pausa' + (d.pausa.hasta ? ' hasta ' + dmy(d.pausa.hasta) : '')) : null],
-      isNew ? null : [['resumen', 'Resumen'], ['ops', 'Planilla'], (aseOnbData(a) || !window.ASE_MODE) ? ['onb', 'Onboarding'] : null, aseCapAvail(a) ? ['cap', 'Captaciones'] : null, ['pre', 'Prelistings'], ['tas', 'Tasaciones'], ['guard', 'Guardias'], ['cc', 'Cuenta corriente'], window.ASE_MODE ? null : ['datos', 'Datos']].filter(Boolean));
+      isNew ? null : [['resumen', 'Resumen'], ['ops', 'Planilla'], (aseOnbData(a) || !window.ASE_MODE) ? ['onb', 'Onboarding'] : null, aseCapAvail(a) ? ['cap', 'Captaciones'] : null, ['neg', window.ASE_MODE ? 'Mi negocio' : 'Negocio'], ['tas', 'Tasaciones'], ['guard', 'Guardias'], ['cc', 'Cuenta corriente'], window.ASE_MODE ? null : ['datos', 'Datos']].filter(Boolean));
     if (window.ASE_MODE && gOpen.tab === 'datos') gOpen.tab = 'resumen';
     if (isNew || gOpen.tab === 'datos') aseDatos(a, d, isNew);
     else if (gOpen.tab === 'onb') aseOnbPanel(a);
@@ -5894,7 +5916,7 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
     else if (gOpen.tab === 'cc') aseCuenta(a);
     else if (gOpen.tab === 'tas') aseTasTab(a);
     else if (gOpen.tab === 'guard') aseGuardTab(a);
-    else if (gOpen.tab === 'pre') asePreTab(a);
+    else if (gOpen.tab === 'pre' || gOpen.tab === 'neg') aseNegTab(a);
     else aseResumen(a, s, y);
     if (window.ASE_MODE) gFoot([]);
     else if (isNew) gFoot([el('p', { id: 'gMsg', class: 'hint err', hidden: true, style: 'flex-basis:100%;text-align:right' }), el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closePanels(); } }), el('button', { type: 'button', class: 'btn primary', text: 'Guardar asesor', onclick: saveNewAse })]);
@@ -11006,6 +11028,7 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
     function inP(d) { d = String(d || ''); return P.m ? d.slice(0, 7) === P.y + '-' + pad2(P.m) : d.slice(0, 4) === String(P.y); }
     var caps = (typeof capUnicas === 'function' ? capUnicas(G.captaciones) : G.captaciones).filter(function (p) { return capAse(p) === aid && inP(String(p.alta || p.primeraVez || '').slice(0, 10)); });
     return {
+      cac: (G.actividad || []).filter(function (x) { return x.ase === aid && x.tipo === 'cac' && inP(x.fecha); }).length,
       tas: (G.prelistings || []).filter(function (t) { return t.ase === aid && inP(t.fecha); }).length,
       cap: caps.length,
       res: G.reservas.filter(function (r) { return (r.asesorIds || []).indexOf(aid) >= 0 && inP(r.fecha) && r.estado !== 'rechazada'; }).length,
@@ -11013,7 +11036,7 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
     };
   }
   function embDiag(e) {
-    if (!e.tas && !e.cap && !e.res && !e.cie) return ['muted', 'Sin actividad registrada'];
+    if (!e.cac && !e.tas && !e.cap && !e.res && !e.cie) return ['muted', 'Sin actividad registrada'];
     if (e.tas >= 3 && e.cap / e.tas < 0.3) return ['warn', 'Hace prelistings pero capta poco: revisar la presentación y el precio sugerido'];
     if (e.cap >= 3 && !e.res) return ['warn', 'Capta pero no reserva: revisar precios y difusión'];
     if (e.res >= 2 && e.cie / e.res < 0.4) return ['warn', 'Reservas que no llegan a cierre'];
@@ -11022,19 +11045,19 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
   }
   function convTxt(a, b) { return a && b <= a ? Math.round(b / a * 100) + '%' : '–'; }
   function embudoTabla(list) {
-    var P = embPer(), tot = { tas: 0, cap: 0, res: 0, cie: 0 };
-    var rows = list.filter(function (a) { return a.activo !== false; }).map(function (a) { var e = embudoDe(a.id, P); ['tas', 'cap', 'res', 'cie'].forEach(function (k) { tot[k] += e[k]; }); return { a: a, e: e }; })
+    var P = embPer(), tot = { cac: 0, tas: 0, cap: 0, res: 0, cie: 0 };
+    var rows = list.filter(function (a) { return a.activo !== false; }).map(function (a) { var e = embudoDe(a.id, P); ['cac', 'tas', 'cap', 'res', 'cie'].forEach(function (k) { tot[k] += e[k]; }); return { a: a, e: e }; })
       .sort(function (x, y) { return (y.e.cie - x.e.cie) || (y.e.res - x.e.res) || (y.e.cap - x.e.cap); });
     function cell(n, prev) { return el('td', { class: 'num' }, el('b', { text: String(n) }), prev != null ? el('span', { class: 'sm emb-cv', text: ' ' + convTxt(prev, n) }) : null); }
     return el('div', {},
       el('div', { class: 'row-wrap emb-head' }, el('button', { type: 'button', class: 'btn', onclick: function () { preForm(); } }, icon('plus', 16), 'Registrar prelisting'), el('p', { class: 'sm', style: 'flex:1;margin:0', text: 'Prelistings → captaciones → reservas → cierres ' + P.txt + '. El porcentaje es la conversión desde la etapa anterior.' }),
         el('div', { class: 'views mini', role: 'group', 'aria-label': 'Período' }, [['mes', 'Este mes'], ['mesant', 'Mes anterior'], ['anio', 'Este año']].map(function (v) { return el('button', { type: 'button', class: 'vbtn', 'aria-pressed': String((gF.embP || 'anio') === v[0]), text: v[1], onclick: function () { gF.embP = v[0]; gKeepF(); gRenderView(); } }); }))),
       el('div', { class: 'mx-wrap' }, el('table', { class: 'g-rank emb-t' },
-        el('thead', {}, el('tr', {}, ['Asesor', 'Prelistings', 'Captaciones', 'Reservas', 'Cierres', 'Dónde se traba'].map(function (h) { return el('th', { scope: 'col', text: h }); }))),
+        el('thead', {}, el('tr', {}, ['Asesor', 'Cara a cara', 'Prelistings', 'Captaciones', 'Reservas', 'Cierres', 'Dónde se traba'].map(function (h) { return el('th', { scope: 'col', text: h }); }))),
         el('tbody', {}, rows.map(function (x) { var dg = embDiag(x.e); return el('tr', {},
           el('th', { scope: 'row' }, el('button', { type: 'button', class: 'mx-agent', onclick: function () { openAse(x.a.id); } }, aseAv(x.a.id), el('span', { text: aseFull(x.a) }))),
-          cell(x.e.tas), cell(x.e.cap, x.e.tas), cell(x.e.res, x.e.cap), cell(x.e.cie, x.e.res), el('td', {}, el('span', { class: 'tag ' + dg[0], text: dg[1] }))); }),
-          el('tr', { class: 'emb-tot' }, el('th', { scope: 'row', text: 'Oficina' }), cell(tot.tas), cell(tot.cap, tot.tas), cell(tot.res, tot.cap), cell(tot.cie, tot.res), el('td'))))));
+          cell(x.e.cac), cell(x.e.tas), cell(x.e.cap, x.e.tas), cell(x.e.res, x.e.cap), cell(x.e.cie, x.e.res), el('td', {}, el('span', { class: 'tag ' + dg[0], text: dg[1] }))); }),
+          el('tr', { class: 'emb-tot' }, el('th', { scope: 'row', text: 'Oficina' }), cell(tot.cac), cell(tot.tas), cell(tot.cap, tot.tas), cell(tot.res, tot.cap), cell(tot.cie, tot.res), el('td'))))));
   }
   function embudoCard(a) {
     var P = { y: new Date().getFullYear(), m: 0, txt: 'en ' + new Date().getFullYear() }, e = embudoDe(a.id, P), dg = embDiag(e);
@@ -11187,7 +11210,7 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
         : el('div', { class: 'empty-st' }, el('b', { text: 'No tenés avisos nuevos' }), el('p', { class: 'sm', text: 'Acá vas a ver cuando te acepten una reserva, te liquiden una operación, te cubran o te propongan un cambio de guardia, o haya un movimiento en tu cuenta corriente.' }))))]);
     setTimeout(function () { try { aseSideSync(); } catch (e) {} }, 0);
   }
-  aseSideItems = (function (o) { return function (a) { var L = o.apply(this, arguments); L.splice(1, 0, ['avisos', 'Avisos', 'bell']); var i = L.map(function (x) { return x[0]; }).indexOf('tas'); L.splice(i < 0 ? L.length : i, 0, ['pre', 'Prelistings', 'users']); return L; }; })(aseSideItems);
+  aseSideItems = (function (o) { return function (a) { var L = o.apply(this, arguments); L.splice(1, 0, ['avisos', 'Avisos', 'bell']); var i = L.map(function (x) { return x[0]; }).indexOf('tas'); L.splice(i < 0 ? L.length : i, 0, ['neg', 'Mi negocio', 'trend']); return L; }; })(aseSideItems);
   fillAse = (function (o) { return function () {
     var M = window.ASE_MODE, isAv = M && gOpen && gOpen.tab === 'avisos';
     if (isAv) gOpen.tab = 'resumen';
@@ -11362,15 +11385,213 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
   }; })(paraHoy);
   aseAvisos = (function (o) { return function (aid) {
     var L = o.apply(this, arguments);
-    try { G.prelistings.filter(function (p) { return p.ase === aid && preVence(p); }).forEach(function (p) { L.unshift({ id: 'pr' + p.id + p.proximo, t: p.proximo + 'T08:00:00', txt: 'Volvé a contactar al propietario de ' + (p.dir || ''), sub: [p.propietario, p.motivo && PRE_MOT[p.motivo] ? PRE_MOT[p.motivo][0] : ''].filter(Boolean).join(' · '), tab: 'pre' }); }); } catch (e) {}
+    try { G.prelistings.filter(function (p) { return p.ase === aid && preVence(p); }).forEach(function (p) { L.unshift({ id: 'pr' + p.id + p.proximo, t: p.proximo + 'T08:00:00', txt: 'Volvé a contactar al propietario de ' + (p.dir || ''), sub: [p.propietario, p.motivo && PRE_MOT[p.motivo] ? PRE_MOT[p.motivo][0] : ''].filter(Boolean).join(' · '), tab: 'neg' }); }); } catch (e) {}
     return L;
   }; })(aseAvisos);
   aseResumen = (function (o) { return function (a) {
     var r = o.apply(this, arguments);
     try { var due = G.prelistings.filter(function (p) { return p.ase === a.id && preVence(p); }), pane = $('#gpBody .g-pane');
-      if (due.length && pane) pane.prepend(el('div', { class: 'banner-lite warn pre-ban' }, el('span', { text: (window.ASE_MODE ? 'Tenés ' : 'Tiene ') + due.length + (due.length === 1 ? ' propietario para volver a contactar.' : ' propietarios para volver a contactar.') }), el('button', { type: 'button', class: 'btn sm-btn', text: 'Ver', onclick: function () { gOpen.tab = 'pre'; gFill(); } }))); } catch (e) {}
+      if (due.length && pane) pane.prepend(el('div', { class: 'banner-lite warn pre-ban' }, el('span', { text: (window.ASE_MODE ? 'Tenés ' : 'Tiene ') + due.length + (due.length === 1 ? ' propietario para volver a contactar.' : ' propietarios para volver a contactar.') }), el('button', { type: 'button', class: 'btn sm-btn', text: 'Ver', onclick: function () { gOpen.tab = 'neg'; gFill(); } }))); } catch (e) {}
     return r;
   }; })(aseResumen);
+  /* ===================== Mi negocio: actividad, efectividad, plan y valor de la hora ===================== */
+  G.actividad = []; G.negocio = [];
+  ICONS.trend = '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>';
+  aseW = (function (o) { return function (n) { return o(n) || ((n === 'actividad' || n === 'negocio') && aseLive() && aseDb); }; })(aseW);
+  aseModeStart = (function (o) { return function (db) {
+    o.apply(this, arguments);
+    var M = window.ASE_MODE; if (!M || M.preview || !db) return;
+    try { db.collection('actividad').where('ase', '==', M.asesorId).onSnapshot(function (sn) { G.actividad = sn.docs.map(function (d) { var x = clone(d.data() || {}); x.id = d.id; return x; }); gReady.actividad = true; tasAseRefresh(); }, function () { gReady.actividad = true; }); } catch (e) {}
+    try { db.collection('negocio').doc(M.asesorId).onSnapshot(function (d) { var ex = d && (typeof d.exists === 'function' ? d.exists() : d.exists); G.negocio = ex ? [Object.assign(clone(d.data() || {}), { id: M.asesorId })] : []; gReady.negocio = true; tasAseRefresh(); }, function () { gReady.negocio = true; }); } catch (e) {}
+  }; })(aseModeStart);
+  var ACT_T = {
+    cac: { n: 'Reunión cara a cara', p: 'Reuniones cara a cara', con: { prop: 'Propietario que podría vender', comp: 'Comprador o inquilino', esfera: 'Esfera / referido', inv: 'Inversor', otro: 'Otro' } },
+    visita: { n: 'Visita / muestra', p: 'Visitas', res: { int: 'Le interesó', no: 'No le interesó', oferta: 'Va a ofertar', ofertó: 'Ofertó' } },
+    busqueda: { n: 'Búsqueda de cliente', p: 'Búsquedas', est: { act: 'Activa', comp: 'Compró con nosotros', afuera: 'Compró por otro lado', pausa: 'En pausa', baja: 'Descartada' } }
+  };
+  var NEG_DEF = { cacSem: 5, horasSem: 40, semanas: 46, gastos: 0, gastosMon: '$', deseado: 0 };
+  function negConf(aid) { return Object.assign({}, NEG_DEF, gGet('negocio', aid) || {}); }
+  function negPer() { var p = gF.negP || '12m', hoy = todayStr(), y = hoy.slice(0, 4); return p === 'anio' ? { d: y + '-01-01', txt: 'en ' + y, sem: Math.max(1, dayDiff(y + '-01-01') * -1 / 7) } : { d: addDaysStr(hoy, -365), txt: 'en los últimos 12 meses', sem: 52 }; }
+  function actDe(aid, tipo, desde) { return G.actividad.filter(function (x) { return x.ase === aid && x.tipo === tipo && (!desde || String(x.fecha) >= desde); }); }
+  /* todo lo que se mide, en un solo lugar */
+  function negMetricas(a, P) {
+    P = P || negPer();
+    var aid = a.id, d = P.d, hoy = todayStr();
+    var cac = actDe(aid, 'cac', d).length, pre = G.prelistings.filter(function (p) { return p.ase === aid && String(p.fecha) >= d; });
+    var vis = actDe(aid, 'visita', d), bus = G.actividad.filter(function (x) { return x.ase === aid && x.tipo === 'busqueda'; });
+    var busAct = bus.filter(function (b) { return (b.estado || 'act') === 'act'; }).length, busNue = bus.filter(function (b) { return String(b.fecha) >= d; }), busComp = busNue.filter(function (b) { return b.estado === 'comp'; }).length, busCerr = busNue.filter(function (b) { return /comp|afuera/.test(b.estado || ''); }).length;
+    var caps = capUnicas(aseCapList(a) || []), capsN = caps.filter(function (p) { return String(p.alta || p.primeraVez || '').slice(0, 10) >= d; }), capsAct = caps.filter(function (p) { return p.estado !== 'baja'; });
+    var capsSanas = capsAct.filter(function (p) { try { return !capSalud(p).some(function (s) { return s[0] === 'warn'; }); } catch (e) { return true; } }).length;
+    var cies = G.cierres.filter(function (c) { return cShare(c, aid) && String(c.fecha) >= d && String(c.fecha) <= hoy; });
+    var bruto = 0, com = 0, vol = 0, ventas = 0, vend = 0, comp = 0, alq = 0;
+    cies.forEach(function (c) { var sh = cShare(c, aid), b = cBruto(c) * sh; bruto += b; cParts(c).forEach(function (x) { if (x.id === aid) com += cBruto(c) * (x.parte != null ? +x.parte : 1 / cParts(c).length) * (+x.split || 0); });
+      if ((c.operacion || 'venta') === 'venta') { ventas++; vol += cValorUSD(c); if (c.puntas === 'vendedor' || c.puntas === 'ambas') vend++; if (c.puntas === 'comprador' || c.puntas === 'ambas') comp++; } else alq++; });
+    var res = G.reservas.filter(function (r) { return (r.asesorIds || []).indexOf(aid) >= 0 && String(r.fecha) >= d; }), resOk = res.filter(function (r) { return r.estado === 'aceptada' || r.estado === 'cerrada' || r.cierreId; }).length, resCae = res.filter(function (r) { return r.estado === 'caida' || r.estado === 'rechazada'; }).length;
+    var reuniones = cac + pre.length;
+    return { P: P, cac: cac, reuniones: reuniones, pre: pre.length, preCap: pre.filter(function (p) { return p.resultado === 'cap'; }).length, vis: vis.length, visOf: vis.filter(function (v) { return /oferta|ofertó/.test(v.res || ''); }).length,
+      busAct: busAct, busNue: busNue.length, busComp: busComp, busCerr: busCerr, capN: capsN.length, capAct: capsAct.length, capSanas: capsSanas, ops: cies.length, ventas: ventas, vend: vend, comp: comp, alq: alq,
+      bruto: bruto, com: com, vol: vol, ticket: ventas ? vol / ventas : 0, comOp: cies.length ? com / cies.length : 0, brutoOp: cies.length ? bruto / cies.length : 0,
+      res: res.length, resOk: resOk, resCae: resCae, cacSem: reuniones / P.sem };
+  }
+  function ratio(a, b) { return a && b ? a / b : null; }
+  function n1(v) { return v == null ? '–' : String(Math.round(v * 10) / 10).replace('.', ','); }
+  /* semáforo: verde bien, naranja a mejorar, rojo atención */
+  function negSalud(a, m) {
+    var C = negConf(a.id), out = [];
+    var act = m.cacSem / (+C.cacSem || 5);
+    out.push({ k: 'Actividad', v: m.cacSem >= 1 ? n1(m.cacSem) + ' por semana' : n1(m.cacSem * 52 / 12) + ' por mes', s: m.reuniones ? (act >= 1 ? 'ok' : act >= 0.6 ? 'warn' : 'bad') : 'none', t: 'Reuniones cara a cara y prelistings. Tu meta: ' + C.cacSem + ' por semana.' });
+    var pc = ratio(m.pre, m.capN);
+    out.push({ k: 'Captación', v: pc ? n1(pc) + ' prelistings por captación' : m.pre ? m.pre + ' prelistings, ninguna captación' : 'Registrá prelistings para medirla', s: pc == null ? (m.pre ? 'bad' : 'none') : pc <= 3 ? 'ok' : pc <= 5 ? 'warn' : 'bad', t: 'Cuántas reuniones con propietarios necesitás para conseguir una captación. Bien: 3 o menos.' });
+    var sana = m.capAct ? m.capSanas / m.capAct : null;
+    out.push({ k: 'Cartera', v: m.capAct ? Math.round(sana * 100) + '% en precio y al día' : 'Sin captaciones activas', s: sana == null ? ((aseCapList(a) || []).length || G.captaciones.length ? 'bad' : 'none') : sana >= 0.7 ? 'ok' : sana >= 0.5 ? 'warn' : 'bad', t: 'Propiedades publicadas sin alertas de precio alto ni 90 días sin ajuste.' });
+    var h = negHora(a, m);
+    out.push({ k: 'Rentabilidad', v: h.ok ? usd(h.real) + ' por hora' : 'Completá tu hora', s: !h.ok ? 'none' : h.meta ? (h.real >= h.meta ? 'ok' : h.real >= h.meta * 0.7 ? 'warn' : 'bad') : (h.real > 0 ? 'ok' : 'bad'), t: h.meta ? 'Para tu meta tu hora tiene que valer ' + usd(h.meta) + '.' : 'Lo que te deja cada hora de trabajo, ya descontados tus gastos.' });
+    var pts = out.map(function (x) { return { ok: 100, warn: 60, bad: 25 }[x.s]; }).filter(function (x) { return x != null; });
+    return { L: out, score: !m.reuniones ? null : pts.length ? Math.round(pts.reduce(function (s, x) { return s + x; }, 0) / pts.length) : null };
+  }
+  function negHora(a, m) {
+    var C = negConf(a.id), horas = (+C.horasSem || 0) * (+C.semanas || 0), gastosA = toUSD(+C.gastos || 0, C.gastosMon || '$') * 12, fact12 = m.P.sem >= 50 ? 1 : 52 / m.P.sem;
+    var ing = m.com * fact12;
+    return { ok: horas > 0 && !!gConf, horas: horas, gastosA: gastosA, ingA: ing, real: horas ? (ing - gastosA) / horas : 0, costo: horas ? gastosA / horas : 0, meta: horas && +C.deseado ? (toUSD(+C.deseado, C.deseadoMon || 'U$S') + gastosA) / horas : 0 };
+  }
+  /* plan inverso: del objetivo a la actividad semanal */
+  function negPlan(a, m) {
+    var y = new Date().getFullYear(), obj = a.objetivos && +a.objetivos[String(y)] || 0; if (!obj) return null;
+    var ref = [], brutoOp = m.brutoOp; if (!brutoOp) { brutoOp = 6000; ref.push('comisión por operación'); }
+    var shareV = m.ops ? (m.vend / m.ops) : 0.5; if (!m.ops) ref.push('mix de puntas');
+    var venta = m.capN && m.vend ? Math.min(1, m.vend / m.capN) : 0.5; if (!(m.capN && m.vend)) ref.push('captaciones que se venden');
+    var preCap = m.pre && m.capN ? m.pre / m.capN : 3; if (!(m.pre && m.capN)) ref.push('prelistings por captación');
+    var resCie = m.res ? Math.max(0.3, Math.min(1, m.resOk / m.res)) : 0.75;
+    var ops = obj / brutoOp, caps = ops * shareV / venta, pre = caps * preCap, res = ops / resCie, compOps = ops * (1 - shareV);
+    var busq = m.busComp && m.busNue ? compOps / (m.busComp / m.busNue) : compOps * 3;
+    return { obj: obj, y: y, ops: ops, opsMes: ops / 12, caps: caps, capsMes: caps / 12, pre: pre, preSem: pre / 46, res: res, busq: busq, ref: ref, brutoOp: brutoOp, real: aseStats(a, y).real || 0 };
+  }
+  /* ---------- formularios de actividad ---------- */
+  function actForm(tipo, rec, aseFijo) {
+    var M = window.ASE_MODE, isNew = !rec, T = ACT_T[tipo]; rec = JSON.parse(JSON.stringify(rec || { fecha: todayStr(), ase: M ? M.asesorId : (aseFijo || ''), tipo: tipo }));
+    function inp(type, v, ph) { var i = el('input', { type: type, value: v == null ? '' : v }); if (ph) i.placeholder = ph; return i; }
+    function sel(map, v) { var s = el('select', {}, Object.keys(map).map(function (k) { return el('option', { value: k, text: map[k] }); })); s.value = v || Object.keys(map)[0]; return s; }
+    var ase = rec.ase, aseF = M ? null : aseSimpleSel(rec.ase || '', function (v) { ase = v; });
+    var f = inp('date', rec.fecha || todayStr()), nota = el('textarea', { rows: 2, placeholder: 'Opcional' }); nota.value = rec.nota || '';
+    var F = {}, body = [], msg = el('p', { class: 'hint err', hidden: true });
+    body.push(el('div', { class: 'grid' }, fld(tipo === 'busqueda' ? 'Fecha de alta' : 'Fecha', f), aseF ? fld('Asesor', aseF) : null));
+    if (tipo === 'cac') {
+      F.quien = inp('text', rec.quien, 'Nombre'); F.con = sel(T.con, rec.con);
+      body.push(el('div', { class: 'grid' }, fld('Con quién', F.quien), fld('Tipo de contacto', F.con)));
+    } else if (tipo === 'visita') {
+      var dl = el('datalist', { id: 'actCapDl' }, capUnicas(aseCapList(gGet('asesores', ase) || { id: ase }) || []).filter(function (p) { return p.estado !== 'baja'; }).map(function (p) { return el('option', { value: p.dir || p.titulo || '' }); }));
+      F.prop = inp('text', rec.prop, 'Dirección'); F.prop.setAttribute('list', 'actCapDl'); F.quien = inp('text', rec.quien, 'Nombre del cliente'); F.res = sel(T.res, rec.res);
+      body.push(el('div', { class: 'grid' }, fld('Propiedad', el('div', {}, F.prop, dl)), fld('Cliente', F.quien)), fld('Cómo salió', F.res));
+    } else {
+      F.quien = inp('text', rec.quien, 'Nombre'); F.tel = inp('tel', rec.tel); F.op = sel({ compra: 'Compra', alquiler: 'Alquiler' }, rec.op); F.tprop = inp('text', rec.tprop, 'Depto, casa, PH…');
+      F.zona = inp('text', rec.zona, 'Barrios o localidades'); F.amb = inp('text', rec.amb, 'Ej.: 3 amb.'); F.pres = inp('text', rec.pres ? fmtN(rec.pres) : '', 'Hasta'); F.presMon = sel({ 'U$S': 'U$S', '$': '$' }, rec.presMon); F.est = sel(T.est, rec.estado);
+      F.pres.inputMode = 'numeric'; F.pres.addEventListener('input', function () { var n = String(F.pres.value).replace(/\D/g, ''); F.pres.value = n ? fmtN(+n) : ''; });
+      body.push(el('div', { class: 'grid' }, fld('Cliente', F.quien), fld('Teléfono', F.tel)), el('div', { class: 'grid' }, fld('Operación', F.op), fld('Tipo de propiedad', F.tprop)),
+        el('div', { class: 'grid' }, fld('Zonas', F.zona), fld('Ambientes / requisitos', F.amb)), el('div', { class: 'grid' }, fld('Presupuesto', el('div', { class: 'row-wrap pre-rng' }, F.presMon, F.pres)), fld('Estado', F.est)));
+    }
+    body.push(fld('Nota', nota), msg);
+    showModal((isNew ? 'Registrar ' : '') + T.n.toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); }), el('div', { class: 'pre-form' }, body), [
+      isNew ? null : el('button', { type: 'button', class: 'btn danger', text: 'Borrar', onclick: function () { var prev = JSON.parse(JSON.stringify(rec)); gDel('actividad', rec.id); closeModal(null); preRefresh(); undoToast('Borrado.', function () { var id = prev.id; delete prev.id; gSet('actividad', id, prev); preRefresh(); }); } }),
+      el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+      el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () {
+        if (!ase) { msg.textContent = 'Elegí el asesor.'; msg.hidden = false; return; }
+        var d = { tipo: tipo, ase: ase, fecha: f.value || todayStr(), nota: nota.value.trim() };
+        Object.keys(F).forEach(function (k) { d[k === 'est' ? 'estado' : k] = F[k].value.trim ? F[k].value.trim() : F[k].value; });
+        if (tipo === 'busqueda') { d.pres = +String(F.pres.value).replace(/\D/g, '') || null; if (rec.estado !== d.estado) d.estadoEl = todayStr(); }
+        if (isNew) gSet('actividad', gNewId('actividad'), Object.assign(d, { creado: new Date().toISOString(), creadoPor: meNameSafe() })); else gUpd('actividad', rec.id, d);
+        closeModal(true); toast('Guardado.'); preRefresh();
+      } })].filter(Boolean));
+  }
+  function actMenu(aid) {
+    var opts = [['cac', 'Reunión cara a cara', 'Con un propietario, un comprador, tu esfera o un referido'], ['pre', 'Prelisting', 'Reunión con un propietario para captar su propiedad'], ['visita', 'Visita / muestra', 'Mostraste una propiedad'], ['busqueda', 'Búsqueda de cliente', 'Un comprador o inquilino que busca con vos']];
+    showModal('¿Qué querés registrar?', el('div', { class: 'act-menu' }, opts.map(function (o) { return el('button', { type: 'button', class: 'act-opt', onclick: function () { closeModal(null); setTimeout(function () { if (o[0] === 'pre') preForm(null, aid); else actForm(o[0], null, aid); }, 50); } }, el('b', { text: o[1] }), el('span', { class: 'sm', text: o[2] })); })),
+      [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } })]);
+  }
+  function negConfForm(a) {
+    var C = negConf(a.id), M = window.ASE_MODE;
+    function ni(v) { var i = el('input', { type: 'text', value: v ? fmtN(v) : '' }); i.inputMode = 'numeric'; i.addEventListener('input', function () { var n = String(i.value).replace(/\D/g, ''); i.value = n ? fmtN(+n) : ''; }); return i; }
+    function mon(v) { var s = el('select', {}, [el('option', { value: '$', text: '$' }), el('option', { value: 'U$S', text: 'U$S' })]); s.value = v || '$'; return s; }
+    var hs = ni(C.horasSem), sem = ni(C.semanas), gas = ni(C.gastos), gm = mon(C.gastosMon), des = ni(C.deseado), dm = mon(C.deseadoMon || 'U$S'), cs = ni(C.cacSem);
+    showModal('Tu hora y tus metas', el('div', { class: 'pre-form' },
+      el('p', { class: 'sm', text: 'Con esto calculamos cuánto vale tu hora. Pensalo como si fueras una empresa: tu tiempo es lo único que vendés.' }),
+      el('div', { class: 'grid' }, fld('Horas que trabajás por semana', hs, 'Todo: reuniones, visitas, oficina, llamados, redes.'), fld('Semanas que trabajás por año', sem, '52 menos vacaciones y feriados. Lo normal: 46.')),
+      fld('Gastos de tu negocio por mes', el('div', { class: 'row-wrap pre-rng' }, gm, gas), 'Auto o movilidad, celular, publicidad propia, monotributo o autónomos, cursos, regalos a clientes, fotos.'),
+      fld('Cuánto querés ganar por año, limpio', el('div', { class: 'row-wrap pre-rng' }, dm, des), 'Lo que te querés llevar después de pagar tus gastos.'),
+      fld('Meta de reuniones cara a cara por semana', cs, 'Incluye prelistings. Una referencia sana es entre 5 y 10.')),
+      [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () {
+          function v(i) { return +String(i.value).replace(/\D/g, '') || 0; }
+          var d = Object.assign({}, gGet('negocio', a.id) || {}, { horasSem: v(hs), semanas: v(sem) || 46, gastos: v(gas), gastosMon: gm.value, deseado: v(des), deseadoMon: dm.value, cacSem: v(cs) || 5, ase: a.id }); delete d.id;
+          gSet('negocio', a.id, d); closeModal(true); toast('Guardado.'); preRefresh();
+        } })]);
+  }
+  /* ---------- la pestaña ---------- */
+  function aseNegTab(a) {
+    var m = negMetricas(a), S = negSalud(a, m), H = negHora(a, m), PL = negPlan(a, m), C = negConf(a.id), M = window.ASE_MODE, vos = !!M;
+    var score = S.score, sc = score == null ? 'none' : score >= 75 ? 'ok' : score >= 50 ? 'warn' : 'bad';
+    function step(lbl, v, sub) { return el('div', { class: 'emb-step' }, el('span', { class: 'sm', text: lbl }), el('b', { text: v }), sub ? el('span', { class: 'sm', text: sub }) : el('span', { class: 'sm', text: ' ' })); }
+    function arrow(t) { return el('div', { class: 'neg-arr' }, el('span', { text: '→' }), t ? el('span', { class: 'sm', text: t }) : null); }
+    var head = el('div', { class: 'row-wrap neg-top' },
+      el('div', { class: 'views mini', role: 'group', 'aria-label': 'Período' }, [['12m', 'Últimos 12 meses'], ['anio', 'Este año']].map(function (v) { return el('button', { type: 'button', class: 'vbtn', 'aria-pressed': String((gF.negP || '12m') === v[0]), text: v[1], onclick: function () { gF.negP = v[0]; gKeepF(); gFill(); } }); })),
+      el('span', { style: 'flex:1' }),
+      el('button', { type: 'button', class: 'btn', onclick: function () { negConfForm(a); } }, 'Mi hora y metas'),
+      el('button', { type: 'button', class: 'btn primary', onclick: function () { actMenu(a.id); } }, icon('plus', 16), 'Registrar actividad'));
+    var salud = el('section', { class: 'g-sec' }, el('h3', { class: 'g-sec-h', text: 'Salud ' + (vos ? 'de tu' : 'del') + ' negocio' }),
+      el('div', { class: 'neg-salud' },
+        el('div', { class: 'neg-score s-' + sc }, el('b', { text: score == null ? '–' : String(score) }), el('span', { class: 'sm', text: score == null ? (m.reuniones ? 'Faltan datos' : 'Registrá tu actividad para ver el puntaje') : score >= 75 ? 'Sano' : score >= 50 ? 'A mejorar' : 'Necesita atención' })),
+        el('div', { class: 'neg-pil' }, S.L.map(function (x) { return el('div', { class: 'neg-p s-' + x.s }, el('span', { class: 'neg-dot' }), el('div', {}, el('b', { text: x.k }), el('span', { class: 'neg-v', text: x.v }), el('span', { class: 'sm', text: x.t }))); }))));
+    var pc = ratio(m.pre, m.capN), vr = m.capN ? m.vend / m.capN : null;
+    var embudo = el('section', { class: 'g-sec' }, el('h3', { class: 'g-sec-h', text: 'Efectividad ' + m.P.txt }),
+      el('p', { class: 'sm neg-lead', text: 'Del lado del vendedor: cuántas reuniones hacen falta para captar y cuánto de lo captado se vende.' }),
+      el('div', { class: 'neg-flow' }, step('Reuniones cara a cara', String(m.cac), 'Sin contar prelistings'), arrow(), step('Prelistings', String(m.pre), m.preCap ? m.preCap + ' terminaron en captación' : ''), arrow(pc ? n1(pc) + ' : 1' : ''), step('Captaciones', String(m.capN), m.capAct + ' publicadas hoy'), arrow(vr != null ? Math.round(Math.min(1, vr) * 100) + '%' : ''), step('Vendidas', String(m.vend), 'Operaciones con punta vendedora')),
+      el('p', { class: 'sm neg-lead', text: 'Del lado del comprador: búsquedas, visitas y cuántas terminan en operación.' }),
+      el('div', { class: 'neg-flow' }, step('Búsquedas nuevas', String(m.busNue), m.busAct + ' activas hoy'), arrow(), step('Visitas', String(m.vis), m.visOf ? m.visOf + ' terminaron en oferta' : ''), arrow(m.vis && m.res ? n1(m.vis / m.res) + ' : 1' : ''), step('Reservas', String(m.res), m.resCae ? m.resCae + ' caídas' : ''), arrow(m.res ? Math.round(Math.min(1, m.ops / m.res) * 100) + '%' : ''), step('Operaciones', String(m.ops), m.comp + ' punta compradora · ' + m.alq + ' alquileres')),
+      el('div', { class: 'neg-ins' }, negInsights(m).map(function (t) { return el('p', {}, el('span', { class: 'neg-i', text: '●' }), t); })));
+    var numeros = el('section', { class: 'g-sec' }, el('h3', { class: 'g-sec-h', text: 'Números ' + m.P.txt }),
+      el('div', { class: 'kpis' }, kpi('Comisión generada', usdK(m.bruto), 'Bruto de ' + (vos ? 'tus' : 'sus') + ' ' + m.ops + ' operaciones'), kpi(vos ? 'Tu comisión' : 'Comisión del asesor', usdK(m.com), 'Según el split'),
+        kpi('Ticket promedio de venta', m.ticket ? usdK(m.ticket) : '–', m.ventas + ' ventas · volumen ' + usdK(m.vol)), kpi('Comisión por operación', m.comOp ? usd(m.comOp) : '–', 'Promedio de ' + (vos ? 'lo que te quedó' : 'lo que le quedó')),
+        kpi('Cada reunión cara a cara vale', m.reuniones && m.com ? usd(m.com / m.reuniones) : '–', 'Comisión ÷ reuniones (con prelistings)'), kpi('Cada prelisting vale', m.pre && m.com ? usd(m.com * (m.ops ? m.vend / m.ops : 0.5) / m.pre) : '–', 'Comisión por captaciones ÷ prelistings')));
+    var plan = el('section', { class: 'g-sec' }, el('h3', { class: 'g-sec-h', text: 'Plan para llegar al objetivo' }),
+      !PL ? el('p', { class: 'sm', text: 'No hay objetivo de facturación cargado para este año.' }) : el('div', {},
+        el('p', { class: 'neg-lead', text: 'Para facturar ' + usdK(PL.obj) + ' en ' + PL.y + ' (' + (vos ? 'vas' : 'va') + ' ' + usdK(PL.real) + ', ' + Math.round(PL.real / PL.obj * 100) + '%) hacen falta, con ' + (vos ? 'tu' : 'su') + ' efectividad actual:' }),
+        el('div', { class: 'kpis' }, kpi('Operaciones por mes', n1(PL.opsMes), Math.round(PL.ops) + ' en el año, de ' + usd(PL.brutoOp) + ' cada una'), kpi('Captaciones por mes', n1(PL.capsMes), Math.round(PL.caps) + ' en el año'),
+          kpi('Prelistings por semana', n1(PL.preSem), 'Hoy ' + (vos ? 'hacés' : 'hace') + ' ' + n1(m.pre / m.P.sem)), kpi('Búsquedas activas', n1(PL.busq / 12 * 3), 'Para sostener la punta compradora')),
+        PL.ref.length ? el('p', { class: 'sm', text: 'Todavía no hay datos suficientes de ' + PL.ref.join(', ') + ': se usaron valores de referencia del mercado. Se va ajustando solo a medida que se cargue actividad.' }) : null));
+    var hora = el('section', { class: 'g-sec' }, el('h3', { class: 'g-sec-h', text: 'Cuánto vale ' + (vos ? 'tu' : 'su') + ' hora' }),
+      !(+C.horasSem) || !gGet('negocio', a.id) ? el('div', { class: 'empty-st' }, el('b', { text: 'Calculá cuánto vale ' + (vos ? 'tu' : 'su') + ' hora' }), el('p', { class: 'sm', text: 'Un asesor es una empresa de una persona: lo único que vende es su tiempo. Cargá las horas que trabajás, tus gastos y cuánto querés ganar, y te decimos cuánto vale hoy tu hora y cuánto debería valer.' }), el('button', { type: 'button', class: 'btn', onclick: function () { negConfForm(a); } }, 'Completar'))
+        : el('div', {}, el('div', { class: 'kpis' },
+            kpi('Hoy ' + (vos ? 'tu' : 'su') + ' hora vale', usd(H.real), '(' + usdK(H.ingA) + ' − ' + usdK(H.gastosA) + ' de gastos) ÷ ' + fmtN(H.horas) + ' h al año'),
+            H.meta ? kpi('Para ' + (vos ? 'tu' : 'su') + ' meta debería valer', usd(H.meta), H.real >= H.meta ? 'Vas por encima' : 'Te faltan ' + usd(H.meta - H.real) + ' por hora') : kpi('Meta de ingreso', '–', 'Cargala en «Mi hora y metas»'),
+            kpi('Cada hora te cuesta', usd(H.costo), 'Solo en gastos, antes de ganar nada')),
+          el('p', { class: 'sm neg-lead', text: 'Cómo usarlo: toda tarea que puedas delegar o pagar por menos de ' + usd(Math.max(H.real, H.meta || 0)) + ' la hora (fotos, carteles, trámites, cargar avisos, llevar llaves) te conviene no hacerla vos, y usar ese tiempo en reuniones y prelistings, que es lo que genera ingresos.' })));
+    var bus = G.actividad.filter(function (x) { return x.ase === a.id && x.tipo === 'busqueda'; }).sort(function (x, y) { return ((x.estado || 'act') === 'act' ? 0 : 1) - ((y.estado || 'act') === 'act' ? 0 : 1) || (String(y.fecha) < String(x.fecha) ? -1 : 1); });
+    var ult = G.actividad.filter(function (x) { return x.ase === a.id && x.tipo !== 'busqueda'; }).sort(function (x, y) { return String(y.fecha) < String(x.fecha) ? -1 : 1; }).slice(0, 15);
+    var pres = G.prelistings.filter(function (p) { return p.ase === a.id; }).sort(preOrden);
+    function lista(t, L, row, vacio) { return el('div', { class: 'pre-grp' }, el('h4', { class: 'pre-h', text: t + (L.length ? ' · ' + L.length : '') }), L.length ? el('div', { class: 'g-links' }, L.map(row)) : el('p', { class: 'sm', text: vacio })); }
+    var registro = el('section', { class: 'g-sec' }, el('h3', { class: 'g-sec-h', text: 'Registro' }),
+      lista('Prelistings', pres, function (p) { return preRow(p); }, 'Sin prelistings registrados.'),
+      lista('Búsquedas', bus, function (b) { var e = ACT_T.busqueda.est[b.estado || 'act']; return el('button', { type: 'button', class: 'gua-rec pre-row', onclick: function () { actForm('busqueda', b); } }, el('span', {}, el('b', { text: b.quien || 'Sin nombre' }), el('span', { class: 'sm', text: [b.op === 'alquiler' ? 'Alquiler' : 'Compra', b.tprop, b.zona, b.amb, b.pres ? 'hasta ' + money(b.pres, b.presMon || 'U$S') : ''].filter(Boolean).join(' · ') })), el('span', { class: 'tag ' + ((b.estado || 'act') === 'act' ? 'ok' : b.estado === 'comp' ? 'blue' : 'muted'), text: e })); }, 'Sin búsquedas cargadas.'),
+      lista('Últimas reuniones y visitas', ult, function (x) { var T = ACT_T[x.tipo]; return el('button', { type: 'button', class: 'gua-rec pre-row', onclick: function () { actForm(x.tipo, x); } }, el('span', {}, el('b', { text: T.n + (x.quien ? ' · ' + x.quien : '') }), el('span', { class: 'sm', text: [dmy(x.fecha), x.tipo === 'cac' ? T.con[x.con] : x.prop, x.tipo === 'visita' ? T.res[x.res] : ''].filter(Boolean).join(' · ') }))); }, 'Todavía no hay reuniones ni visitas.'));
+    gBody([el('div', { class: 'g-pane neg' }, el('section', { class: 'g-sec' }, head), salud, embudo, numeros, plan, hora, registro)]);
+  }
+  function negInsights(m) {
+    var L = [], pc = ratio(m.pre, m.capN);
+    if (!m.reuniones) L.push('No hay reuniones registradas. Sin actividad cargada no se puede medir nada: registrar lleva 10 segundos.');
+    if (pc && pc > 5) L.push('Hacen falta ' + n1(pc) + ' prelistings para captar 1. Revisar la presentación: precio sugerido, propuesta de valor, exclusividad.');
+    if (m.capN >= 3 && m.vend / m.capN < 0.3) L.push('Se vende menos del 30% de lo captado. Captar a precio de mercado rinde más que captar mucho.');
+    if (m.capAct && m.capSanas / m.capAct < 0.5) L.push('Más de la mitad de la cartera tiene alertas de precio o tiempo publicada: conviene una ronda de ajustes con los propietarios.');
+    if (m.res >= 3 && m.resCae / m.res > 0.3) L.push('Se cae más del 30% de las reservas: revisar calificación del comprador y documentación antes de reservar.');
+    if (m.ops && m.vend === 0 && m.ventas) L.push('Todas las ventas fueron por punta compradora: sin captaciones propias el negocio depende de la cartera de otros.');
+    if (m.busAct > 15) L.push(m.busAct + ' búsquedas activas: actualizá las que ya no siguen para que el número sea real.');
+    if (!L.length && m.reuniones) L.push('Embudo equilibrado. El próximo salto viene de subir la actividad semanal.');
+    return L;
+  }
+  /* rutas: la pestaña de prelistings pasa a ser «Mi negocio» */
+  fillAse = (function (o) { return function () {
+    if (gOpen && (gOpen.tab === 'pre' || gOpen.tab === 'neg')) { gOpen.tab = 'neg'; }
+    return o.apply(this, arguments);
+  }; })(fillAse);
+  asePreTab = function (a) { aseNegTab(a); };
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
