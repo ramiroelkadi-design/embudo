@@ -1370,6 +1370,7 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
 .pw-box p { margin: 0; }
 .ase-pw.btn { width: 100%; margin-bottom: 6px; color: #fff !important; background: transparent; border: 1px solid rgba(255,255,255,.3); }
 .pw-gen { justify-self: start; margin-top: 4px; }
+.ase-ver.btn { margin-left: 6px; gap: 6px; border-color: var(--accent); color: var(--accent); font-weight: 600; } .ase-ver svg { width: 15px; height: 15px; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -11200,7 +11201,7 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
   }; })(buildPortal);
   function rankCard(R) {
     if (!R) return null;
-    function box(lbl, x, fmt) { return el('div', { class: 'emb-step' }, el('span', { class: 'sm', text: lbl }), el('b', { text: x.pos ? x.pos + '° de ' + x.n : '–' }), el('span', { class: 'sm', text: 'Vos: ' + fmt(x.v) + ' · promedio: ' + fmt(x.prom) })); }
+    function box(lbl, x, fmt) { return el('div', { class: 'emb-step' }, el('span', { class: 'sm', text: lbl }), el('b', { text: !x.v && !x.prom ? 'Sin datos' : x.pos ? x.pos + '° de ' + x.n : '–' }), el('span', { class: 'sm', text: 'Vos: ' + fmt(x.v) + ' · promedio: ' + fmt(x.prom) })); }
     var n0 = function (v) { return String(Math.round(v * 10) / 10).replace('.', ','); };
     return el('section', { class: 'g-sec emb-card' }, el('h3', { class: 'g-sec-h', text: (window.ASE_MODE ? 'Tu posición' : 'Posición') + ' en la oficina · ' + R.y }),
       el('div', { class: 'emb-steps' }, box('Facturación', R.fact, usdK), box('Cierres', R.cie, n0), box('Captaciones', R.cap, n0), box('Prelistings', R.tas, n0)),
@@ -11816,6 +11817,17 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
     var t = setInterval(function () { n++; if (gReady.negocio || n > 20) { clearInterval(t); try { pwPrimerIngreso(); } catch (e) {} } }, 700);
     return r;
   }; })(aseModeStart);
+  /* acceso rápido a la vista del asesor, en el encabezado de su perfil */
+  if (!ICONS.eye) ICONS.eye = '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+  fillAse = (function (o) { return function () {
+    var r = o.apply(this, arguments);
+    try {
+      if (window.ASE_MODE || !gOpen || gOpen.t !== 'ase') return r;
+      var a = gGet('asesores', gOpen.id), s = $('#gpSub'); if (!a || !s || s.querySelector('.ase-ver')) return r;
+      s.append(el('button', { type: 'button', class: 'btn sm-btn ase-ver', title: 'Abre su portal tal como lo ve el asesor, sin poder modificar nada', onclick: function () { asePreview(a.id); } }, icon('eye', 15), 'Ver como lo ve ' + String(a.apodo || a.nombre || 'el asesor').split(' ')[0]));
+    } catch (e) {}
+    return r;
+  }; })(fillAse);
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
