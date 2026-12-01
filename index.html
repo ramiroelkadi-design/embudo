@@ -1355,6 +1355,21 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
 .act-opt { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
 .act-opt:hover { border-color: var(--accent); }
 @media (max-width: 800px) { .neg-salud { grid-template-columns: 1fr; } .neg-flow { grid-template-columns: 1fr 1fr; } .neg-arr { display: none; } }
+.ms-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; font-size: 16px; }
+#loginBtn { width: 100%; margin-top: 8px; }
+.login-pw { display: grid; gap: 6px; margin: 4px 0 8px; text-align: left; }
+.lp-l { font-size: 13px; font-weight: 600; margin-top: 6px; }
+.login-pw input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 14px; font-size: 16px; border: 1px solid var(--line, #d7dce5); border-radius: 10px; }
+.lp-pass { position: relative; }
+.lp-pass input { padding-right: 84px; }
+.lp-ver { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--accent, #1f69ff); padding: 8px 10px; cursor: pointer; }
+.lp-go { min-height: 50px; font-size: 17px; margin-top: 10px; }
+.lp-olv { justify-self: center; border: 0; background: none; font: inherit; font-size: 15px; color: var(--accent, #1f69ff); text-decoration: underline; padding: 10px; cursor: pointer; }
+#loginBtn.btn { margin-top: 4px; font-size: 14px; }
+.pw-box { display: grid; gap: 6px; margin-top: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.pw-box p { margin: 0; }
+.ase-pw.btn { width: 100%; margin-bottom: 6px; color: #fff !important; background: transparent; border: 1px solid rgba(255,255,255,.3); }
+.pw-gen { justify-self: start; margin-top: 4px; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -1369,7 +1384,16 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
 <div id="login" class="login"><div class="login-card">
   <h1 class="login-brand"><span class="side-logo" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#1F69FF"/><path d="M14 50V28L32 14l18 14v22z" fill="#fff"/><path d="M26 50V37a6 6 0 0 1 12 0v13z" fill="#012169"/></svg></span><span>Juntos <b>Gestión</b><small>Coldwell Banker Juntos · Olivos</small></span></h1>
   <p id="loginMsg">Cargando…</p>
-  <button id="loginBtn" class="btn primary" type="button" hidden>Entrar con Google</button>
+  <form id="pwF" class="login-pw" hidden autocomplete="on">
+    <label class="lp-l" for="pwMail">Tu mail</label>
+    <input id="pwMail" type="email" autocomplete="username" inputmode="email" placeholder="nombre@coldwellbanker.com.ar" required>
+    <label class="lp-l" for="pwPass">Contraseña</label>
+    <div class="lp-pass"><input id="pwPass" type="password" autocomplete="current-password" required><button id="pwVer" type="button" class="lp-ver" aria-label="Mostrar contraseña">Ver</button></div>
+    <button id="pwGo" class="btn primary lp-go" type="submit">Entrar</button>
+    <button id="pwOlv" class="lp-olv" type="button">Olvidé mi contraseña</button>
+  </form>
+  <button id="msBtn" class="btn primary ms-btn" type="button" hidden><svg viewBox="0 0 21 21" width="18" height="18" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>Entrar con Outlook / Microsoft</button>
+  <button id="loginBtn" class="btn ghost" type="button" hidden>Entrar con Google</button>
   <div id="loginAlt" class="login-alt" hidden>
     <div class="login-or"><span>o recibí un link en tu mail</span></div>
     <form id="loginMailF" class="login-mail"><input id="loginMailIn" type="email" autocomplete="email" placeholder="nombre@coldwellbanker.com.ar" aria-label="Tu mail" required><button class="btn" type="submit">Enviame el link</button></form>
@@ -1394,9 +1418,11 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
   function setLogin(state, msg) {
     overlay.hidden = state === 'hidden';
     btnEl.hidden = state !== 'signin';
-    document.getElementById('loginAlt').hidden = state !== 'signin';
+    document.getElementById('loginAlt').hidden = true;
+    document.getElementById('msBtn').hidden = true;
+    document.getElementById('pwF').hidden = state !== 'signin';
     msgEl.className = state === 'error' ? 'err' : '';
-    if (state === 'signin') msgEl.textContent = msg || 'Entrá con tu cuenta de Google o pedí un link a tu mail. Tiene que ser un mail habilitado por la oficina.';
+    if (state === 'signin') msgEl.textContent = msg || 'Entrá con el mail y la contraseña que te pasó la oficina.';
     else if (state === 'error') msgEl.textContent = msg || 'Hubo un problema.';
     else if (state === 'loading') msgEl.textContent = 'Cargando…';
   }
@@ -1437,7 +1463,7 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
       } catch (e) {}
       return new Promise(function (resolve) {
         var done = false;
-        fb.onAuthStateChanged(auth, function (u) {
+        fb.onAuthStateChanged(auth, function (u) { window.__fbUser = u;
           if (!u) { curUser = null; if (!done) setLogin('signin'); return; }
           curUser = u; setLogin('loading');
           fb.setDoc(fb.doc(dbi, 'perfiles', u.uid), { name: u.displayName || u.email || '', email: u.email || '' }, { merge: true }).catch(function () {});
@@ -1488,6 +1514,58 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
       : 'No se pudo entrar (' + (c || 'error') + ').';
     if (t) { msgEl.textContent = t; msgEl.className = 'err'; }
   }
+  /* ----- mail y contraseña ----- */
+  (function () {
+    var F = document.getElementById('pwF'), M = document.getElementById('pwMail'), P = document.getElementById('pwPass'), go = document.getElementById('pwGo');
+    try { M.value = localStorage.getItem('juntos-pw-mail') || ''; } catch (e) {}
+    document.getElementById('pwVer').addEventListener('click', function () { var v = P.type === 'password'; P.type = v ? 'text' : 'password'; this.textContent = v ? 'Ocultar' : 'Ver'; });
+    F.addEventListener('submit', function (ev) {
+      ev.preventDefault(); if (!fb || !auth) return;
+      var mail = String(M.value || '').trim().toLowerCase(); go.disabled = true; go.textContent = 'Entrando…'; window.__pwTyped = P.value;
+      try { localStorage.setItem('juntos-pw-mail', mail); } catch (e) {}
+      fb.signInWithEmailAndPassword(auth, mail, P.value).catch(function (e) {
+        var c = (e && e.code) || '';
+        msgEl.className = 'err';
+        msgEl.textContent = /invalid-credential|wrong-password|user-not-found|invalid-login/.test(c) ? 'El mail o la contraseña no coinciden. Revisalos o tocá «Olvidé mi contraseña».'
+          : c === 'auth/too-many-requests' ? 'Demasiados intentos. Esperá unos minutos o tocá «Olvidé mi contraseña».'
+          : c === 'auth/invalid-email' ? 'Revisá el mail: no parece válido.'
+          : c === 'auth/operation-not-allowed' ? 'El ingreso con contraseña todavía no está activado en Firebase.'
+          : c === 'auth/network-request-failed' ? 'Sin conexión. Revisá internet y probá de nuevo.' : 'No se pudo entrar (' + (c || 'error') + ').';
+      }).then(function () { go.disabled = false; go.textContent = 'Entrar'; });
+    });
+    document.getElementById('pwOlv').addEventListener('click', function () {
+      var mail = String(M.value || '').trim().toLowerCase();
+      if (!mail) { msgEl.className = 'err'; msgEl.textContent = 'Escribí tu mail arriba y tocá de nuevo «Olvidé mi contraseña».'; M.focus(); return; }
+      if (!fb || !auth) return;
+      fb.sendPasswordResetEmail(auth, mail).then(function () {
+        msgEl.className = ''; msgEl.textContent = 'Listo: te mandamos un mail a ' + mail + ' para elegir una contraseña nueva. Si no aparece, buscalo en «Correo no deseado». Si igual no llega, pedile ayuda a la oficina.';
+      }, function (e) { msgEl.className = 'err'; msgEl.textContent = (e && e.code) === 'auth/invalid-email' ? 'Revisá el mail: no parece válido.' : 'No se pudo enviar el mail. Pedile ayuda a la oficina.'; });
+    });
+  })();
+  /* altas desde la plataforma (admin): usa una segunda instancia para no cerrar la sesión del admin */
+  window.__fbAlta = function (mail, pw) {
+    if (!fb) return Promise.reject(new Error('Firebase no está listo'));
+    var app2; try { app2 = fb.getApp('alta'); } catch (e) { app2 = fb.initializeApp(cfg, 'alta'); }
+    var a2 = fb.getAuth(app2);
+    return fb.createUserWithEmailAndPassword(a2, mail, pw).then(function () { return fb.signOut(a2); });
+  };
+  window.__fbProv = function () { var u = (auth && auth.currentUser) || window.__fbUser; return u ? (u.providerData || []).map(function (x) { return x.providerId; }) : []; };
+  window.__fbReset = function (mail) { if (!fb || !auth) return Promise.reject(new Error('Firebase no está listo')); return fb.sendPasswordResetEmail(auth, mail); };
+  window.__fbCambiarPw = function (actual, nueva) {
+    var u = (auth && auth.currentUser) || window.__fbUser; if (!u) return Promise.reject(new Error('Sin sesión'));
+    return fb.reauthenticateWithCredential(u, fb.EmailAuthProvider.credential(u.email, actual)).then(function () { return fb.updatePassword(u, nueva); });
+  };
+  document.getElementById('msBtn').addEventListener('click', function () {
+    if (!fb || !auth) return;
+    var b = this; b.disabled = true;
+    var pr = new fb.OAuthProvider('microsoft.com');
+    pr.addScope('email'); pr.addScope('openid'); pr.addScope('profile');
+    pr.setCustomParameters({ prompt: 'select_account' });
+    fb.signInWithPopup(auth, pr).then(function (r) {
+      var u = r && r.user;
+      if (u && !u.email) { fb.signOut(auth); msgEl.className = 'err'; msgEl.textContent = 'Tu cuenta de Microsoft no compartió el mail. Avisale a la oficina.'; }
+    }, function (e) { loginErr(e, 'Microsoft'); }).then(function () { b.disabled = false; });
+  });
   document.getElementById('loginSentOtro').addEventListener('click', function () {
     document.getElementById('loginSent').hidden = true; document.getElementById('loginMailF').hidden = false;
     var i = document.getElementById('loginMailIn'); i.focus(); i.select();
@@ -10880,6 +10958,7 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
         } }, icon(x[2], 20), el('span', { class: 'vl', text: x[1] }));
       })),
       el('div', { class: 'side-foot ase-side-foot' },
+        !M.preview && window.__fbCambiarPw ? el('button', { type: 'button', class: 'btn ghost ase-pw', onclick: function () { pwCambiar(); } }, 'Cambiar contraseña') : null,
         el('button', { type: 'button', class: 'btn ase-out', onclick: function () { var b = $('#aseBarOut'); if (b) b.click(); } }, M.preview ? 'Salir de la vista previa' : 'Cerrar sesión')));
   }
   fillAse = (function (o) { return function () { var r = o.apply(this, arguments); try { aseSideSync(); } catch (e) {} return r; }; })(fillAse);
@@ -11026,7 +11105,7 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
   function embudoDe(aid, P) {
     P = P || embPer();
     function inP(d) { d = String(d || ''); return P.m ? d.slice(0, 7) === P.y + '-' + pad2(P.m) : d.slice(0, 4) === String(P.y); }
-    var caps = (typeof capUnicas === 'function' ? capUnicas(G.captaciones) : G.captaciones).filter(function (p) { return capAse(p) === aid && inP(String(p.alta || p.primeraVez || '').slice(0, 10)); });
+    var capSrc = window.ASE_MODE ? (aseCapList({ id: aid }) || []) : G.captaciones, caps = (typeof capUnicas === 'function' ? capUnicas(capSrc) : capSrc).filter(function (p) { return capAse(p) === aid && inP(String(p.alta || p.primeraVez || '').slice(0, 10)); });
     return {
       cac: (G.actividad || []).filter(function (x) { return x.ase === aid && x.tipo === 'cac' && inP(x.fecha); }).length,
       tas: (G.prelistings || []).filter(function (t) { return t.ase === aid && inP(t.fecha); }).length,
@@ -11592,6 +11671,151 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
     return o.apply(this, arguments);
   }; })(fillAse);
   asePreTab = function (a) { aseNegTab(a); };
+  /* ===================== Usuario y contraseña de cada asesor ===================== */
+  function pwSugerida() { var w = ['Juntos', 'Olivos', 'Casa', 'Llave', 'Venta', 'Barrio'], n = w[Math.floor(Math.random() * w.length)]; return n + (1000 + Math.floor(Math.random() * 9000)); }
+  function pwMsg(a, mail, pw) {
+    return 'Hola ' + String(a.apodo || a.nombre || '').split(' ')[0] + '! Ya tenés acceso a Juntos Gestión, la plataforma de la oficina.\n\n' +
+      'Entrá desde: ' + location.origin + location.pathname + '\nMail: ' + mail + '\nContraseña: ' + pw + '\n\n' +
+      'Te recomiendo agregarla a la pantalla de inicio del celular para tenerla como una app. Una vez adentro podés cambiar la contraseña desde el menú.';
+  }
+  function pwAlta(a) {
+    var mail = accesoMail(a), M = el('input', { type: 'email', value: mail }), P = el('input', { type: 'text', value: gConf.pwGen || pwSugerida() }), msg = el('p', { class: 'hint err', hidden: true });
+    showModal('Crear usuario y contraseña', el('div', { class: 'pre-form' },
+      el('p', { class: 'sm', text: 'Con esto ' + aseFull(a) + ' entra con su mail y una contraseña, sin Google ni links. Después la puede cambiar.' }),
+      fld('Mail', M, 'Tiene que ser el mismo mail de acceso de su perfil.'), fld('Contraseña', P, 'Mínimo 6 caracteres. Te sugerimos una fácil de dictar.'), msg),
+      [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Crear', onclick: function () {
+          var b = this, m = String(M.value).trim().toLowerCase(), pw = String(P.value).trim();
+          if (!/^\S+@\S+\.\S+$/.test(m)) { msg.textContent = 'Revisá el mail.'; msg.hidden = false; return; }
+          if (pw.length < 6) { msg.textContent = 'La contraseña tiene que tener al menos 6 caracteres.'; msg.hidden = false; return; }
+          b.disabled = true; b.textContent = 'Creando…';
+          window.__fbAlta(m, pw).then(function () {
+            var cur = gGet('asesores', a.id) || a, f = { pwUser: todayStr(), pwMail: m };
+            if (m !== accesoMail(cur)) f.mail = m;
+            gUpd('asesores', a.id, f);
+            if (!cur.acceso || accesoMail(Object.assign({}, cur, f)) !== cur.accesoMail) setTimeout(function () { syncAcceso(Object.assign({}, cur, f), true); }, 300);
+            closeModal(true); pwListo(a, m, pw); gFill();
+          }, function (e) {
+            var c = (e && e.code) || '';
+            msg.textContent = c === 'auth/email-already-in-use' ? 'Ese mail ya tiene usuario. Si no recuerda la contraseña, usá «Mandar mail para cambiar contraseña».' : c === 'auth/operation-not-allowed' ? 'Falta activar «Correo electrónico/contraseña» en Firebase → Authentication → Sign-in method.' : c === 'auth/weak-password' ? 'La contraseña es muy débil: usá al menos 6 caracteres.' : 'No se pudo crear (' + (c || e.message || 'error') + ').';
+            msg.hidden = false; b.disabled = false; b.textContent = 'Crear';
+          });
+        } })]);
+  }
+  function pwListo(a, mail, pw) {
+    var tx = pwMsg(a, mail, pw), ta = el('textarea', { rows: 8, readonly: true }); ta.value = tx;
+    var tel = String(a.tel || '').replace(/\D/g, ''); if (tel && tel.length === 10) tel = '549' + tel;
+    showModal('Usuario creado', el('div', { class: 'pre-form' }, el('p', { class: 'sm', text: 'Mandale estos datos. La contraseña no queda guardada en la plataforma: si la perdés, se la cambia él con «Olvidé mi contraseña».' }), ta),
+      [el('button', { type: 'button', class: 'btn', text: 'Copiar', onclick: function () { try { navigator.clipboard.writeText(tx); toast('Copiado.'); } catch (e) { ta.select(); } } }),
+        el('a', { class: 'btn primary', href: 'https://wa.me/' + tel + '?text=' + encodeURIComponent(tx), target: '_blank', rel: 'noopener', text: 'Mandar por WhatsApp' }),
+        el('button', { type: 'button', class: 'btn ghost', text: 'Cerrar', onclick: function () { closeModal(null); } })]);
+  }
+  accesoSec = (function (o) { return function (a) {
+    var s = o.apply(this, arguments);
+    try {
+      if (!window.__fbAlta) return s;
+      var mail = accesoMail(a), box = el('div', { class: 'pw-box' },
+        el('b', { text: 'Usuario y contraseña' }),
+        el('p', { class: 'sm', text: a.pwUser ? 'Tiene usuario creado desde el ' + dmy(a.pwUser) + '. Entra con ' + mail + ' y su contraseña.' : 'Para que entre con mail y contraseña (la forma más simple). Creala vos y se la mandás por WhatsApp.' }),
+        el('div', { class: 'row-wrap' },
+          a.pwUser ? null : el('button', { type: 'button', class: 'btn primary', text: 'Crear usuario y contraseña', onclick: function () { if (!mail) { toast('Primero cargá su mail arriba.', { kind: 'error' }); return; } pwAlta(a); } }),
+          a.pwUser ? el('button', { type: 'button', class: 'btn', text: 'Mandar mail para cambiar contraseña', onclick: function () { window.__fbReset(mail).then(function () { toast('Le llegó un mail a ' + mail + ' para elegir una contraseña nueva.'); }, function (e) { toast('No se pudo enviar (' + ((e && e.code) || 'error') + ').', { kind: 'error' }); }); } }) : null,
+          a.pwUser ? el('button', { type: 'button', class: 'btn ghost', text: 'Ya lo creé de nuevo', title: 'Si lo borraste en Firebase y querés volver a crearlo', onclick: function () { gUpd('asesores', a.id, { pwUser: '' }); gFill(); } }) : null));
+      var body = s.querySelector('.sect-body, .g-sec-b') || s; body.append(box);
+    } catch (e) {}
+    return s;
+  }; })(accesoSec);
+  /* el asesor cambia su contraseña */
+  function pwCambiar() {
+    var A = el('input', { type: 'password', autocomplete: 'current-password' }), N = el('input', { type: 'password', autocomplete: 'new-password' }), msg = el('p', { class: 'hint err', hidden: true });
+    showModal('Cambiar contraseña', el('div', { class: 'pre-form' }, fld('Contraseña actual', A), fld('Contraseña nueva', N, 'Mínimo 6 caracteres.'), msg),
+      [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () {
+          if (String(N.value).length < 6) { msg.textContent = 'La nueva tiene que tener al menos 6 caracteres.'; msg.hidden = false; return; }
+          window.__fbCambiarPw(A.value, N.value).then(function () { closeModal(true); toast('Contraseña cambiada.'); }, function (e) { var c = (e && e.code) || ''; msg.textContent = /invalid-credential|wrong-password/.test(c) ? 'La contraseña actual no es correcta.' : 'No se pudo cambiar (' + (c || 'error') + ').'; msg.hidden = false; });
+        } })]);
+  }
+  /* ----- cuentas automáticas para mails @coldwellbanker.com.ar ----- */
+  var PW_DOM = /@coldwellbanker\.com\.ar$/i, pwRun = false, pwAvisado = false;
+  function pwPend() {
+    return G.asesores.filter(function (a) { var m = accesoMail(a); return a.activo !== false && m && PW_DOM.test(m) && (!a.pwUser || (a.pwMail && a.pwMail !== m)); });
+  }
+  function pwAuto() {
+    if (pwRun || window.ASE_MODE || !window.__fbAlta || !gDb || !canGestion() || !gReady.asesores) return;
+    var L = pwPend(); if (!L.length) return;
+    if (!gConf.pwGen) { if (!pwAvisado) { pwAvisado = true; toast(L.length + (L.length === 1 ? ' asesor tiene' : ' asesores tienen') + ' mail de Coldwell sin cuenta. Definí la contraseña inicial para crearlas solas.', { action: { label: 'Definir', fn: pwGenForm } }); } return; }
+    pwRun = true; var ok = 0, err = '';
+    (function sig(i) {
+      if (i >= L.length) { pwRun = false; if (ok) toast(ok === 1 ? 'Se creó la cuenta de ' + aseFull(L[0]) + ' con la contraseña inicial.' : 'Se crearon ' + ok + ' cuentas con la contraseña inicial.'); if (err) toast(err, { kind: 'error' }); gRefresh(); return; }
+      var a = gGet('asesores', L[i].id) || L[i], m = accesoMail(a);
+      window.__fbAlta(m, gConf.pwGen).then(function () { return 'nueva'; }, function (e) { var c = (e && e.code) || ''; if (c === 'auth/email-already-in-use') return 'existente'; throw e; })
+        .then(function (r) {
+          ok += r === 'nueva' ? 1 : 0;
+          gUpd('asesores', a.id, { pwUser: todayStr(), pwMail: m, pwAuto: r });
+          var cur = Object.assign({}, a, { pwUser: todayStr(), pwMail: m });
+          if (!a.acceso || a.accesoMail !== m) syncAcceso(cur, true);
+          setTimeout(function () { sig(i + 1); }, 400);
+        }, function (e) {
+          var c = (e && e.code) || '';
+          if (c === 'auth/operation-not-allowed') { pwRun = false; toast('Para crear las cuentas falta activar «Correo electrónico/contraseña» en Firebase → Authentication.', { kind: 'error' }); return; }
+          err = 'No se pudo crear la cuenta de ' + aseFull(a) + ' (' + (c || 'error') + ').'; setTimeout(function () { sig(i + 1); }, 400);
+        });
+    })(0);
+  }
+  var pwT = null;
+  gRefresh = (function (o) { return function () { var r = o.apply(this, arguments); clearTimeout(pwT); pwT = setTimeout(pwAuto, 2500); return r; }; })(gRefresh);
+  function pwGenForm() {
+    var P = el('input', { type: 'text', value: gConf.pwGen || '' }), msg = el('p', { class: 'hint err', hidden: true });
+    var url = location.origin + location.pathname;
+    var tx = function (pw) { return 'Hola! Ya tienen acceso a Juntos Gestión, la plataforma de la oficina.\n\nEntren desde: ' + url + '\nMail: su mail de Coldwell\nContraseña: ' + pw + '\n\nLa primera vez les va a pedir que elijan una contraseña propia. Les recomiendo agregarla a la pantalla de inicio del celular para tenerla como una app.'; };
+    showModal('Contraseña inicial de la oficina', el('div', { class: 'pre-form' },
+      el('p', { class: 'sm', text: 'Cuando cargás un mail @coldwellbanker.com.ar en un asesor, se le crea la cuenta sola con esta contraseña. Al entrar por primera vez, la plataforma le pide que elija una propia.' }),
+      fld('Contraseña inicial', P, 'Mínimo 6 caracteres. Cambiarla acá no afecta las cuentas ya creadas.'), msg),
+      [el('button', { type: 'button', class: 'btn', text: 'Copiar mensaje para el grupo', onclick: function () { var pw = String(P.value).trim() || gConf.pwGen || ''; try { navigator.clipboard.writeText(tx(pw)); toast('Mensaje copiado.'); } catch (e) {} } }),
+        el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () {
+          var pw = String(P.value).trim(); if (pw.length < 6) { msg.textContent = 'Mínimo 6 caracteres.'; msg.hidden = false; return; }
+          gSaveConf({ pwGen: pw }); closeModal(true); toast('Guardada. Ahora se crean las cuentas pendientes.'); pwAvisado = false; setTimeout(pwAuto, 500);
+        } })]);
+  }
+  accesoSec = (function (o) { return function (a) {
+    var s = o.apply(this, arguments);
+    try {
+      var box = s.querySelector('.pw-box'); if (!box) return s;
+      var m = accesoMail(a), p = box.querySelector('p.sm');
+      if (a.pwUser && a.pwAuto && p) p.textContent = (a.pwAuto === 'existente' ? 'Ya tenía cuenta con ' + m + '.' : 'Cuenta creada sola el ' + dmy(a.pwUser) + ' con la contraseña inicial de la oficina.') + ' La primera vez que entra le pide elegir una propia.';
+      else if (!a.pwUser && m && PW_DOM.test(m) && p) p.textContent = gConf.pwGen ? 'Se le crea la cuenta sola en unos segundos con la contraseña inicial.' : 'Definí la contraseña inicial de la oficina y la cuenta se crea sola.';
+      box.append(el('button', { type: 'button', class: 'btn ghost sm-btn pw-gen', text: gConf.pwGen ? 'Contraseña inicial: ' + gConf.pwGen + ' · cambiar' : 'Definir contraseña inicial de la oficina', onclick: pwGenForm }));
+    } catch (e) {}
+    return s;
+  }; })(accesoSec);
+  /* primer ingreso: obliga a elegir una contraseña propia */
+  var pwForzado = false;
+  function pwPrimerIngreso() {
+    var M = window.ASE_MODE; if (pwForzado || !M || M.preview || !window.__fbProv || window.__fbProv().indexOf('password') < 0) return;
+    var nd = gGet('negocio', M.asesorId) || {}; if (nd.pwOk) return;
+    pwForzado = true;
+    var A = el('input', { type: 'password', autocomplete: 'current-password' }), N = el('input', { type: 'password', autocomplete: 'new-password' }), R = el('input', { type: 'password', autocomplete: 'new-password' }), msg = el('p', { class: 'hint err', hidden: true });
+    var conActual = !window.__pwTyped;
+    showModal('Elegí tu contraseña', el('div', { class: 'pre-form' },
+      el('p', { text: 'Bienvenido/a a Juntos Gestión. Antes de seguir, elegí una contraseña propia: la que usaste para entrar es la misma para todos.' }),
+      conActual ? fld('Contraseña con la que entraste', A) : null, fld('Contraseña nueva', N, 'Mínimo 6 caracteres.'), fld('Repetila', R), msg),
+      [el('button', { type: 'button', class: 'btn primary', text: 'Guardar y entrar', onclick: function () {
+        var b = this; if (String(N.value).length < 6) { msg.textContent = 'Tiene que tener al menos 6 caracteres.'; msg.hidden = false; return; }
+        if (N.value !== R.value) { msg.textContent = 'Las dos contraseñas no coinciden.'; msg.hidden = false; return; }
+        if (N.value === window.__pwTyped) { msg.textContent = 'Elegí una distinta a la inicial.'; msg.hidden = false; return; }
+        b.disabled = true;
+        window.__fbCambiarPw(conActual ? A.value : window.__pwTyped, N.value).then(function () {
+          var d = Object.assign({}, gGet('negocio', M.asesorId) || {}, { pwOk: todayStr(), ase: M.asesorId }); delete d.id;
+          gSet('negocio', M.asesorId, d); window.__pwTyped = ''; closeModal(true); toast('Listo, ya tenés tu contraseña. La próxima vez entrá con esa.');
+        }, function (e) { var c = (e && e.code) || ''; b.disabled = false; msg.textContent = /invalid-credential|wrong-password/.test(c) ? 'La contraseña con la que entraste no es correcta.' : c === 'auth/requires-recent-login' ? 'Cerrá sesión y volvé a entrar para cambiarla.' : 'No se pudo guardar (' + (c || 'error') + ').'; msg.hidden = false; });
+      } })]);
+  }
+  aseModeStart = (function (o) { return function () {
+    var r = o.apply(this, arguments), n = 0;
+    var t = setInterval(function () { n++; if (gReady.negocio || n > 20) { clearInterval(t); try { pwPrimerIngreso(); } catch (e) {} } }, 700);
+    return r;
+  }; })(aseModeStart);
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
