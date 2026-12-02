@@ -1410,6 +1410,17 @@ table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
 .opo-t .opo-main { max-width: 210px; min-width: 150px; } .opo-t td { padding: 8px 6px; }
 .opo-sel { max-width: 122px; } .opo-date { width: 122px; }
 @media (max-width: 700px) { table.opo-t td.opo-main::before { display: none; } }
+.kpi-pill { margin-top: 6px; justify-self: start; }
+.sem-wrap { display: inline-flex; align-items: center; gap: 5px; } .sem-m { white-space: nowrap; } .sem-m.late { color: #b8620f; font-weight: 600; }
+.bs-btn { border-color: #1f69ff; color: #1f69ff; }
+.seg-t th, .seg-t td { text-align: left !important; vertical-align: middle; padding: 8px 6px; }
+.seg-sel { min-height: 32px; max-width: 128px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 12.5px; background: var(--surface); color: inherit; }
+.seg-sel.ok { background: var(--ok-bg); border-color: var(--ok); } .seg-sel.pend { background: color-mix(in srgb, #d9822b 10%, var(--surface)); border-color: #d9822b; }
+.seg-nota { min-width: 160px; min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; background: var(--surface); color: inherit; }
+.seg-firma.soon { color: #b8620f; font-weight: 700; }
+.seg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; } .seg-grid .seg-sel { max-width: none; width: 100%; }
+@media (max-width: 700px) { body.ase-mode table.seg-t .seg-sel, body.ase-mode table.seg-t .seg-nota { max-width: none; width: 100%; } }
+h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; text-transform: none; letter-spacing: 0; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -6024,7 +6035,7 @@ table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
     var a = gRec(), isNew = !a, d = isNew ? gOpen.draft : a, y = gF.aseY;
     $('#gp').classList.toggle('wide', !isNew && (gOpen.tab === 'ops' || gOpen.tab === 'cc'));
     var s = isNew ? null : aseStats(a, y);
-    gHeadSet(isNew ? 'Nuevo asesor' : aseFull(d), isNew ? [] : [aseAv(a.id), el('span', { class: 'sm', text: [d.team, antig(d.ingreso)].filter(Boolean).join(' · ') }), asePill(s), d.activo === false ? tag('muted', 'Dado de baja') : asePausado(d) ? tag('warn', 'En pausa' + (d.pausa.hasta ? ' hasta ' + dmy(d.pausa.hasta) : '')) : null],
+    gHeadSet(isNew ? 'Nuevo asesor' : aseFull(d), isNew ? [] : [aseAv(a.id), el('span', { class: 'sm', text: [d.team, antig(d.ingreso)].filter(Boolean).join(' · ') }), window.ASE_MODE ? null : asePill(s), d.activo === false ? tag('muted', 'Dado de baja') : asePausado(d) ? tag('warn', 'En pausa' + (d.pausa.hasta ? ' hasta ' + dmy(d.pausa.hasta) : '')) : null],
       isNew ? null : [['resumen', 'Resumen'], ['ops', 'Planilla'], (aseOnbData(a) || !window.ASE_MODE) ? ['onb', 'Onboarding'] : null, aseCapAvail(a) ? ['cap', 'Captaciones'] : null, ['opo', 'Oportunidades'], ['neg', window.ASE_MODE ? 'Mi negocio' : 'Negocio'], ['tas', 'Tasaciones'], ['guard', 'Guardias'], ['cc', 'Cuenta corriente'], window.ASE_MODE ? null : ['datos', 'Datos']].filter(Boolean));
     if (window.ASE_MODE && gOpen.tab === 'datos') gOpen.tab = 'resumen';
     if (isNew || gOpen.tab === 'datos') aseDatos(a, d, isNew);
@@ -8228,8 +8239,8 @@ table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
           el('td', { class: 'tas-acts' }, semDot(c), el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Editar', onclick: function () { compForm(gGet('tasaciones', t.id) || t, c, c.id); } }), el('button', { type: 'button', class: 'btn ghost icon', 'aria-label': 'Quitar', text: '×', onclick: function () { var cur = gGet('tasaciones', t.id); gUpd('tasaciones', t.id, { comps: (cur.comps || []).filter(function (x) { return x.id !== c.id; }) }); gFill(); } })));
       })))) : el('p', { class: 'hint', text: 'Todavía no sumaste comparables.' });
     var sel = sect('Comparables elegidos (' + comps.length + ')', [
-      el('div', { class: 'tas-filt' }, fld('Negociación para publicadas (%)', ninp(cf.neg, 'neg', 100), 'Promedio real de la base: ' + pctTxt(tasNeg(), 1)), fld('Coef. m² descubiertos', ninp(cf.coef, 'coef', 1), '0,5 = cuentan la mitad')),
-      el('p', { class: 'sm', text: 'Ajuste %: corregí por ubicación, estado, antigüedad, cochera, piso, etc. (ej.: −5 si el comparable es mejor que el inmueble). U$S/m² ajustado = precio × (1 + negociación si está publicada) × (1 + ajuste) ÷ m² homogeneizados.' }),
+      el('div', { class: 'tas-filt' }, fld('Coef. m² descubiertos', ninp(cf.coef, 'coef', 1), '0,5 = cuentan la mitad')),
+      el('p', { class: 'sm', text: 'Ajuste %: corregí por ubicación, estado, antigüedad, cochera, piso, etc. (ej.: −5 si el comparable es mejor que el inmueble). U$S/m² ajustado = precio × (1 + ajuste) ÷ m² homogeneizados.' }),
       tbl, comps.length ? el('div', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn primary', text: 'Ver el resultado', onclick: function () { gOpen.tab = 'res'; gFill(); } })) : null]);
     var mapSec = sect('Zona de búsqueda', [zbar, mapBox, el('p', { class: 'sm', text: 'Dibujá la zona primero: con ella se filtran los comparables de nuestra base y se arman las búsquedas en los portales.' })]); mapSec.classList.add('tas-mapsec');
     gBody([el('div', { class: 'g-pane' }, mapSec, sel, ext, candSec)]);
@@ -8248,13 +8259,13 @@ table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
       r.n ? null : el('p', { class: 'banner-lite warn', text: 'Sumá comparables con precio y superficie para calcular el valor.' }),
       el('div', { class: 'kpis two' },
         kpi('Valor de mercado estimado', r.valorF ? usd(r.valorF) : '–', r.lo && r.hi ? 'Rango ' + usdK(r.lo) + ' – ' + usdK(r.hi) : ''),
-        kpi('Precio de publicación sugerido', r.pubF ? usd(r.pubF) : '–', 'Contempla una negociación de ' + pctTxt(-cf.neg, 1)),
+        kpi('Precio de publicación sugerido', r.pubF ? usd(r.pubF) : '–', (+t.pubFinal ? 'Definido a mano' : 'Igual al valor de mercado: si querés otro, cargalo abajo')),
         kpi('U$S/m² aplicado', r.base ? usd(r.base) : '–', r.n + ' comparables · promedio ' + (r.avg ? usd(r.avg) : '–') + ' · mediana ' + (r.med ? usd(r.med) : '–')),
         kpi('Superficie homogeneizada', r.sh ? Math.round(r.sh) + ' m²' : '–', s.m2c ? s.m2c + ' cub. + ' + Math.max(0, (+s.m2t || 0) - (+s.m2c || 0)) + ' desc. × ' + String(cf.coef).replace('.', ',') : 'Cargá los m² del inmueble')),
       sect('Ajustes', [el('div', { class: 'grid' }, fld('Base del cálculo', bsel), cf.base === 'manual' ? fld('U$S/m² a mano', money0('m2man')) : null, fld('m² homogeneizados (opcional)', shI)),
         el('div', { class: 'grid' }, fld('Valor final de mercado (opcional)', money0('valorFinal', r.valor ? String(r.valor) : '')), fld('Precio de publicación final (opcional)', money0('pubFinal', r.pub ? String(r.pub) : '')))]),
       vals.length ? sect('U$S/m² de cada comparable', [el('div', { class: 'hbars tas-hb' }, vals.map(function (x) { return el('div', { class: 'hbar' }, el('span', { class: 'hbar-l', text: (x.c.dir || x.c.titulo || '–') + (x.c.estado === 'vendida' ? ' (vendida)' : '') }), el('span', { class: 'hbar-t' }, el('i', { style: 'width:' + Math.round(x.v * 100 / mx) + '%;background:' + (x.c.estado === 'vendida' ? 'var(--c-se-suma)' : 'var(--accent)') })), el('b', { text: usd(x.v) })); })),
-        r.base ? el('p', { class: 'sm', text: 'Valor aplicado: ' + usd(r.base) + '/m². Verde: vendidas; azul: publicadas (con descuento de negociación).' }) : null]) : null,
+        r.base ? el('p', { class: 'sm', text: 'Valor aplicado: ' + usd(r.base) + '/m². Verde: vendidas; azul: publicadas.' }) : null]) : null,
       sect('Conclusión', [concl]),
       el('div', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn primary', onclick: function () { tasPdfOut(gGet('tasaciones', t.id) || t); } }, 'Generar informe PDF'), el('button', { type: 'button', class: 'btn', text: 'Copiar resumen', onclick: function () { copyText(tasResumen(gGet('tasaciones', t.id) || t)); } })))]);
   }
@@ -9471,8 +9482,7 @@ table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
       /* ---------- 1. Portada ---------- */
       page = 1;
       var fotoS = (s.fotos || [])[0], cov = fotoS ? await imgBox(fotoS, W, 172, true) : null;
-      if (!cov) { var mp0 = await staticMap([], zonaOf(t), s.lat != null ? { lat: s.lat, lng: s.lng } : null, 840, 690); if (mp0) cov = { d: mp0 }; }
-      if (cov) doc.addImage(cov.d, 'JPEG', 0, 0, W, 172); else { doc.setFillColor.apply(doc, SOFT); doc.rect(0, 0, W, 172, 'F'); }
+      if (cov) doc.addImage(cov.d, 'JPEG', 0, 0, W, 172); else { doc.setFillColor.apply(doc, NAVY); doc.rect(0, 0, W, 172, 'F'); doc.addImage(ACM_IMG2.logoWh, 'PNG', W / 2 - 22, 58, 44, 51.2); }
       doc.setFillColor.apply(doc, NAVY); doc.rect(0, 172, W, 2.2, 'F');
       var y = 192;
       cap('Análisis comparativo de mercado', M, y, ACC, 8); y += 11;
@@ -9488,10 +9498,10 @@ table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
 
       /* ---------- 2. Resumen ---------- */
       y = newPage('Resumen');
-      cap('Precio de publicación sugerido', M, y, MUT, 7.5); y += 13;
+      cap(r.pubF && r.pubF !== r.valorF ? 'Precio de publicación sugerido' : 'Valor de mercado estimado', M, y, MUT, 7.5); y += 13;
       F('semibold', 34, NAVY); doc.text(money(r.pubF), M, y);
       var vw = doc.getTextWidth(money(r.pubF));
-      F('light', 10, MUT); doc.text(doc.splitTextToSize('Valor de mercado estimado ' + money(r.valorF) + (r.lo && r.hi ? '. Rango probable de cierre entre ' + money(r.lo) + ' y ' + money(r.hi) + '.' : '.'), CW - vw - 10), M + vw + 8, y - 8, { lineHeightFactor: 1.4 });
+      F('light', 10, MUT); doc.text(doc.splitTextToSize((r.pubF !== r.valorF ? 'Valor de mercado estimado ' + money(r.valorF) + '. ' : '') + (r.lo && r.hi ? 'Rango probable de cierre entre ' + money(r.lo) + ' y ' + money(r.hi) + '.' : ''), CW - vw - 10), M + vw + 8, y - 8, { lineHeightFactor: 1.4 });
       y += 12;
       /* barra de rango con cada comparable proyectado */
       var proj = comps.map(function (c) { var v = compM2(c, cf); return v && r.sh ? { v: v * r.sh, c: c } : null; }).filter(Boolean);
@@ -9503,14 +9513,14 @@ table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
         if (r.lo && r.hi) { doc.setFillColor(214, 226, 255); doc.roundedRect(X(r.lo), by - 2.2, Math.max(2, X(r.hi) - X(r.lo)), 4.4, 2.2, 2.2, 'F'); }
         proj.forEach(function (p) { doc.setFillColor.apply(doc, SEMC[compSem(p.c)]); doc.circle(X(p.v), by, 1.05, 'F'); });
         function mark(v, lbl, col, up) { if (!v) return; var x = X(v); doc.setDrawColor.apply(doc, col); doc.setLineWidth(0.5); doc.line(x, by - 5, x, by + 5); doc.setFillColor.apply(doc, col); doc.circle(x, by, 1.9, 'F'); doc.setFillColor(255, 255, 255); doc.circle(x, by, 0.8, 'F'); F('medium', 7.5, col); var al = x < M + 25 ? 'left' : x > W - M - 25 ? 'right' : 'center'; doc.text(lbl, x, up ? by - 7 : by + 9.5, { align: al }); F('light', 7.5, MUT); doc.text(money(v), x, up ? by - 10.5 : by + 13, { align: al }); }
-        mark(r.valorF, 'Valor de mercado', NAVY, true); mark(r.pubF, 'Publicación sugerida', ACC, false);
+        mark(r.valorF, 'Valor de mercado', NAVY, true); if (r.pubF !== r.valorF) mark(r.pubF, 'Publicación sugerida', ACC, false);
         F('light', 7, MUT); if (r.lo) doc.text(money(r.lo), X(r.lo), by + 5.6, { align: 'center' }); if (r.hi) doc.text(money(r.hi), X(r.hi), by + 5.6, { align: 'center' });
         y = by + 20;
         F('light', 7, MUT); doc.text('Cada punto es el valor que tendría tu propiedad según el U$S/m² de un comparable (verde vendidas, amarillo y rojo publicadas). La franja celeste es el rango más probable.', M, y, { maxWidth: CW }); y += 9;
       }
       /* KPIs */
       var negPct = pctTxt(-cf.neg, 1);
-      var kp = [['Comparables', String(comps.length), [nV ? nV + ' vendidas' : '', nP ? nP + ' publicadas' : ''].filter(Boolean).join(' · ')], ['U$S por m² aplicado', r.base ? fmtN(Math.round(r.base)) : '—', cf.base === 'promedio' ? 'promedio' : cf.base === 'manual' ? 'definido por el asesor' : 'mediana'], ['Superficie homogénea', r.sh ? fmtN(Math.round(r.sh)) + ' m²' : '—', 'descubierto al ' + Math.round(cf.coef * 100) + '%'], ['Negociación', negPct, 'sobre precios publicados']];
+      var kp = [['Comparables', String(comps.length), [nV ? nV + ' vendidas' : '', nP ? nP + ' publicadas' : ''].filter(Boolean).join(' · ')], ['U$S por m² aplicado', r.base ? fmtN(Math.round(r.base)) : '—', cf.base === 'promedio' ? 'promedio' : cf.base === 'manual' ? 'definido por el asesor' : 'mediana'], ['Superficie homogénea', r.sh ? fmtN(Math.round(r.sh)) + ' m²' : '—', 'descubierto al ' + Math.round(cf.coef * 100) + '%'], (function () { var L = comps.map(compMeses).filter(function (x) { return x != null; }); var pm = L.length ? Math.round(L.reduce(function (a, b) { return a + b; }, 0) / L.length) : null; return ['Tiempo publicadas', pm != null ? pm + (pm === 1 ? ' mes' : ' meses') : '—', pm != null ? 'promedio de las publicadas' : 'sin fecha en los avisos']; })()];
       var kw = (CW - 9) / 4;
       kp.forEach(function (k, i) { var x = M + i * (kw + 3); doc.setFillColor.apply(doc, SOFT); doc.roundedRect(x, y, kw, 25, 2, 2, 'F'); cap(k[0], x + 4, y + 6.5, MUT, 6.2); F('semibold', 16, NAVY); doc.text(k[1], x + 4, y + 15.5); F('light', 6.8, MUT); doc.text(doc.splitTextToSize(k[2], kw - 7)[0] || '', x + 4, y + 20.5); });
       y += 36;
@@ -9535,33 +9545,17 @@ table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
       y = h2('La oferta en la zona', y, 'Hablemos del mercado actual');
       y = para('Relevamos ' + comps.length + (comps.length === 1 ? ' propiedad similar' : ' propiedades similares') + ' en ' + zonaTxt + (nV && nP ? ': ' + nV + (nV === 1 ? ' vendida' : ' vendidas') + ' y ' + nP + (nP === 1 ? ' publicada' : ' publicadas') + ' hoy en venta.' : nV ? ', todas ya vendidas.' : ', publicadas hoy en venta.') + ' En el mapa, cada número corresponde a su ficha.', M, y, CW, 9.5, INK) + 4;
       var mpts = comps.map(function (c, i) { return { lat: c.lat, lng: c.lng, n: i + 1, color: 'rgb(' + SEMC[compSem(c)].join(',') + ')' }; });
-      var mapD = await staticMap(mpts, zonaOf(t), s.lat != null ? { lat: s.lat, lng: s.lng } : null, 760, 400);
+      var mapD = await staticMap(mpts, zonaOf(t), s.lat != null ? { lat: s.lat, lng: s.lng } : null, 760, 250);
       if (mapD) {
-        var mh = CW * 400 / 760; doc.addImage(mapD, 'JPEG', M, y, CW, mh); doc.setDrawColor.apply(doc, LINE); doc.setLineWidth(0.3); doc.rect(M, y, CW, mh); y += mh + 5;
+        var mh = CW * 250 / 760; doc.addImage(mapD, 'JPEG', M, y, CW, mh); doc.setDrawColor.apply(doc, LINE); doc.setLineWidth(0.3); doc.rect(M, y, CW, mh); y += mh + 5;
         F('light', 7.5, MUT); var lx = M; [['Tu propiedad', [229, 72, 77]], ['Vendidas', SEMC.verde], ['Publicadas', SEMC.amarillo], ['Mucho tiempo publicadas', SEMC.rojo]].forEach(function (l) { doc.setFillColor.apply(doc, l[1]); doc.circle(lx + 1.4, y - 1.1, 1.4, 'F'); doc.text(l[0], lx + 4.2, y); lx += doc.getTextWidth(l[0]) + 10; });
         y += 10;
       }
-      var bars = comps.map(function (c, i) { return { n: i + 1, c: c, v: compM2(c, cf) }; }).filter(function (b) { return b.v; }).sort(function (a, b) { return b.v - a.v; });
-      if (bars.length) {
-        y = h3('U$S por m² de cada comparable', y);
-        F('light', 7.5, MUT); doc.text('Ajustado por negociación y diferencias, sobre superficie homogénea.', M, y - 1.5); y += 4;
-        var rh = Math.min(7, (270 - y) / bars.length), lw = 62, bx = M + lw, bwid = CW - lw - 20, vmax = Math.max.apply(null, bars.map(function (b) { return b.v; })) * 1.05;
-        bars.forEach(function (b, i) {
-          var yy = y + i * rh, len = b.v / vmax * bwid;
-          F('medium', 7.5, NAVY); doc.text(String(b.n), M, yy + rh * 0.62);
-          F('light', 7.5, INK); doc.text(doc.splitTextToSize(b.c.dir || b.c.titulo || 'Comparable', lw - 9)[0] || '', M + 6, yy + rh * 0.62);
-          doc.setFillColor.apply(doc, b.c.estado === 'vendida' ? SEMC.verde : NAVY); doc.roundedRect(bx, yy + rh * 0.2, Math.max(1, len), rh * 0.6, 0.8, 0.8, 'F');
-          F('medium', 7.5, INK); doc.text(fmtN(Math.round(b.v)), bx + len + 2, yy + rh * 0.62);
-        });
-        if (r.base) { var xb = bx + r.base / vmax * bwid; doc.setDrawColor.apply(doc, ACC); doc.setLineWidth(0.4); doc.setLineDashPattern([1, 0.8], 0); doc.line(xb, y - 2, xb, y + bars.length * rh + 1); doc.setLineDashPattern([], 0); F('medium', 7, ACC); doc.text('Valor aplicado ' + fmtN(Math.round(r.base)), xb, y + bars.length * rh + 5, { align: 'center' }); }
-        y += bars.length * rh + 10;
-      }
-
       /* ---------- 4. Comparables: tabla y semáforo ---------- */
       if (comps.length) {
-        y = newPage('Comparables');
-        y = h2('Los comparables', y, 'Resumen');
-        var TC = [{ h: '#', w: 7 }, { h: 'Propiedad', w: 52 }, { h: 'Estado', w: 24 }, { h: 'Superficie', w: 27 }, { h: 'Amb.', w: 10, r: 1 }, { h: 'Precio', w: 25, r: 1 }, { h: 'U$S/m²', w: 15, r: 1 }, { h: 'Ajust.', w: 14, r: 1 }];
+        if (y > 215) y = newPage('Comparables');
+        y = h3('Los comparables', y + 2);
+        var TC = [{ h: '#', w: 7 }, { h: 'Propiedad', w: 46 }, { h: 'Estado', w: 30 }, { h: 'Superficie', w: 27 }, { h: 'Amb.', w: 10, r: 1 }, { h: 'Precio', w: 25, r: 1 }, { h: 'U$S/m²', w: 15, r: 1 }, { h: 'Ajust.', w: 14, r: 1 }];
         var tw = TC.reduce(function (a, c) { return a + c.w; }, 0); TC.forEach(function (c) { c.w *= CW / tw; });
         function thead(yy) { var x = M; TC.forEach(function (c) { cap(c.h, c.r ? x + c.w - 1 : x + (c.h === '#' ? 0 : 1), yy, MUT, 6.2, c.r ? 'right' : null); x += c.w; }); hair(M, yy + 2.5, W - M, [200, 204, 212]); return yy + 8; }
         y = thead(y);
@@ -9572,25 +9566,35 @@ table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
           TC.forEach(function (col, j) {
             if (j === 0) { F('medium', 8, NAVY); doc.text(cells[0], x, y); }
             else if (j === 1) { F('medium', 8, INK); doc.text(doc.splitTextToSize(c.dir || c.titulo || '—', col.w - 3)[0] || '', x + 1, y); F('light', 6.8, MUT); doc.text(doc.splitTextToSize(c.loc || '', col.w - 3)[0] || '', x + 1, y + 3.8); }
-            else if (j === 2) { doc.setFillColor.apply(doc, SEMC[k]); doc.circle(x + 2, y - 1.1, 1.2, 'F'); F('regular', 7.6, INK); doc.text(c.estado === 'vendida' ? 'Vendida' : k === 'rojo' ? 'Mucho tiempo' : 'Publicada', x + 5, y); }
+            else if (j === 2) { doc.setFillColor.apply(doc, SEMC[k]); doc.circle(x + 2, y - 1.1, 1.2, 'F'); F('regular', 7.6, INK); doc.text(c.estado === 'vendida' ? 'Vendida' : (k === 'rojo' ? 'Mucho tiempo' : 'Publicada') + (compMeses(c) != null ? ' · ' + compMeses(c) + 'm' : ''), x + 5, y); }
             else { F(j === 7 ? 'semibold' : 'regular', 7.8, j === 7 ? NAVY : INK); doc.text(String(cells[j]), col.r ? x + col.w - 1 : x + 1, y, col.r ? { align: 'right' } : undefined); }
             x += col.w;
           });
-          hair(M, y + 6, W - M); y += 11;
+          hair(M, y + 5.5, W - M); y += 9.6;
         });
-        F('light', 6.8, MUT); y = para('Superficies y precios según los avisos o los registros de cierre. «Ajust.» es el U$S/m² sobre superficie homogénea, con ' + (cf.neg ? 'un descuento de negociación de ' + negPct + ' en las publicadas' : 'sin descuento de negociación') + ' y los ajustes por diferencias.', M, y + 1, CW, 6.8, MUT) + 6;
+        F('light', 6.8, MUT); y = para('Superficies y precios según los avisos o los registros de cierre. «Ajust.» es el U$S/m² sobre superficie homogénea, con los ajustes por diferencias.', M, y + 1, CW, 6.8, MUT) + 6;
+        var pubs = comps.filter(function (c) { return c.estado !== 'vendida'; }), conT = pubs.filter(function (c) { return compMeses(c) != null; }), viejas = conT.filter(function (c) { return compMeses(c) >= 6; });
+        if (viejas.length) {
+          if (y > 240) y = newPage('Comparables');
+          var prom = Math.round(conT.reduce(function (a, c) { return a + compMeses(c); }, 0) / conT.length);
+          var at = viejas.length + ' de las ' + pubs.length + ' publicadas llevan 6 meses o más en el mercado (en promedio, las publicadas llevan ' + prom + (prom === 1 ? ' mes' : ' meses') + '). Si no se vendieron en ese tiempo, su precio está por encima de lo que los compradores están dispuestos a pagar: no son una referencia de valor, sino la competencia que hay que superar.';
+          F('light', 8.6); var al = doc.splitTextToSize(at, CW - 16), ah = al.length * LH(8.6, 1.45) + 12;
+          doc.setFillColor(255, 244, 230); doc.roundedRect(M, y, CW, ah, 2, 2, 'F'); doc.setFillColor(217, 130, 43); doc.rect(M, y, 1.4, ah, 'F');
+          F('semibold', 8.8, [150, 80, 10]); doc.text('Atención: tiempo de publicación', M + 6, y + 6.5);
+          F('light', 8.6, INK); doc.text(al, M + 6, y + 11.5, { lineHeightFactor: 1.45 }); y += ah + 6;
+        }
         if (op.sem) {
-          if (y > 205) y = newPage('Comparables');
+          if (y > 240) y = newPage('Comparables'); var semTight = y > 222;
           y = h3('Comprendiendo el mercado', y + 2);
-          y = para('La oferta es amplia: por eso importa mirar la competencia antes de definir el precio. Clasificamos cada comparable con un semáforo.', M, y, CW, 9, INK) + 3;
+          if (!semTight) y = para('Clasificamos cada comparable con un semáforo según cómo responde el mercado.', M, y, CW, 9, INK) + 3;
           var sw = (CW - 8) / 3;
           [['verde', 'Vendidas', 'El precio que avaló el mercado. Si se busca vender, es el valor de referencia.'], ['amarillo', 'Publicadas en competencia', 'Reciben consultas y visitas, pero los compradores eligen opciones más competitivas.'], ['rojo', 'Mucho tiempo publicadas', 'Llevan meses en el mercado sin consultas ni visitas: precio por encima de lo que se paga.']].forEach(function (sm, i) {
-            var x = M + i * (sw + 4); doc.setFillColor.apply(doc, SOFT); doc.roundedRect(x, y, sw, 44, 2, 2, 'F'); doc.setFillColor.apply(doc, SEMC[sm[0]]); doc.rect(x, y, sw, 1.4, 'F');
-            F('semibold', 20, SEMC[sm[0]]); doc.text(String(semCount[sm[0]]), x + 5, y + 13);
-            F('semibold', 8.8, NAVY); doc.text(sm[1], x + 5, y + 20);
-            para(sm[2], x + 5, y + 25.5, sw - 10, 7.6, MUT);
+            var x = M + i * (sw + 4); doc.setFillColor.apply(doc, SOFT); doc.roundedRect(x, y, sw, 28, 2, 2, 'F'); doc.setFillColor.apply(doc, SEMC[sm[0]]); doc.rect(x, y, sw, 1.4, 'F');
+            F('semibold', 16, SEMC[sm[0]]); doc.text(String(semCount[sm[0]]), x + 5, y + 10);
+            F('semibold', 8.4, NAVY); doc.text(sm[1], x + 12, y + 9.6);
+            para(sm[2], x + 5, y + 15.5, sw - 10, 7.2, MUT);
           });
-          y += 52;
+          y += 37;
         }
       }
 
@@ -9628,12 +9632,12 @@ table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
       /* ---------- 6. Valor ---------- */
       y = newPage('Valor');
       y = h2('Cómo llegamos al valor', y, 'Metodología');
-      var steps = [['1', 'Relevamiento', comps.length + ' comparables en ' + zonaTxt + ', vendidos y publicados, del mismo tipo y tamaño similar.'], ['2', 'Homogeneización', 'Llevamos cada superficie a m² homogéneos: lo descubierto cuenta al ' + Math.round(cf.coef * 100) + '%, y ajustamos por diferencias.'], ['3', 'Negociación', 'A los precios publicados les descontamos ' + negPct + ', la diferencia promedio entre publicación y cierre.']];
+      var steps = [['1', 'Relevamiento', comps.length + ' comparables en ' + zonaTxt + ', vendidos y publicados, del mismo tipo y tamaño similar.'], ['2', 'Homogeneización', 'Llevamos cada superficie a m² homogéneos: lo descubierto cuenta al ' + Math.round(cf.coef * 100) + '%, y ajustamos por diferencias.'], ['3', 'Valor', 'Tomamos ' + (cf.base === 'promedio' ? 'el promedio' : 'la mediana') + ' del U$S/m² ajustado y lo aplicamos a la superficie homogénea del inmueble.']];
       var stw = (CW - 8) / 3;
       steps.forEach(function (st, i) { var x = M + i * (stw + 4); F('semibold', 22, [214, 226, 255]); doc.text(st[0], x, y + 8); F('semibold', 10, NAVY); doc.text(st[1], x + 9, y + 3); para(st[2], x + 9, y + 8, stw - 10, 8, MUT); });
       y += 30;
       /* ecuación */
-      var eq = [[r.base ? 'U$S ' + fmtN(Math.round(r.base)) : '—', 'por m²'], ['×'], [r.sh ? fmtN(Math.round(r.sh)) + ' m²' : '—', 'homogéneos'], ['='], [money(r.valorF), 'valor de mercado'], ['→'], [money(r.pubF), 'publicación sugerida']];
+      var eq = [[r.base ? 'U$S ' + fmtN(Math.round(r.base)) : '—', 'por m²'], ['×'], [r.sh ? fmtN(Math.round(r.sh)) + ' m²' : '—', 'homogéneos'], ['='], [money(r.valorF), 'valor de mercado']].concat(r.pubF !== r.valorF ? [['→'], [money(r.pubF), 'publicación sugerida']] : []);
       doc.setFillColor.apply(doc, SOFT); doc.roundedRect(M, y, CW, 26, 2.5, 2.5, 'F');
       var ex = M + 6; eq.forEach(function (e) { if (e.length === 1) { F('light', 14, MUT); doc.text(e[0], ex, y + 14); ex += 8; return; } F('semibold', 12.5, e[1] === 'publicación sugerida' ? ACC : NAVY); doc.text(e[0], ex, y + 12.5); var w0 = doc.getTextWidth(e[0]); F('light', 7, MUT); doc.text(e[1], ex, y + 18); ex += Math.max(w0, doc.getTextWidth(e[1])) + 6; });
       y += 36;
@@ -11974,6 +11978,141 @@ table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
     try { L.forEach(function (x) { if (x.tab === 'neg' && /^pr/.test(x.id)) x.tab = 'opo'; }); opoRows(aid).filter(function (x) { return x.lado === 'c' && opoVence(x); }).forEach(function (x) { L.unshift({ id: 'bu' + x.id + x.proximo, t: x.proximo + 'T08:00:00', txt: 'Volvé a contactar a ' + x.quien, sub: x.desc, tab: 'opo' }); }); } catch (e) {}
     return L;
   }; })(aseAvisos);
+  /* ===================== Ajustes: tasaciones, planilla, oportunidades ===================== */
+  /* sin descuento de negociación para publicadas */
+  tasConf = (function (o) { return function (t) { var c = o(t); c.neg = 0; return c; }; })(tasConf);
+  /* tiempo de publicación de cada comparable (si el aviso trae fecha) */
+  function compMeses(c) {
+    if (!c || c.estado === 'vendida') return null; var f = c.fecha; if (!f || !/^\d{4}-\d{2}/.test(f)) return null;
+    var d = (Date.now() - new Date(String(f).slice(0, 10)).getTime()) / 864e5; if (!(d >= 0) || d > 3650) return null;
+    return Math.max(0, Math.round(d / 30.4));
+  }
+  semDot = (function (o) { return function (c) {
+    var d = o(c), m = compMeses(c); if (m == null) return d;
+    return el('span', { class: 'sem-wrap' }, d, el('span', { class: 'sm sem-m' + (m >= 6 ? ' late' : ''), text: m === 0 ? 'nueva' : m + (m === 1 ? ' mes' : ' meses') }));
+  }; })(semDot);
+  /* botón a BlueSoft junto a los portales */
+  function bluesoftUrl() { try { return (acmConf() || {}).bluesoft || ''; } catch (e) { return ''; } }
+  function bluesoftCfg() {
+    var i = el('input', { type: 'url', value: bluesoftUrl(), placeholder: 'https://…' });
+    showModal('Link de BlueSoft', el('div', { class: 'pre-form' }, el('p', { class: 'sm', text: 'Pegá el link de BlueSoft que querés que abra el botón en las tasaciones. Lo usan todos, también los asesores.' }), fld('Link', i)),
+      [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () { var v = String(i.value).trim(); if (v && !/^https?:\/\//.test(v)) v = 'https://' + v; gSaveConf({ acm: Object.assign({}, gConf.acm || {}, { bluesoft: v }) }); closeModal(true); toast('Guardado. Los asesores lo ven cuando se actualice su portal.'); try { gFill(); } catch (e) {} } })]);
+  }
+  tasComp = (function (o) { return function (t) {
+    o(t);
+    try {
+      var row = $('#gpBody .tas-portales .row-wrap'); if (!row) return;
+      var u = bluesoftUrl();
+      if (u) row.append(el('a', { class: 'btn bs-btn', href: u, target: '_blank', rel: 'noopener', text: 'BlueSoft ↗' }));
+      if (!window.ASE_MODE) row.append(el('button', { type: 'button', class: 'btn ghost sm-btn', text: u ? 'Cambiar link de BlueSoft' : 'Agregar botón de BlueSoft', onclick: bluesoftCfg }));
+    } catch (e) {}
+  }; })(tasComp);
+  /* el «atrasado / por debajo» solo junto al objetivo, en la vista del asesor */
+  aseResumen = (function (o) { return function (a) {
+    var r = o.apply(this, arguments);
+    try {
+      if (!window.ASE_MODE) return r;
+      var k = Array.prototype.slice.call(document.querySelectorAll('#gpBody .g-sec-h, #gpBody h3')).filter(function (x) { return /^Camino al objetivo/i.test(x.textContent.trim()); })[0] || Array.prototype.slice.call(document.querySelectorAll('#gpBody .kpi')).filter(function (x) { return /^Facturado/.test(x.textContent.trim()); })[0];
+      if (k && !k.querySelector('.tag')) { var p = asePill(aseStats(a, new Date().getFullYear())); p.classList.add('kpi-pill'); k.append(p); }
+    } catch (e) {}
+    return r;
+  }; })(aseResumen);
+  /* ----- seguimiento de reservas activas (columnas de la planilla de Excel) ----- */
+  G.resseg = [];
+  var SEG_COLS = [['refuerzo', 'Refuerzo', ['Pendiente', 'Pactado', 'Recibido', 'N/A']]].concat(DOCS);
+  aseW = (function (o) { return function (n) { return o(n) || (n === 'resseg' && aseLive() && aseDb); }; })(aseW);
+  aseModeStart = (function (o) { return function (db) {
+    var r = o.apply(this, arguments), M = window.ASE_MODE; if (!M || M.preview || !db) return r;
+    try { db.collection('resseg').where('ase', '==', M.asesorId).onSnapshot(function (sn) { G.resseg = sn.docs.map(function (d) { var x = clone(d.data() || {}); x.id = d.id; return x; }); gReady.resseg = true; tasAseRefresh(); }, function () { gReady.resseg = true; }); } catch (e) {}
+    return r;
+  }; })(aseModeStart);
+  buildPortal = (function (o) { return function (a) {
+    var P = o.apply(this, arguments);
+    try { (P.reservas || []).forEach(function (x) { var r = gGet('reservas', x.id); if (!r) return; x.docs = JSON.parse(JSON.stringify(r.docs || {})); x.docsT = JSON.parse(JSON.stringify(r.docsT || {})); x.refRec = rPagos(r).some(function (p) { return p.tipo === 'refuerzo' && +p.monto; }); x.vence = r.vence || ''; }); } catch (e) {}
+    return P;
+  }; })(buildPortal);
+  function segGet(r, k) {
+    var best = { v: (r.docs || {})[k], t: (r.docsT || {})[k] || '' };
+    (G.resseg || []).forEach(function (s) { if (s.res !== r.id || !s.v || s.v[k] == null) return; var tt = (s.t || {})[k] || ''; if (best.v == null || tt > best.t) best = { v: s.v[k], t: tt, por: s.por }; });
+    if (k === 'refuerzo' && best.v == null && (r.refRec || (r.pagos && rPagos(r).some(function (p) { return p.tipo === 'refuerzo' && +p.monto; })))) return 'Recibido';
+    return best.v == null ? '' : best.v;
+  }
+  function segSet(r, k, v) {
+    var now = new Date().toISOString(), M = window.ASE_MODE;
+    if (M) {
+      var id = r.id + '_' + M.asesorId, cur = gGet('resseg', id) || { v: {}, t: {} }, nv = Object.assign({}, cur.v || {}), nt = Object.assign({}, cur.t || {});
+      nv[k] = v; nt[k] = now;
+      gSet('resseg', id, { ase: M.asesorId, res: r.id, v: nv, t: nt, por: meNameSafe() });
+      var loc = G.resseg.filter(function (x) { return x.id === id; })[0]; if (loc) { loc.v = nv; loc.t = nt; } else G.resseg.push({ id: id, ase: M.asesorId, res: r.id, v: nv, t: nt });
+    } else {
+      var d = Object.assign({}, r.docs || {}), dt = Object.assign({}, r.docsT || {}); d[k] = v; dt[k] = now;
+      gUpd('reservas', r.id, { docs: d, docsT: dt });
+    }
+  }
+  docsPend = function (r) { var n = 0, any = false; DOCS.forEach(function (x) { var v = segGet(r, x[0]); if (v) { any = true; if (!DOC_OK[v]) n++; } }); return any ? n : null; };
+  var SEG_OK = { 'Recibido': 1, 'Presentados': 1, 'Presentado': 1, 'N/A': 1, 'Listo para tracto': 1, 'Entregada': 1 };
+  function segSelect(r, col) {
+    var v = segGet(r, col[0]), s = el('select', { class: 'seg-sel' + (v ? (SEG_OK[v] ? ' ok' : ' pend') : '') }, [el('option', { value: '', text: '—' })].concat(col[2].map(function (o) { return el('option', { value: o, text: o }); })));
+    if (v && col[2].indexOf(v) < 0) s.append(el('option', { value: v, text: v })); s.value = v;
+    s.addEventListener('change', function () { segSet(r, col[0], s.value); s.className = 'seg-sel' + (s.value ? (SEG_OK[s.value] ? ' ok' : ' pend') : ''); });
+    return s;
+  }
+  function segTabla(L, conAse) {
+    return el('div', { class: 'mx-wrap' }, el('table', { class: 'g-rank seg-t' },
+      el('thead', {}, el('tr', {}, ['Operación', 'Firma'].concat(SEG_COLS.map(function (c) { return c[1]; })).concat(['Notas']).map(function (h) { return el('th', { scope: 'col', text: h }); }))),
+      el('tbody', {}, L.map(function (r) {
+        var nota = el('input', { type: 'text', class: 'seg-nota', value: segGet(r, 'nota'), placeholder: 'Pendientes, novedades…' });
+        nota.addEventListener('change', function () { segSet(r, 'nota', nota.value.trim()); });
+        var dd = r.fechaFirma ? dayDiff(r.fechaFirma) : null;
+        return el('tr', {},
+          el('th', { scope: 'row', 'data-l': 'Operación' }, el('div', { class: 'opo-mc' }, el('b', { text: r.propiedad || 'Sin dirección' }), el('span', { class: 'sm', text: [r.localidad, r.estado === 'aceptada' ? 'Aceptada' : 'Pendiente de aceptación', conAse ? aseNames(r.asesorIds) : ''].filter(Boolean).join(' · ') }))),
+          el('td', { 'data-l': 'Firma' }, r.fechaFirma ? el('span', { class: dd != null && dd <= 7 ? 'seg-firma soon' : 'seg-firma', text: dmy(r.fechaFirma) }) : el('span', { class: 'sm', text: 'Sin fecha' })),
+          SEG_COLS.map(function (c) { return el('td', { 'data-l': c[1] }, segSelect(r, c)); }),
+          el('td', { 'data-l': 'Notas' }, nota));
+      }))));
+  }
+  aseOps = (function (o) { return function (a) {
+    var r = o.apply(this, arguments);
+    try {
+      var L = G.reservas.filter(function (x) { return (x.asesorIds || []).indexOf(a.id) >= 0 && rActive(x) && !x.cierreId; }).sort(function (x, y) { return String(x.fechaFirma || '9999') < String(y.fechaFirma || '9999') ? -1 : 1; });
+      var pane = $('#gpBody .g-pane'); if (!pane) return r;
+      var sec = el('section', { class: 'g-sec seg-sec' }, el('h3', { class: 'g-sec-h', text: 'Seguimiento de reservas activas (' + L.length + ')' }),
+        L.length ? el('div', {}, el('p', { class: 'sm', text: 'Actualizá cada ítem a medida que avanza: lo ve también la oficina. Verde: listo; naranja: pendiente.' }), segTabla(L)) : el('p', { class: 'sm', text: 'No hay reservas activas.' }));
+      var first = pane.querySelector('.g-sec'); if (first && first.nextSibling) pane.insertBefore(sec, first.nextSibling); else pane.append(sec);
+      if (window.ASE_MODE) tablaLabels(sec);
+    } catch (e) {}
+    return r;
+  }; })(aseOps);
+  /* el mismo seguimiento dentro de cada reserva (oficina) */
+  gFill = (function (o) { return function () {
+    var r = o.apply(this, arguments);
+    try {
+      if (window.ASE_MODE || !gOpen || gOpen.t !== 'res' || !gOpen.id) return r;
+      var rec = gGet('reservas', gOpen.id), body = $('#gpBody'); if (!rec || !body || body.querySelector('.seg-res') || !rActive(rec)) return r;
+      var sec = el('section', { class: 'g-sec seg-res' }, el('h3', { class: 'g-sec-h', text: 'Seguimiento de la operación' }), el('p', { class: 'sm', text: 'Lo comparte con el asesor: si él lo actualiza desde su planilla, se ve acá.' }),
+        el('div', { class: 'seg-grid' }, SEG_COLS.map(function (c) { return fld(c[1], segSelect(rec, c)); })),
+        (function () { var n = el('input', { type: 'text', value: segGet(rec, 'nota'), placeholder: 'Pendientes, novedades…' }); n.addEventListener('change', function () { segSet(rec, 'nota', n.value.trim()); }); return fld('Notas', n); })());
+      var host = body.querySelector('.g-pane') || body, secs = host.querySelectorAll(':scope > .g-sec, :scope > section');
+      if (secs.length > 1) secs[1].after(sec); else host.append(sec);
+    } catch (e) {}
+    return r;
+  }; })(gFill);
+  /* ----- oportunidades a futuro y referidas ----- */
+  OPO_EC = { nueva: 'Nueva', enviando: 'Enviando propiedades', visitando: 'Visitando', negociando: 'Negociando / ofertó', futuro: 'A futuro (todavía no busca)', referido: 'Referido a otra oficina', pausa: 'En pausa', reservo: 'Reservó con nosotros', afuera: 'Compró por otro lado', baja: 'Descartada' };
+  OPO_EV = { futuro: 'Venta a futuro (sucesión, mudanza…)', agendado: 'Prelisting agendado', tasacion: 'Tasación presentada', negociando: 'Negociando condiciones', no: 'No aceptó (seguimiento)', pausa: 'En pausa (papeles, sucesión…)', referido: 'Referido a otra oficina', captada: 'Captada', baja: 'Descartada' };
+  opoGuardar = (function (o) { return function (x, f) {
+    if (f && (f.etapa === 'futuro' || f.etapa === 'referido')) {
+      var d = Object.assign({}, f);
+      if (x.lado === 'c') { d.estado = 'pausa'; } else { d.resultado = 'seg'; }
+      if (!x.proximo) d.proximo = addDaysStr(todayStr(), f.etapa === 'futuro' ? 90 : 30);
+      var h = (x.r.hist || []).slice(); h.push({ f: todayStr(), txt: 'Etapa: ' + (x.lado === 'c' ? OPO_EC : OPO_EV)[f.etapa], por: meNameSafe() }); d.hist = h; d.recMail = '';
+      gUpd(x.src, x.id, d);
+      toast(f.etapa === 'futuro' ? 'Queda para más adelante. Te lo recordamos el ' + dmy(d.proximo || x.proximo) + '.' : 'Referido. Te recordamos el ' + dmy(d.proximo || x.proximo) + ' preguntar cómo sigue (y el honorario de referido).');
+      setTimeout(function () { try { gFill(); } catch (e) {} }, 60); return;
+    }
+    return o.apply(this, arguments);
+  }; })(opoGuardar);
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
