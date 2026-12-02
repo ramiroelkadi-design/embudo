@@ -1371,6 +1371,45 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
 .ase-pw.btn { width: 100%; margin-bottom: 6px; color: #fff !important; background: transparent; border: 1px solid rgba(255,255,255,.3); }
 .pw-gen { justify-self: start; margin-top: 4px; }
 .ase-ver.btn { margin-left: 6px; gap: 6px; border-color: var(--accent); color: var(--accent); font-weight: 600; } .ase-ver svg { width: 15px; height: 15px; }
+/* ===== Oportunidades ===== */
+.opo-top { gap: 8px; align-items: center; margin-bottom: 12px; }
+.opo-ks { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.opo-k { display: grid; gap: 2px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.opo-k b { font: 700 22px/1.1 var(--f-display); } .opo-k.warn { border-color: #d9822b; background: color-mix(in srgb, #d9822b 8%, var(--surface)); } .opo-k.warn b { color: #b8620f; }
+.opo-fil { gap: 8px; align-items: center; margin-bottom: 10px; }
+.opo-q { flex: 1; min-width: 200px; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--surface); color: inherit; }
+.opo-t td { vertical-align: middle; }
+.opo-tr { cursor: pointer; } .opo-tr:hover td { background: var(--surface-2); }
+.opo-tr.cerr { opacity: .6; } .opo-tr.venc td:first-child { box-shadow: inset 4px 0 0 #d9822b; }
+.opo-main { display: grid; gap: 2px; min-width: 200px; } .opo-main .tag { justify-self: start; font-size: 11px; }
+.opo-sel { max-width: 180px; min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; background: var(--surface); color: inherit; cursor: pointer; }
+.opo-sel.prio-alta { background: color-mix(in srgb, #e5484d 12%, var(--surface)); border-color: #e5484d; font-weight: 700; }
+.opo-sel.prio-media { background: color-mix(in srgb, #d9822b 10%, var(--surface)); }
+.opo-sel.env-pend, .opo-sel.env-mas { border-color: #d9822b; }
+.opo-date { min-height: 32px; padding: 0 6px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; background: var(--surface); color: inherit; }
+.opo-date.due { border-color: #d9822b; color: #b8620f; font-weight: 600; }
+.opo-rel { display: block; margin-top: 2px; } .opo-rel.due { color: #b8620f; font-weight: 600; }
+.linkbtn { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+@media (max-width: 700px) {
+  table.opo-t thead { display: none; } table.opo-t, table.opo-t tbody { display: block; width: 100%; }
+  table.opo-t tr { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 12px 14px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  table.opo-t td { display: grid; gap: 2px; padding: 0 !important; border: 0 !important; min-width: 0; }
+  table.opo-t td[data-l]::before { content: attr(data-l); font-size: 11px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; }
+  table.opo-t td.opo-main { grid-column: 1 / -1; order: -1; } table.opo-t .opo-sel, table.opo-t .opo-date { max-width: none; width: 100%; }
+  table.opo-t td:last-child { grid-column: 1 / -1; } table.opo-t td:last-child .btn { width: 100%; }
+}
+table.opo-t th, table.opo-t td { text-align: left !important; padding: 8px 8px; }
+table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
+.opo-sel { max-width: 150px; }
+.opo-t .opo-main { min-width: 180px; max-width: 280px; }
+.g-pane .mx-wrap:has(> .opo-t) { overflow-x: auto; }
+.opo-t .opo-main { display: table-cell; } .opo-mc { display: grid; gap: 2px; } .opo-mc .tag { justify-self: start; font-size: 11px; }
+.opo-sel { max-width: 132px; } .opo-sel.prio-alta, .opo-sel.prio-media, .opo-sel.prio-baja { width: 78px; }
+.opo-date { width: 128px; }
+@media (max-width: 700px) { table.opo-t td.opo-main { display: grid; } .opo-sel.prio-alta, .opo-sel.prio-media, .opo-sel.prio-baja { width: 100%; } .opo-date { width: 100%; } }
+.opo-t .opo-main { max-width: 210px; min-width: 150px; } .opo-t td { padding: 8px 6px; }
+.opo-sel { max-width: 122px; } .opo-date { width: 122px; }
+@media (max-width: 700px) { table.opo-t td.opo-main::before { display: none; } }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -5986,7 +6025,7 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
     $('#gp').classList.toggle('wide', !isNew && (gOpen.tab === 'ops' || gOpen.tab === 'cc'));
     var s = isNew ? null : aseStats(a, y);
     gHeadSet(isNew ? 'Nuevo asesor' : aseFull(d), isNew ? [] : [aseAv(a.id), el('span', { class: 'sm', text: [d.team, antig(d.ingreso)].filter(Boolean).join(' · ') }), asePill(s), d.activo === false ? tag('muted', 'Dado de baja') : asePausado(d) ? tag('warn', 'En pausa' + (d.pausa.hasta ? ' hasta ' + dmy(d.pausa.hasta) : '')) : null],
-      isNew ? null : [['resumen', 'Resumen'], ['ops', 'Planilla'], (aseOnbData(a) || !window.ASE_MODE) ? ['onb', 'Onboarding'] : null, aseCapAvail(a) ? ['cap', 'Captaciones'] : null, ['neg', window.ASE_MODE ? 'Mi negocio' : 'Negocio'], ['tas', 'Tasaciones'], ['guard', 'Guardias'], ['cc', 'Cuenta corriente'], window.ASE_MODE ? null : ['datos', 'Datos']].filter(Boolean));
+      isNew ? null : [['resumen', 'Resumen'], ['ops', 'Planilla'], (aseOnbData(a) || !window.ASE_MODE) ? ['onb', 'Onboarding'] : null, aseCapAvail(a) ? ['cap', 'Captaciones'] : null, ['opo', 'Oportunidades'], ['neg', window.ASE_MODE ? 'Mi negocio' : 'Negocio'], ['tas', 'Tasaciones'], ['guard', 'Guardias'], ['cc', 'Cuenta corriente'], window.ASE_MODE ? null : ['datos', 'Datos']].filter(Boolean));
     if (window.ASE_MODE && gOpen.tab === 'datos') gOpen.tab = 'resumen';
     if (isNew || gOpen.tab === 'datos') aseDatos(a, d, isNew);
     else if (gOpen.tab === 'onb') aseOnbPanel(a);
@@ -5996,6 +6035,7 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
     else if (gOpen.tab === 'tas') aseTasTab(a);
     else if (gOpen.tab === 'guard') aseGuardTab(a);
     else if (gOpen.tab === 'pre' || gOpen.tab === 'neg') aseNegTab(a);
+    else if (gOpen.tab === 'opo') aseOpoTab(a);
     else aseResumen(a, s, y);
     if (window.ASE_MODE) gFoot([]);
     else if (isNew) gFoot([el('p', { id: 'gMsg', class: 'hint err', hidden: true, style: 'flex-basis:100%;text-align:right' }), el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closePanels(); } }), el('button', { type: 'button', class: 'btn primary', text: 'Guardar asesor', onclick: saveNewAse })]);
@@ -11649,8 +11689,7 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
     var pres = G.prelistings.filter(function (p) { return p.ase === a.id; }).sort(preOrden);
     function lista(t, L, row, vacio) { return el('div', { class: 'pre-grp' }, el('h4', { class: 'pre-h', text: t + (L.length ? ' · ' + L.length : '') }), L.length ? el('div', { class: 'g-links' }, L.map(row)) : el('p', { class: 'sm', text: vacio })); }
     var registro = el('section', { class: 'g-sec' }, el('h3', { class: 'g-sec-h', text: 'Registro' }),
-      lista('Prelistings', pres, function (p) { return preRow(p); }, 'Sin prelistings registrados.'),
-      lista('Búsquedas', bus, function (b) { var e = ACT_T.busqueda.est[b.estado || 'act']; return el('button', { type: 'button', class: 'gua-rec pre-row', onclick: function () { actForm('busqueda', b); } }, el('span', {}, el('b', { text: b.quien || 'Sin nombre' }), el('span', { class: 'sm', text: [b.op === 'alquiler' ? 'Alquiler' : 'Compra', b.tprop, b.zona, b.amb, b.pres ? 'hasta ' + money(b.pres, b.presMon || 'U$S') : ''].filter(Boolean).join(' · ') })), el('span', { class: 'tag ' + ((b.estado || 'act') === 'act' ? 'ok' : b.estado === 'comp' ? 'blue' : 'muted'), text: e })); }, 'Sin búsquedas cargadas.'),
+      el('p', { class: 'sm' }, 'Las búsquedas y los propietarios en seguimiento están en ', el('button', { type: 'button', class: 'linkbtn', text: 'Oportunidades', onclick: function () { gOpen.tab = 'opo'; gFill(); } }), '.'),
       lista('Últimas reuniones y visitas', ult, function (x) { var T = ACT_T[x.tipo]; return el('button', { type: 'button', class: 'gua-rec pre-row', onclick: function () { actForm(x.tipo, x); } }, el('span', {}, el('b', { text: T.n + (x.quien ? ' · ' + x.quien : '') }), el('span', { class: 'sm', text: [dmy(x.fecha), x.tipo === 'cac' ? T.con[x.con] : x.prop, x.tipo === 'visita' ? T.res[x.res] : ''].filter(Boolean).join(' · ') }))); }, 'Todavía no hay reuniones ni visitas.'));
     gBody([el('div', { class: 'g-pane neg' }, el('section', { class: 'g-sec' }, head), salud, embudo, numeros, plan, hora, registro)]);
   }
@@ -11828,6 +11867,113 @@ button.pre-row { padding-left: 12px; padding-right: 4px; border-radius: 8px; }
     } catch (e) {}
     return r;
   }; })(fillAse);
+  /* ===================== Oportunidades: tabla de negocios en curso ===================== */
+  var OPO_EC = { nueva: 'Nueva', enviando: 'Enviando propiedades', visitando: 'Visitando', negociando: 'Negociando / ofertó', reservo: 'Reservó con nosotros', afuera: 'Compró por otro lado', pausa: 'En pausa', baja: 'Descartada' };
+  var OPO_EV = { agendado: 'Prelisting agendado', tasacion: 'Tasación presentada', negociando: 'Negociando condiciones', no: 'No aceptó (seguimiento)', pausa: 'En pausa (papeles, sucesión…)', captada: 'Captada', baja: 'Descartada' };
+  var OPO_CERR = { reservo: 1, afuera: 1, baja: 1, captada: 1 };
+  var OPO_TIPO = { '': '—', depto: 'Departamento', casa: 'Casa', ph: 'PH', terreno: 'Terreno / lote', local: 'Local', oficina: 'Oficina', galpon: 'Galpón / depósito', otro: 'Otro' };
+  var OPO_ENV = { pend: 'Hay que enviar', env: 'Enviadas', mas: 'Enviar más', na: 'No hace falta' };
+  var OPO_PRIO = { alta: 'Alta', media: 'Media', baja: 'Baja' };
+  function opoTipoKey(t) { t = norm(t || ''); if (!t) return ''; if (/depto|departamento|monoamb/.test(t)) return 'depto'; if (/\bph\b/.test(t)) return 'ph'; if (/casa/.test(t)) return 'casa'; if (/terreno|lote/.test(t)) return 'terreno'; if (/local/.test(t)) return 'local'; if (/oficina/.test(t)) return 'oficina'; if (/galpon|deposito/.test(t)) return 'galpon'; return OPO_TIPO[t] ? t : 'otro'; }
+  function opoRows(aid) {
+    var L = [];
+    G.actividad.forEach(function (b) {
+      if (b.tipo !== 'busqueda' || (aid && b.ase !== aid)) return;
+      var et = b.etapa || ({ act: 'nueva', comp: 'reservo', afuera: 'afuera', pausa: 'pausa', baja: 'baja' }[b.estado || 'act']);
+      L.push({ src: 'actividad', r: b, id: b.id, ase: b.ase, lado: 'c', op: b.op === 'alquiler' ? 'alquiler' : 'compra', tprop: opoTipoKey(b.tprop), quien: b.quien || 'Sin nombre', tel: b.tel,
+        desc: [b.zona, b.amb, b.pres ? 'hasta ' + money(b.pres, b.presMon || 'U$S') : ''].filter(Boolean).join(' · '), etapa: et, prio: b.prio || 'media', envio: b.envio || 'pend', proximo: b.proximo || '', ultimo: b.ultimo || '', fecha: b.fecha });
+    });
+    G.prelistings.forEach(function (p) {
+      if (aid && p.ase !== aid) return;
+      var et = p.etapa || ({ seg: 'tasacion', cap: 'captada', no: 'no', baja: 'baja' }[p.resultado || 'seg']);
+      L.push({ src: 'prelistings', r: p, id: p.id, ase: p.ase, lado: 'v', op: p.op === 'alquiler' ? 'alquiler' : 'venta', tprop: p.tprop || '', quien: p.propietario || p.dir || 'Sin nombre', tel: p.tel,
+        desc: [p.dir, p.loc, preValTxt(p) ? 'tasada ' + preValTxt(p) : '', p.pide ? 'pide ' + money(p.pide, p.pideMon || 'U$S') : '', p.resultado === 'no' && PRE_MOT[p.motivo] ? PRE_MOT[p.motivo][0] : ''].filter(Boolean).join(' · '), etapa: et, prio: p.prio || 'media', envio: 'na', proximo: p.proximo || '', ultimo: p.ultimo || '', fecha: p.fecha });
+    });
+    return L;
+  }
+  function opoAbierta(x) { return !OPO_CERR[x.etapa]; }
+  function opoVence(x) { return opoAbierta(x) && x.proximo && dayDiff(x.proximo) <= 0; }
+  function opoGuardar(x, f) {
+    var d = Object.assign({}, f);
+    if (d.etapa) {
+      if (x.lado === 'c') { d.estado = { reservo: 'comp', afuera: 'afuera', pausa: 'pausa', baja: 'baja' }[d.etapa] || 'act'; if (x.r.estado !== d.estado) d.estadoEl = todayStr(); }
+      else { d.resultado = { captada: 'cap', no: 'no', baja: 'baja' }[d.etapa] || 'seg'; if (d.resultado === 'no' && !x.r.motivo) d.motivo = 'otro'; }
+      if (OPO_CERR[d.etapa]) d.proximo = '';
+      else if (!x.proximo) d.proximo = addDaysStr(todayStr(), d.etapa === 'no' ? 60 : d.etapa === 'pausa' ? 90 : 7);
+      var h = (x.r.hist || []).slice(); h.push({ f: todayStr(), txt: 'Etapa: ' + (x.lado === 'c' ? OPO_EC : OPO_EV)[d.etapa], por: meNameSafe() }); d.hist = h;
+    }
+    if ('proximo' in d && d.proximo !== x.r.proximo) d.recMail = '';
+    gUpd(x.src, x.id, d);
+    if (d.etapa === 'no') toast('Te lo recordamos el ' + dmy(d.proximo || x.proximo) + '. Tocá la fila para cargar el motivo.');
+    if (d.etapa === 'reservo') toast('¡Bien! Cuando tengas la reserva, cargala en Reservas.');
+    if (d.etapa === 'captada') toast('¡Bien! La captación va a aparecer cuando esté publicada en Tokko.');
+    setTimeout(function () { try { gFill(); } catch (e) {} }, 60);
+  }
+  function opoContacto(x) {
+    var nota = el('textarea', { rows: 3, placeholder: 'Qué hablaron, qué quedó pendiente…' }), sel = el('select', {}, [['', 'Sin próximo contacto'], ['1', 'Mañana'], ['3', 'En 3 días'], ['7', 'En una semana'], ['14', 'En 2 semanas'], ['30', 'En un mes'], ['90', 'En 3 meses'], ['180', 'En 6 meses'], ['f', 'Elegir fecha…']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+    var fd = el('input', { type: 'date', hidden: true }); sel.value = x.lado === 'v' && x.etapa === 'no' ? '90' : '7';
+    sel.addEventListener('change', function () { fd.hidden = sel.value !== 'f'; });
+    showModal('Registrar contacto · ' + x.quien, el('div', { class: 'pre-form' }, fld('¿Cómo te fue?', nota), fld('Próximo contacto', el('div', { class: 'row-wrap' }, sel, fd))),
+      [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () {
+          var prox = sel.value === 'f' ? fd.value : sel.value ? addDaysStr(todayStr(), +sel.value) : '';
+          var h = (x.r.hist || []).slice(); h.push({ f: todayStr(), txt: nota.value.trim() || 'Contacto', por: meNameSafe() });
+          var d = { hist: h, ultimo: todayStr(), proximo: prox, recMail: '' }; if (x.src === 'actividad' && x.r.estado === 'pausa' && prox) { /* sigue en pausa */ }
+          gUpd(x.src, x.id, d); closeModal(true); toast(prox ? 'Guardado. Próximo contacto: ' + dmy(prox) + '.' : 'Guardado.'); setTimeout(function () { try { gFill(); } catch (e) {} }, 60);
+        } })]);
+  }
+  function opoSel(map, v, fn, cls) { var s = el('select', { class: 'opo-sel ' + (cls || '') }, Object.keys(map).map(function (k) { return el('option', { value: k, text: map[k] }); })); s.value = v; s.addEventListener('click', function (e) { e.stopPropagation(); }); s.addEventListener('change', function () { fn(s.value); }); return s; }
+  function aseOpoTab(a) {
+    var F = gF.opo || (gF.opo = { lado: '', ver: 'act', q: '' }), vos = !!window.ASE_MODE;
+    var all = opoRows(a.id), L = all.filter(function (x) { return (!F.lado || x.lado === F.lado) && (F.ver === 'todas' || (F.ver === 'act' ? opoAbierta(x) : !opoAbierta(x))) && (!F.q || norm(x.quien + ' ' + x.desc + ' ' + (x.tel || '')).indexOf(norm(F.q)) >= 0); });
+    var pr = { alta: 0, media: 1, baja: 2 };
+    L.sort(function (x, y) { var ax = opoAbierta(x) ? 0 : 1, ay = opoAbierta(y) ? 0 : 1; if (ax !== ay) return ax - ay; var px = x.proximo || '9999', py = y.proximo || '9999'; if (px !== py) return px < py ? -1 : 1; return pr[x.prio] - pr[y.prio]; });
+    var act = all.filter(opoAbierta), venc = act.filter(opoVence), semana = act.filter(function (x) { return x.proximo && dayDiff(x.proximo) > 0 && dayDiff(x.proximo) <= 7; });
+    function chip(t, n, cls) { return el('div', { class: 'opo-k ' + (cls || '') }, el('b', { text: String(n) }), el('span', { class: 'sm', text: t })); }
+    function views(key, opts) { return el('div', { class: 'views mini', role: 'group' }, opts.map(function (v) { return el('button', { type: 'button', class: 'vbtn', 'aria-pressed': String(F[key] === v[0]), text: v[1], onclick: function () { F[key] = v[0]; gKeepF(); gFill(); } }); })); }
+    var q = el('input', { type: 'search', class: 'opo-q', placeholder: 'Buscar cliente, zona, dirección…', value: F.q || '' });
+    q.addEventListener('input', function () { F.q = q.value; keepFocusRender(function () { gFill(); }); });
+    var rows = L.map(function (x) {
+      var ab = opoAbierta(x), d = x.proximo ? dayDiff(x.proximo) : null;
+      var prox = el('input', { type: 'date', class: 'opo-date' + (ab && d != null && d <= 0 ? ' due' : ''), value: x.proximo || '' });
+      prox.addEventListener('click', function (e) { e.stopPropagation(); }); prox.addEventListener('change', function () { opoGuardar(x, { proximo: prox.value }); });
+      var tr = el('tr', { class: 'opo-tr' + (ab ? '' : ' cerr') + (opoVence(x) ? ' venc' : ''), onclick: function () { if (x.lado === 'v') preForm(x.r); else actForm('busqueda', x.r); } },
+        el('td', { 'data-l': 'Prioridad' }, opoSel(OPO_PRIO, x.prio, function (v) { opoGuardar(x, { prio: v }); }, 'prio-' + x.prio)),
+        el('td', { 'data-l': x.lado === 'c' ? 'Cliente' : 'Propietario', class: 'opo-main' }, el('div', { class: 'opo-mc' }, el('span', { class: 'tag ' + (x.lado === 'c' ? 'blue' : 'plain'), text: x.lado === 'c' ? 'Busca' : 'Propietario' }), el('b', { text: x.quien }), el('span', { class: 'sm', text: x.desc || (x.tel || '') }))),
+        el('td', { 'data-l': 'Operación' }, opoSel(x.lado === 'c' ? { compra: 'Compra', alquiler: 'Alquiler' } : { venta: 'Venta', alquiler: 'Alquiler' }, x.op, function (v) { opoGuardar(x, { op: v }); })),
+        el('td', { 'data-l': 'Inmueble' }, opoSel(OPO_TIPO, x.tprop || '', function (v) { opoGuardar(x, { tprop: v }); })),
+        el('td', { 'data-l': 'Etapa' }, opoSel(x.lado === 'c' ? OPO_EC : OPO_EV, x.etapa, function (v) { opoGuardar(x, { etapa: v }); }, 'etapa')),
+        el('td', { 'data-l': 'Propiedades' }, x.lado === 'c' ? opoSel(OPO_ENV, x.envio, function (v) { opoGuardar(x, { envio: v }); }, 'env-' + x.envio) : el('span', { class: 'sm', text: '—' })),
+        el('td', { 'data-l': 'Próximo contacto' }, ab ? prox : el('span', { class: 'sm', text: '—' }), ab && d != null ? el('span', { class: 'sm opo-rel' + (d <= 0 ? ' due' : ''), text: relDue(x.proximo).text }) : null, x.ultimo ? el('span', { class: 'sm opo-rel', text: 'Último: ' + dmy(x.ultimo) }) : null),
+        el('td', {}, ab ? el('button', { type: 'button', class: 'btn sm-btn', text: 'Contacté', onclick: function (e) { e.stopPropagation(); opoContacto(x); } }) : null));
+      return tr;
+    });
+    gBody([el('div', { class: 'g-pane' }, el('section', { class: 'g-sec' },
+      el('div', { class: 'row-wrap opo-top' },
+        el('p', { class: 'sm', style: 'margin:0;flex:1;min-width:240px', text: 'Todo lo que ' + (vos ? 'tenés' : 'tiene') + ' en curso antes de que sea una reserva o una captación: búsquedas de clientes y propietarios con los que ' + (vos ? 'te reuniste' : 'se reunió') + '. Cambiá prioridad, etapa y próximo contacto desde la tabla; tocá una fila para ver todo.' }),
+        el('button', { type: 'button', class: 'btn', onclick: function () { actForm('busqueda', null, a.id); } }, icon('plus', 16), 'Búsqueda de cliente'),
+        el('button', { type: 'button', class: 'btn primary', onclick: function () { preForm(null, a.id); } }, icon('plus', 16), 'Propietario / prelisting')),
+      el('div', { class: 'opo-ks' }, chip('para contactar hoy o atrasadas', venc.length, venc.length ? 'warn' : ''), chip('en los próximos 7 días', semana.length), chip('clientes buscando', act.filter(function (x) { return x.lado === 'c'; }).length), chip('propietarios en seguimiento', act.filter(function (x) { return x.lado === 'v'; }).length)),
+      el('div', { class: 'row-wrap opo-fil' }, views('ver', [['act', 'Activas'], ['cerr', 'Cerradas'], ['todas', 'Todas']]), views('lado', [['', 'Todo'], ['c', 'Compradores / inquilinos'], ['v', 'Propietarios']]), q),
+      L.length ? el('div', { class: 'mx-wrap' }, el('table', { class: 'g-rank opo-t t-cards' },
+        el('thead', {}, el('tr', {}, ['Prioridad', 'Cliente', 'Operación', 'Inmueble', 'Etapa', 'Propiedades', 'Próximo contacto', ''].map(function (h) { return el('th', { scope: 'col', text: h }); }))),
+        el('tbody', {}, rows)))
+        : el('div', { class: 'empty-st' }, el('b', { text: all.length ? 'No hay oportunidades con este filtro' : 'Todavía no hay oportunidades' }), el('p', { class: 'sm', text: 'Cargá cada cliente que busca y cada propietario con el que hablaste, aunque todavía no haya nada firmado. Te avisamos cuándo volver a contactarlos.' }),
+          all.length ? null : el('div', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn', onclick: function () { actForm('busqueda', null, a.id); } }, 'Cargar una búsqueda'), el('button', { type: 'button', class: 'btn', onclick: function () { preForm(null, a.id); } }, 'Cargar un propietario')))))]);
+  }
+  /* menú y pestañas */
+  aseSideItems = (function (o) { return function (a) { var L = o.apply(this, arguments), i = L.map(function (x) { return x[0]; }).indexOf('neg'); L.splice(i < 0 ? 2 : i, 0, ['opo', 'Oportunidades', 'board']); return L; }; })(aseSideItems);
+  /* alertas de búsquedas con próximo contacto vencido */
+  paraHoy = (function (o) { return function () {
+    var L = o.apply(this, arguments);
+    try { var due = opoRows().filter(function (x) { return x.lado === 'c' && opoVence(x); }); if (due.length) { L.push({ n: 2, txt: due.length + (due.length === 1 ? ' cliente que busca para volver a contactar' : ' clientes que buscan para volver a contactar'), sub: due.slice(0, 3).map(function (x) { return x.quien + ' (' + aseName(x.ase) + ')'; }).join(' · '), fn: function () { var x = due[0]; openAse(x.ase); setTimeout(function () { gOpen.tab = 'opo'; gFill(); }, 50); }, btn: 'Ver' }); L.sort(function (a, b) { return b.n - a.n; }); } } catch (e) {}
+    return L;
+  }; })(paraHoy);
+  aseAvisos = (function (o) { return function (aid) {
+    var L = o.apply(this, arguments);
+    try { L.forEach(function (x) { if (x.tab === 'neg' && /^pr/.test(x.id)) x.tab = 'opo'; }); opoRows(aid).filter(function (x) { return x.lado === 'c' && opoVence(x); }).forEach(function (x) { L.unshift({ id: 'bu' + x.id + x.proximo, t: x.proximo + 'T08:00:00', txt: 'Volvé a contactar a ' + x.quien, sub: x.desc, tab: 'opo' }); }); } catch (e) {}
+    return L;
+  }; })(aseAvisos);
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
