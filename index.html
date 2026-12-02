@@ -1421,6 +1421,7 @@ table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
 .seg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; } .seg-grid .seg-sel { max-width: none; width: 100%; }
 @media (max-width: 700px) { body.ase-mode table.seg-t .seg-sel, body.ase-mode table.seg-t .seg-nota { max-width: none; width: 100%; } }
 h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; text-transform: none; letter-spacing: 0; }
+.opo-mc .tag.plain { background: var(--surface-2); padding: 1px 8px; border-radius: 999px; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -11394,6 +11395,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
     function sel(map, v) { var s = el('select', {}, Object.keys(map).map(function (k) { return el('option', { value: k, text: Array.isArray(map[k]) ? map[k][0] : map[k] }); })); s.value = v || Object.keys(map)[0]; return s; }
     var f = inp('date', p.fecha || todayStr()), dir = inp('text', p.dir, 'Calle y número'), loc = inp('text', p.loc), pro = inp('text', p.propietario, 'Nombre'), tel = inp('tel', p.tel, 'Para volver a contactarlo');
     var res = sel({ seg: 'En seguimiento (todavía decide)', no: 'No captada', cap: 'Captada', baja: 'Descartada (ya vendió / no vuelve)' }, p.resultado || 'seg');
+    var opS = sel({ venta: 'Quiere vender', alquiler: 'Quiere poner en alquiler' }, p.op || 'venta');
     var mot = sel(PRE_MOT, p.motivo || 'precio'), motTx = inp('text', p.motivoTx, 'Detalle (opcional)');
     var pide = inp('text', p.pide ? fmtN(p.pide) : '', 'Lo que pretende el dueño'), pideMon = sel({ 'U$S': 'U$S', '$': '$' }, p.pideMon || 'U$S');
     var val = sel(PRE_VAL, p.val || ''), valBox = el('div', { class: 'pre-val' });
@@ -11435,6 +11437,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
       el('div', { class: 'grid' }, fld('Fecha de la reunión', f), aseF ? fld('Asesor', aseF) : null),
       el('div', { class: 'grid' }, fld('Dirección', dir), fld('Localidad', loc)),
       el('div', { class: 'grid' }, fld('Propietario', pro), fld('Teléfono', tel)),
+      fld('Operación', opS),
       el('h4', { class: 'pre-h', text: 'Valuación' }),
       el('div', { class: 'grid' }, fld('Cómo se tasó', val), fld('Pretensión del propietario', el('div', { class: 'row-wrap pre-rng' }, pideMon, pide))), valBox,
       el('h4', { class: 'pre-h', text: 'Resultado y seguimiento' }),
@@ -11448,7 +11451,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
           function num(i) { return +String(i.value).replace(/\D/g, '') || null; }
           if (!ase) { msg.textContent = 'Elegí el asesor.'; msg.hidden = false; return; }
           if (!dir.value.trim()) { msg.textContent = 'Poné al menos la dirección.'; msg.hidden = false; return; }
-          var data = { fecha: f.value || todayStr(), ase: ase, dir: dir.value.trim(), loc: loc.value.trim(), propietario: pro.value.trim(), tel: tel.value.trim(), resultado: res.value,
+          var data = { fecha: f.value || todayStr(), ase: ase, dir: dir.value.trim(), loc: loc.value.trim(), propietario: pro.value.trim(), tel: tel.value.trim(), resultado: res.value, op: opS.value,
             motivo: res.value === 'no' ? mot.value : '', motivoTx: res.value === 'no' ? motTx.value.trim() : '', pide: num(pide), pideMon: pideMon.value,
             val: val.value, tasId: val.value === 'sis' && tasSel ? tasSel.value : '', valor: /ext|man/.test(val.value) ? num(vV) : null, valMin: /ext|man/.test(val.value) ? num(vMin) : null, valMax: /ext|man/.test(val.value) ? num(vMax) : null,
             valMon: vMon.value, valNota: /ext|man/.test(val.value) ? vNota.value.trim() : '', valAdj: val.value === 'ext' ? adj : null,
@@ -11607,7 +11610,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
       F.prop = inp('text', rec.prop, 'Dirección'); F.prop.setAttribute('list', 'actCapDl'); F.quien = inp('text', rec.quien, 'Nombre del cliente'); F.res = sel(T.res, rec.res);
       body.push(el('div', { class: 'grid' }, fld('Propiedad', el('div', {}, F.prop, dl)), fld('Cliente', F.quien)), fld('Cómo salió', F.res));
     } else {
-      F.quien = inp('text', rec.quien, 'Nombre'); F.tel = inp('tel', rec.tel); F.op = sel({ compra: 'Compra', alquiler: 'Alquiler' }, rec.op); F.tprop = inp('text', rec.tprop, 'Depto, casa, PH…');
+      F.quien = inp('text', rec.quien, 'Nombre'); F.tel = inp('tel', rec.tel); F.op = sel({ compra: 'Quiere comprar', alquiler: 'Quiere alquilar' }, rec.op); F.tprop = inp('text', rec.tprop, 'Depto, casa, PH…');
       F.zona = inp('text', rec.zona, 'Barrios o localidades'); F.amb = inp('text', rec.amb, 'Ej.: 3 amb.'); F.pres = inp('text', rec.pres ? fmtN(rec.pres) : '', 'Hasta'); F.presMon = sel({ 'U$S': 'U$S', '$': '$' }, rec.presMon); F.est = sel(T.est, rec.estado);
       F.pres.inputMode = 'numeric'; F.pres.addEventListener('input', function () { var n = String(F.pres.value).replace(/\D/g, ''); F.pres.value = n ? fmtN(+n) : ''; });
       body.push(el('div', { class: 'grid' }, fld('Cliente', F.quien), fld('Teléfono', F.tel)), el('div', { class: 'grid' }, fld('Operación', F.op), fld('Tipo de propiedad', F.tprop)),
@@ -11943,7 +11946,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
       prox.addEventListener('click', function (e) { e.stopPropagation(); }); prox.addEventListener('change', function () { opoGuardar(x, { proximo: prox.value }); });
       var tr = el('tr', { class: 'opo-tr' + (ab ? '' : ' cerr') + (opoVence(x) ? ' venc' : ''), onclick: function () { if (x.lado === 'v') preForm(x.r); else actForm('busqueda', x.r); } },
         el('td', { 'data-l': 'Prioridad' }, opoSel(OPO_PRIO, x.prio, function (v) { opoGuardar(x, { prio: v }); }, 'prio-' + x.prio)),
-        el('td', { 'data-l': x.lado === 'c' ? 'Cliente' : 'Propietario', class: 'opo-main' }, el('div', { class: 'opo-mc' }, el('span', { class: 'tag ' + (x.lado === 'c' ? 'blue' : 'plain'), text: x.lado === 'c' ? 'Busca' : 'Propietario' }), el('b', { text: x.quien }), el('span', { class: 'sm', text: x.desc || (x.tel || '') }))),
+        el('td', { 'data-l': x.lado === 'c' ? 'Cliente' : 'Propietario', class: 'opo-main' }, el('div', { class: 'opo-mc' }, el('span', { class: 'tag ' + (x.lado === 'c' ? 'blue' : 'plain'), text: x.lado === 'c' ? (x.op === 'alquiler' ? 'Busca alquilar' : 'Busca comprar') : (x.op === 'alquiler' ? 'Pone en alquiler' : 'Vende') }), el('b', { text: x.quien }), el('span', { class: 'sm', text: x.desc || (x.tel || '') }))),
         el('td', { 'data-l': 'Operación' }, opoSel(x.lado === 'c' ? { compra: 'Compra', alquiler: 'Alquiler' } : { venta: 'Venta', alquiler: 'Alquiler' }, x.op, function (v) { opoGuardar(x, { op: v }); })),
         el('td', { 'data-l': 'Inmueble' }, opoSel(OPO_TIPO, x.tprop || '', function (v) { opoGuardar(x, { tprop: v }); })),
         el('td', { 'data-l': 'Etapa' }, opoSel(x.lado === 'c' ? OPO_EC : OPO_EV, x.etapa, function (v) { opoGuardar(x, { etapa: v }); }, 'etapa')),
@@ -11955,8 +11958,8 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
     gBody([el('div', { class: 'g-pane' }, el('section', { class: 'g-sec' },
       el('div', { class: 'row-wrap opo-top' },
         el('p', { class: 'sm', style: 'margin:0;flex:1;min-width:240px', text: 'Todo lo que ' + (vos ? 'tenés' : 'tiene') + ' en curso antes de que sea una reserva o una captación: búsquedas de clientes y propietarios con los que ' + (vos ? 'te reuniste' : 'se reunió') + '. Cambiá prioridad, etapa y próximo contacto desde la tabla; tocá una fila para ver todo.' }),
-        el('button', { type: 'button', class: 'btn', onclick: function () { actForm('busqueda', null, a.id); } }, icon('plus', 16), 'Búsqueda de cliente'),
-        el('button', { type: 'button', class: 'btn primary', onclick: function () { preForm(null, a.id); } }, icon('plus', 16), 'Propietario / prelisting')),
+        el('button', { type: 'button', class: 'btn', onclick: function () { actForm('busqueda', null, a.id); } }, icon('plus', 16), 'Cliente que busca (compra o alquiler)'),
+        el('button', { type: 'button', class: 'btn primary', onclick: function () { preForm(null, a.id); } }, icon('plus', 16), 'Propietario (venta o alquiler)')),
       el('div', { class: 'opo-ks' }, chip('para contactar hoy o atrasadas', venc.length, venc.length ? 'warn' : ''), chip('en los próximos 7 días', semana.length), chip('clientes buscando', act.filter(function (x) { return x.lado === 'c'; }).length), chip('propietarios en seguimiento', act.filter(function (x) { return x.lado === 'v'; }).length)),
       el('div', { class: 'row-wrap opo-fil' }, views('ver', [['act', 'Activas'], ['cerr', 'Cerradas'], ['todas', 'Todas']]), views('lado', [['', 'Todo'], ['c', 'Compradores / inquilinos'], ['v', 'Propietarios']]), q),
       L.length ? el('div', { class: 'mx-wrap' }, el('table', { class: 'g-rank opo-t t-cards' },
@@ -11992,7 +11995,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
     return el('span', { class: 'sem-wrap' }, d, el('span', { class: 'sm sem-m' + (m >= 6 ? ' late' : ''), text: m === 0 ? 'nueva' : m + (m === 1 ? ' mes' : ' meses') }));
   }; })(semDot);
   /* botón a BlueSoft junto a los portales */
-  function bluesoftUrl() { try { return (acmConf() || {}).bluesoft || ''; } catch (e) { return ''; } }
+  function bluesoftUrl() { try { return (acmConf() || {}).bluesoft || 'https://coldwellbanker.qreative.com.ar/signin'; } catch (e) { return 'https://coldwellbanker.qreative.com.ar/signin'; } }
   function bluesoftCfg() {
     var i = el('input', { type: 'url', value: bluesoftUrl(), placeholder: 'https://…' });
     showModal('Link de BlueSoft', el('div', { class: 'pre-form' }, el('p', { class: 'sm', text: 'Pegá el link de BlueSoft que querés que abra el botón en las tasaciones. Lo usan todos, también los asesores.' }), fld('Link', i)),
@@ -12005,7 +12008,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
       var row = $('#gpBody .tas-portales .row-wrap'); if (!row) return;
       var u = bluesoftUrl();
       if (u) row.append(el('a', { class: 'btn bs-btn', href: u, target: '_blank', rel: 'noopener', text: 'BlueSoft ↗' }));
-      if (!window.ASE_MODE) row.append(el('button', { type: 'button', class: 'btn ghost sm-btn', text: u ? 'Cambiar link de BlueSoft' : 'Agregar botón de BlueSoft', onclick: bluesoftCfg }));
+      
     } catch (e) {}
   }; })(tasComp);
   /* el «atrasado / por debajo» solo junto al objetivo, en la vista del asesor */
