@@ -1422,6 +1422,10 @@ table.opo-t th:first-child, table.opo-t td:first-child { padding-left: 12px; }
 @media (max-width: 700px) { body.ase-mode table.seg-t .seg-sel, body.ase-mode table.seg-t .seg-nota { max-width: none; width: 100%; } }
 h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; text-transform: none; letter-spacing: 0; }
 .opo-mc .tag.plain { background: var(--surface-2); padding: 1px 8px; border-radius: 999px; }
+.tas-c0 { white-space: nowrap; } .tas-c0 > input { display: block; margin: 0 auto 6px; }
+.tas-del { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border: 1px solid color-mix(in srgb, #e5484d 45%, var(--line)); border-radius: 7px; background: var(--surface); color: #c4373c; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.tas-del:hover { background: color-mix(in srgb, #e5484d 10%, var(--surface)); } .tas-del svg { width: 13px; height: 13px; }
+.tas-del2.btn { color: #c4373c; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -8233,11 +8237,12 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
         function n(k, sc) { var i = el('input', { type: 'text', inputmode: 'decimal', value: c[k] != null ? String(Math.round(+c[k] * (sc || 1) * 100) / 100).replace('.', ',') : '', style: 'width:78px' }); i.addEventListener('change', function () { var v = numIn(i.value), o = {}; o[k] = v == null ? null : v / (sc || 1); tasUpdComp(t, c.id, o); gFill(); }); return i; }
         var es = el('select', {}, [['publicada', 'Publicada'], ['vendida', 'Vendida']].map(function (x) { return el('option', { value: x[0], text: x[1] }); })); es.value = c.estado || 'publicada'; es.addEventListener('change', function () { tasUpdComp(t, c.id, { estado: es.value }); gFill(); });
         var v = compM2(c, cf), u = compUSD(c);
-        return el('tr', { class: c.incl === false ? 'off' : '' }, el('td', {}, inc),
+        function borrar() { var cur = gGet('tasaciones', t.id) || t, prev = (cur.comps || []).slice(); gUpd('tasaciones', t.id, { comps: prev.filter(function (x) { return x.id !== c.id; }) }); gFill(); toast('Comparable borrado: ' + (c.dir || c.titulo || 'sin dirección') + '.', { action: { label: 'Deshacer', fn: function () { gUpd('tasaciones', t.id, { comps: prev }); gFill(); } } }); }
+        return el('tr', { class: c.incl === false ? 'off' : '' }, el('td', { class: 'tas-c0' }, inc, el('button', { type: 'button', class: 'tas-del', title: 'Borrar este comparable', 'aria-label': 'Borrar este comparable', onclick: borrar }, icon('trash', 15), 'Borrar')),
           el('th', { scope: 'row' }, el('div', { class: 'tas-cn2' }, compThumb(c), el('div', { class: 'tas-cn' }, c.url ? el('a', { href: c.url, target: '_blank', rel: 'noopener', text: c.dir || c.titulo || 'Ver aviso' }) : el('b', { text: c.dir || '–' }), c.fuera ? el('span', { class: 'tag warn', text: 'Fuera de la zona' }) : null, el('span', { class: 'sm', text: [SRC_LBL[c.src] || c.src, c.portal, c.loc, c.tipo, c.amb ? c.amb + ' amb.' : '', c.nota].filter(Boolean).join(' · ') })))),
           el('td', {}, n('m2c')), el('td', {}, n('m2t')), el('td', {}, c.mon === '$' ? el('span', {}, n('precio'), el('span', { class: 'sm', text: ' $ → ' + (u ? usdK(u) : '') })) : n('precio')), el('td', {}, es),
-          el('td', {}, n('aj', 100)), el('td', { class: 'num' }, el('b', { text: v ? usd(v) : '–' }), c.estado === 'publicada' && v ? el('span', { class: 'sm', text: ' incl. ' + pctTxt(cf.neg, 1) + ' negoc.' }) : null),
-          el('td', { class: 'tas-acts' }, semDot(c), el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Editar', onclick: function () { compForm(gGet('tasaciones', t.id) || t, c, c.id); } }), el('button', { type: 'button', class: 'btn ghost icon', 'aria-label': 'Quitar', text: '×', onclick: function () { var cur = gGet('tasaciones', t.id); gUpd('tasaciones', t.id, { comps: (cur.comps || []).filter(function (x) { return x.id !== c.id; }) }); gFill(); } })));
+          el('td', {}, n('aj', 100)), el('td', { class: 'num' }, el('b', { text: v ? usd(v) : '–' }), null),
+          el('td', { class: 'tas-acts' }, semDot(c), el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Editar', onclick: function () { compForm(gGet('tasaciones', t.id) || t, c, c.id); } }), el('button', { type: 'button', class: 'btn ghost sm-btn tas-del2', text: 'Borrar', onclick: borrar })));
       })))) : el('p', { class: 'hint', text: 'Todavía no sumaste comparables.' });
     var sel = sect('Comparables elegidos (' + comps.length + ')', [
       el('div', { class: 'tas-filt' }, fld('Coef. m² descubiertos', ninp(cf.coef, 'coef', 1), '0,5 = cuentan la mitad')),
@@ -11981,6 +11986,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
     try { L.forEach(function (x) { if (x.tab === 'neg' && /^pr/.test(x.id)) x.tab = 'opo'; }); opoRows(aid).filter(function (x) { return x.lado === 'c' && opoVence(x); }).forEach(function (x) { L.unshift({ id: 'bu' + x.id + x.proximo, t: x.proximo + 'T08:00:00', txt: 'Volvé a contactar a ' + x.quien, sub: x.desc, tab: 'opo' }); }); } catch (e) {}
     return L;
   }; })(aseAvisos);
+  if (!ICONS.trash) ICONS.trash = '<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/>';
   /* ===================== Ajustes: tasaciones, planilla, oportunidades ===================== */
   /* sin descuento de negociación para publicadas */
   tasConf = (function (o) { return function (t) { var c = o(t); c.neg = 0; return c; }; })(tasConf);
