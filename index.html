@@ -10389,7 +10389,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
   }; })(capRow);
   /* ===================== Agente + captación (mismo bloque en reservas y cierres) ===================== */
   function capOpcionesDe(aid, cur) {
-    var hoy = todayStr(), lim = addDaysStr(hoy, -31), pool = aid ? capDe(aid, true) : [];
+    var hoy = todayStr(), lim = addDaysStr(hoy, -366), pool = aid ? capDe(aid, true) : [];
     var act = pool.filter(function (p) { return p.estado !== 'baja'; }).sort(function (a, b) { return String(a.dir || a.titulo || '').localeCompare(String(b.dir || b.titulo || '')); });
     var bajas = pool.filter(function (p) { return p.estado === 'baja' && (String(p.baja || '') >= lim || String(p.tid) === cur); }).sort(function (a, b) { return String(b.baja || '') < String(a.baja || '') ? -1 : 1; });
     return { act: act, bajas: bajas };
@@ -10403,7 +10403,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
     function opt(p) { var rr = capRes(p); return el('option', { value: String(p.tid), text: (p.dir || p.titulo) + (p.loc ? ' · ' + p.loc : '') + (capPrecioTxt(p) ? ' · ' + capPrecioTxt(p) : '') + (p.estado === 'baja' && p.baja ? ' · baja ' + dmy(p.baja) : '') + (rr && (!d.id || rr.id !== d.id) ? ' (ya tiene reserva)' : '') }); }
     var cSel = el('select', { 'aria-label': 'Captación' }, el('option', { value: '', text: !aid ? 'Elegí primero el agente' : O.act.length || O.bajas.length ? 'Sin vincular a una captación' : 'No tiene captaciones cargadas' }),
       O.act.length ? el('optgroup', { label: 'Publicadas en Tokko' }, O.act.map(opt)) : null,
-      O.bajas.length ? el('optgroup', { label: 'Dadas de baja en el último mes' }, O.bajas.map(opt)) : null);
+      O.bajas.length ? el('optgroup', { label: 'Dadas de baja en el último año' }, O.bajas.map(opt)) : null);
     if (cur && !O.act.concat(O.bajas).some(function (p) { return String(p.tid) === cur; })) cSel.append(el('option', { value: cur, text: (d.tokko.dir || 'Captación ' + (d.tokko.ref || cur)) + ' (vinculada)' }));
     cSel.value = cur; cSel.disabled = !aid && !cur;
     cSel.addEventListener('change', function () {
@@ -10412,7 +10412,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
     });
     return el('div', { class: 'grid g-capblk' },
       fld('Agente', aSel),
-      fld('Captación', el('span', { class: 'row-wrap g-caplink' }, cSel, d.tokko && d.tokko.url ? el('a', { class: 'btn ghost sm-btn', href: d.tokko.url, target: '_blank', rel: 'noopener', text: 'Ver ficha' }) : null), 'Publicadas y dadas de baja en el último mes. Completa dirección, localidad, precio y la punta vendedora.'));
+      fld('Captación', el('span', { class: 'row-wrap g-caplink' }, cSel, d.tokko && d.tokko.url ? el('a', { class: 'btn ghost sm-btn', href: d.tokko.url, target: '_blank', rel: 'noopener', text: 'Ver ficha' }) : null, window.ASE_MODE ? null : el('button', { type: 'button', class: 'linkbtn sm', text: '¿No aparece? Buscala por código', onclick: function () { capBuscarCodigo(onCap); } })), 'Publicadas y dadas de baja en el último año. Completa dirección, localidad, precio y la punta vendedora.'));
   }
   /* reservas: arriba de todo */
   function resCapBlock(d, L, set) {
@@ -12122,6 +12122,34 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
     }
     return o.apply(this, arguments);
   }; })(opoGuardar);
+  /* buscar una captación por código o ID de Tokko (también las que se bajaron antes del historial) */
+  async function tokkoUna(key, id) {
+    var u = TOKKO_BASE + encodeURIComponent(id) + '/?format=json&lang=es_ar&key=' + encodeURIComponent(key);
+    if (tokkoMode !== 'jsonp') { try { var r = await fetch(u); if (r.status === 404) return null; if (r.ok) return await r.json(); } catch (e) {} }
+    try { var cb = 'tk1' + Date.now(); return await jsonp(u.replace('format=json', 'format=jsonp&callback=' + cb), cb); } catch (e) { return null; }
+  }
+  function capBuscarCodigo(onCap) {
+    var i = el('input', { type: 'text', placeholder: 'Ej.: CJU0031 o 4587123' }), msg = el('p', { class: 'hint', hidden: true });
+    showModal('Buscar captación por código', el('div', { class: 'pre-form' },
+      el('p', { class: 'sm', text: 'Escribí el código de referencia (el que empieza con letras, como CJU0031) o el número de ID de Tokko, que aparece en la dirección de la ficha. Busca en todas las captaciones guardadas, de cualquier agente y de cualquier fecha, y si no está, la pide a Tokko.' }),
+      fld('Código o ID', i), msg),
+      [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Buscar', onclick: async function () {
+          var b = this, q = String(i.value).trim(); if (!q) return;
+          var qn = norm(q).replace(/\s/g, ''), loc = G.captaciones.filter(function (p) { return String(p.tid) === q || norm(p.ref || '').replace(/\s/g, '') === qn; })[0];
+          if (loc) { closeModal(true); onCap(loc); return; }
+          if (!/^\d+$/.test(q)) { msg.hidden = false; msg.textContent = 'No está guardada en la plataforma. Para pedirla a Tokko escribí el número de ID (lo ves en la dirección de la ficha de Tokko).'; return; }
+          if (!gConf.tokkoKey) { msg.hidden = false; msg.textContent = 'Falta la clave de Tokko en Ajustes.'; return; }
+          b.disabled = true; b.textContent = 'Buscando en Tokko…';
+          var d = await tokkoUna(gConf.tokkoKey, q); b.disabled = false; b.textContent = 'Buscar';
+          if (!d || !d.id) { msg.hidden = false; msg.textContent = 'Tokko no la devuelve: la clave de la web solo entrega propiedades publicadas. Cargá la reserva sin vincular y completá dirección y valores a mano; no se pierde nada.'; return; }
+          var p = tkSlim(d), id = 'tk' + p.tid, hoy = todayStr();
+          var rec = Object.assign({}, p, { estado: 'baja', baja: hoy, primeraVez: p.alta || hoy, ultimaVez: hoy, ase: capAse(p), precios: [{ f: p.alta || hoy, ops: p.ops }], manual: true });
+          if (!gGet('captaciones', id)) gSet('captaciones', id, rec);
+          closeModal(true); onCap(gGet('captaciones', id) || Object.assign({ id: id }, rec));
+        } })]);
+    setTimeout(function () { try { i.focus(); } catch (e) {} }, 50);
+  }
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
