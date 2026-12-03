@@ -1523,6 +1523,11 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
   .v-g .tools { flex-wrap: nowrap; }
 }
 .g-card .g-rank th[scope=row], .g-sec .g-rank th[scope=row] { position: static; background: transparent; }
+.banner-lite.warn { background: #FFF7E6; border: 1px solid #F0C36D; color: #6B4300; }
+.banner-lite.bad { background: #FDECEC; border: 1px solid #E5A3A3; color: #7F1D1D; }
+:root[data-theme="dark"] .banner-lite.warn { background: #3a2c10; color: #ffd98a; border-color: #6b5220; }
+:root[data-theme="dark"] .banner-lite.bad { background: #3a1414; color: #ffb4b4; border-color: #6b2a2a; }
+.g-rank td.cc-who { text-align: left; vertical-align: middle; } .g-rank.cc-t td, .g-rank.cc-t th { vertical-align: middle; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -7094,7 +7099,7 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
           var a = gGet('asesores', m.asesorId), sg = movSign(m);
           return el('tr', {},
             el('td', { text: dmy(m.fecha) }),
-            el('th', { scope: 'row' }, a ? el('button', { type: 'button', class: 'mx-agent', onclick: function () { openAse(a.id, 'cc'); } }, aseAv(a.id), el('span', { text: aseFull(a) })) : el('span', { class: 'sm', text: 'Asesor eliminado' })),
+            el('td', { class: 'cc-who' }, a ? el('button', { type: 'button', class: 'mx-agent', onclick: function () { openAse(a.id, 'cc'); } }, aseAv(a.id), el('span', { text: aseFull(a) })) : el('span', { class: 'sm', text: 'Asesor eliminado' })),
             el('td', {}, el('b', { text: movLabel(m) }), m.detalle ? el('span', { class: 'sm', text: ' · ' + m.detalle }) : null),
             el('td', { class: 'cc-neg', text: sg < 0 ? money(m.monto, m.moneda) : '' }),
             el('td', { class: 'cc-pos', text: sg > 0 ? money(m.monto, m.moneda) : '' }),
@@ -8147,12 +8152,26 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     return null;
   }
   function compAvisoTag(t, c) { var a = compAviso(t, c); return a ? el('span', { class: 'tag warn', title: a.tip, text: a.txt }) : null; }
-  function tasMuestraBanner(t, r) {
-    var av = (t.comps || []).filter(function (c) { return c.incl !== false && compAviso(t, c); }).length, msg = [];
-    if (r.n && r.n < 4) msg.push('Muestra baja: ' + (r.n === 1 ? 'el valor sale de 1 solo comparable' : 'el valor sale de ' + r.n + ' comparables') + '. Con menos de 4 es poco confiable.');
-    if (av) msg.push(av === 1 ? 'Revisá el comparable marcado en la lista: está lejos, en otra localidad o sin ubicación.' : 'Revisá los ' + av + ' comparables marcados en la lista: están lejos, en otra localidad o sin ubicación.');
-    return msg.length ? el('div', { class: 'banner-lite warn' }, el('span', { text: msg.join(' ') })) : null;
+  function tasUsados(t) { var cf = tasConf(t); return (t.comps || []).filter(function (c) { return c.incl !== false && compUsable(c) && compM2(c, cf); }); }
+  function tasAvisoUsados(t) {
+    var U = tasUsados(t), F = U.filter(function (c) { return compAviso(t, c); });
+    if (!F.length) return '';
+    var locs = [], lej = 0, sin = 0;
+    F.forEach(function (c) { var a = compAviso(t, c); if (a.k === 'loc') { if (locs.indexOf(c.loc) < 0) locs.push(c.loc); } else if (a.k === 'lejos') lej++; else sin++; });
+    var por = [];
+    if (locs.length) por.push('de otra localidad (' + locs.slice(0, 3).join(', ') + (locs.length > 3 ? '…' : '') + ')');
+    if (lej) por.push('a más de 2 km');
+    if (sin) por.push('sin ubicación');
+    var quien = F.length === U.length ? (U.length === 1 ? 'El único comparable que usa el cálculo es ' : 'Los ' + U.length + ' comparables que usa el cálculo son ') : (F.length === 1 ? '1 de los ' + U.length + ' comparables que usa el cálculo es ' : F.length + ' de los ' + U.length + ' comparables que usa el cálculo son ');
+    return quien + por.join(', ') + '.' + (F.length === U.length ? ' El valor no representa la zona del inmueble: destildalos y sumá comparables cercanos.' : ' Revisá si corresponde usarlos.');
   }
+  function tasMuestraBanner(t, r) {
+    var msg = [], fuerte = tasAvisoUsados(t);
+    if (fuerte) msg.push(fuerte);
+    if (r.n && r.n < 4) msg.push('Muestra baja: ' + (r.n === 1 ? 'el valor sale de 1 solo comparable' : 'el valor sale de ' + r.n + ' comparables') + '. Con menos de 4 es poco confiable.');
+    return msg.length ? el('div', { class: 'banner-lite ' + (fuerte ? 'bad' : 'warn') }, el('span', {}, fuerte ? el('b', { text: 'Ojo: ' }) : null, msg.join(' '))) : null;
+  }
+
   function sujetoTxt(s) { return [s.tipo || 'propiedad', s.amb ? s.amb + ' ambientes' : '', s.m2c ? s.m2c + ' m² cubiertos' : '', s.m2t ? s.m2t + ' m² totales' : '', s.antig ? s.antig + ' años de antigüedad' : '', s.estado ? 'estado ' + s.estado : '', s.cochera ? 'con cochera' : '', s.dir ? 'en ' + s.dir : '', s.loc ? s.loc : ''].filter(Boolean).join(', '); }
   function revGeo(p) {
     geoQ = geoQ.then(function () { return new Promise(function (r) { setTimeout(r, 1100); }); });
@@ -12659,10 +12678,10 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
   tasPdfOut = (function (o) { return async function (t) {
     try {
       var r = tasCalc(t), n = r && r.n || 0, msg = [];
-      var lejos = (t.comps || []).filter(function (c) { return c.incl !== false && compAviso(t, c); });
-      if (n < 4) msg.push(n ? 'La tasación tiene ' + n + (n === 1 ? ' comparable' : ' comparables') + '. Con menos de 4 el valor es poco confiable.' : 'La tasación no tiene comparables.');
-      if (lejos.length) msg.push(lejos.length + (lejos.length === 1 ? ' comparable está' : ' comparables están') + ' lejos, en otra localidad o sin ubicación (' + lejos.slice(0, 3).map(function (c) { return c.dir || 'sin dirección'; }).join(', ') + (lejos.length > 3 ? '…' : '') + ').');
-      if (msg.length) { var ok = await confirmBox(n < 4 ? 'Muestra baja' : 'Revisá los comparables', msg.join(' ') + ' ¿Generar el informe igual?', 'Generar igual'); if (!ok) return; }
+      var fuerte = tasAvisoUsados(t);
+      if (fuerte) msg.push(fuerte);
+      if (n < 4) msg.push(n ? 'La tasación tiene ' + n + (n === 1 ? ' comparable' : ' comparables') + ' en el cálculo. Con menos de 4 el valor es poco confiable.' : 'La tasación no tiene comparables.');
+      if (msg.length) { var ok = await confirmBox(fuerte ? 'Comparables fuera de la zona' : 'Muestra baja', msg.join(' ') + ' ¿Generar el informe igual?', fuerte ? 'Sí, generar igual' : 'Generar igual'); if (!ok) return; }
     } catch (e) {}
     return o.apply(this, arguments);
   }; })(tasPdfOut);
@@ -12743,7 +12762,12 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     /* mismo número que "Asesor" en Mis operaciones (en U$S); si es en pesos, también el monto en pesos */
     var me = cParts(c).filter(function (x) { return x.id === aid; })[0]; if (!me) return null;
     var sh = cShare(c, aid), usdv = cBruto(c) * sh * (me.split != null ? +me.split : 0) - (+c.abao ? (c.moneda === '$' ? +c.abao / (+c.cot || 1) : +c.abao) / 2 * sh : 0);
-    var ars = null; if (c.moneda === '$') { try { var l = cierreLiqDe(c, aid); if (l && l.neto > 0.5) ars = l.neto; } catch (e) {} }
+    var ars = null;
+    if (c.moneda === '$') {
+      try { var l = cierreLiqDe(c, aid); if (l && l.neto > 0.5) ars = l.neto; } catch (e) {}
+      if (!ars) { try { var k = calcCierre(c), g = k.agBy && k.agBy[aid]; if (g && g.liq > 0.5) ars = g.liq; } catch (e) {} }
+      if (!ars && +c.cot > 1 && usdv > 0.5) ars = usdv * +c.cot;
+    }
     var m = G.movimientos.filter(function (x) { return x.cierreId === c.id && x.asesorId === aid && x.concepto === 'liquidacion'; })[0];
     if (m && +m.monto) { var mm = m.moneda || m.mon || c.moneda || 'U$S'; if (mm === '$') ars = Math.abs(+m.monto); else usdv = Math.abs(+m.monto); }
     if (!(usdv > 0.5) && !ars) return null;
@@ -12786,7 +12810,7 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
             el('span', { class: 'sm', text: 'Firmada el ' + dmy(c.fecha) + (l ? ' · ' + l.txt : '') + (c.liquidadoEl ? ' · liquidada el ' + dmy(String(c.liquidadoEl).slice(0, 10)) : '') + (mov ? ' · en los movimientos' : ' · pagada por fuera de la cuenta') }));
         })) : el('p', { class: 'sm', text: V ? 'Todavía no te liquidaron operaciones este año.' : 'Todavía no se le liquidaron operaciones este año.' }),
         L.length > 6 && !gF.ccLiqAll ? el('button', { type: 'button', class: 'linkish', text: 'Ver las ' + L.length, onclick: function () { gF.ccLiqAll = true; gFill(); } }) : null,
-        L.length ? el('p', { class: 'sm', text: 'El monto es ' + (window.ASE_MODE ? 'tu comisión' : 'su comisión') + ', igual que en Mis operaciones. En los alquileres en pesos se ve el monto en pesos y, entre paréntesis, en dólares.' }) : null,
+        L.length ? el('p', { class: 'sm', text: 'El monto es ' + (window.ASE_MODE ? 'tu comisión' : 'su comisión') + ', igual que en Mis operaciones' + (L.some(function (c) { var m = liqMonto(c, a.id); return m && m.ars; }) ? '. En las operaciones en pesos se ve el monto en pesos y, entre paréntesis, en dólares.' : '.') }) : null,
         sinMov ? el('p', { class: 'sm', text: (sinMov === 1 ? 'Una se marcó como liquidada' : sinMov + ' se marcaron como liquidadas') + ' en el cierre sin pasar por la cuenta corriente, por eso no suma al saldo. ' + (V ? 'Es normal en las operaciones cargadas antes de usar la plataforma.' : 'Para que figure en los movimientos, usá "Liquidar operación".') }) : null);
       var after = pane.querySelector('.cc-pend:not(.cc-liq)') || pane.querySelector('.kpis');
       if (after) after.after(sec); else pane.prepend(sec);
