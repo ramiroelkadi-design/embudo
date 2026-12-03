@@ -1458,6 +1458,39 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
 .fer-r input[type=text] { min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; background: var(--surface); color: inherit; min-width: 0; }
 @media (max-width: 700px) { .fer-r { grid-template-columns: 1fr 1fr; } .fer-f { grid-column: 1 / -1; } }
 body.recep #more, body.recep #openChat { display: none !important; }
+/* ===== revisión 30 puntos ===== */
+.form-steps .fs-b { gap: 6px; white-space: nowrap; }
+.g-chk.ok .g-chk-t { text-decoration: none; color: var(--ink-2); }
+body.panel-open .g-table.cie, body.panel-open .g-table.cie { overflow-x: auto; }
+body.panel-open .g-table.cie .g-tr { min-width: 860px; }
+.mas-list { display: grid; gap: 6px; }
+.mas-it { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line, #e3e6ee); border-radius: 10px; background: var(--surface, #fff); font: inherit; font-size: 15px; text-align: left; cursor: pointer; color: inherit; }
+.mas-it.on { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.mas-dots { font-size: 14px; letter-spacing: 1px; line-height: 20px; }
+.gua-lista { display: grid; gap: 10px; }
+.gua-dia { border: 1px solid var(--line, #e3e6ee); border-radius: 12px; padding: 10px 12px; background: var(--surface, #fff); }
+.gua-dia.today { border-color: var(--accent); }
+.gua-dia.past { opacity: .6; }
+.gua-dia h4 { margin: 0 0 6px; font-size: 14px; text-transform: capitalize; }
+.gua-li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line, #eef0f4); }
+.gua-li:first-of-type { border-top: 0; }
+.gua-li-h { display: grid; }
+.gua-li-c { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; align-items: center; }
+.gua-li.mine .gua-li-c b { color: var(--accent); }
+@media (max-width: 899px) {
+  body.ase-mode #aseSide .side-nav .vbtn.nav-extra { display: none !important; }
+  .side-search kbd { display: none; }
+  #gview, #gp .panel-body { padding-bottom: 96px; }
+  table.t-cards thead { display: none; }
+  table.t-cards, table.t-cards tbody { display: block !important; width: 100% !important; min-width: 0 !important; }
+  table.t-cards tr { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--line, #e3e6ee); border-radius: 12px; background: var(--surface, #fff); min-width: 0 !important; }
+  table.t-cards tr > * { display: grid !important; min-width: 0; white-space: normal !important; gap: 1px; padding: 0 !important; border: 0 !important; text-align: left !important; }
+  table.t-cards tr > *[data-l]::before { content: attr(data-l); font-size: 11px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; }
+  table.t-cards tr > *:empty { display: none !important; }
+  table.t-cards tr > *:nth-child(-n+2) { grid-column: 1 / -1; }
+  .ase-prev-bar, .preview-bar { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 899px) { body.ase-mode #gpBody > .g-pane > p, body.ase-mode #gpBody > .g-pane > .banner-lite, body.ase-mode #gpBody > .g-pane > .gua-nav, body.ase-mode #gpBody > .g-pane > .gua-lista { margin-left: 14px; margin-right: 14px; } }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -4738,7 +4771,7 @@ body.recep #more, body.recep #openChat { display: none !important; }
   };
   var gConf = JSON.parse(JSON.stringify(GCONF_DEF));
   var R_EST = [
-    { id: 'pendiente', name: 'Pendiente', long: 'Esperando aceptación', cls: 'today' },
+    { id: 'pendiente', name: 'Esperando aceptación', long: 'Esperando aceptación', cls: 'today' },
     { id: 'aceptada', name: 'Aceptada', long: 'Aceptada, a firmar', cls: 'soon' },
     { id: 'cerrada', name: 'Cerrada', long: 'Firmada: pasó a cierres', cls: 'ok' },
     { id: 'rechazada', name: 'Rechazada', long: 'Rechazada por el propietario', cls: 'late' },
@@ -5321,8 +5354,8 @@ body.recep #more, body.recep #openChat { display: none !important; }
     var ef = expFrac(y);
     var kp = el('div', { class: 'kpis' },
       kpi('Objetivo de la oficina ' + y, usdK(tObj), 'Suma de los objetivos de los asesores activos'),
-      kpi('Realizado', usdK(ofiReal), el('span', { class: 'kpi-s' }, bar(tObj ? Math.min(100, Math.round(ofiReal * 100 / tObj)) : 0, Math.round(ef * 100), 'Avance de la oficina'), el('span', { text: (tObj ? pctTxt(ofiReal / tObj, 0) : '–') + ' del objetivo · debería ir en ' + pctTxt(ef, 0) }))),
-      kpi('Proyectado', usdK(ofiReal + (y === now ? act.reduce(function (s, a) { return s + stats[a.id].pipeA; }, 0) : 0)), 'Realizado + comisión estimada de reservas aceptadas'));
+      kpi('Cobrado', usdK(ofiReal), el('span', { class: 'kpi-s' }, bar(tObj ? Math.min(100, Math.round(ofiReal * 100 / tObj)) : 0, Math.round(ef * 100), 'Avance de la oficina'), el('span', { text: (tObj ? pctTxt(ofiReal / tObj, 0) : '–') + ' del objetivo · debería ir en ' + pctTxt(ef, 0) }))),
+      kpi('Proyectado', usdK(ofiReal + (y === now ? act.reduce(function (s, a) { return s + stats[a.id].pipeA; }, 0) : 0)), 'Cobrado + comisión estimada de reservas aceptadas'));
     var teamNames = {}; act.forEach(function (a) { if (a.team) teamNames[a.team] = 1; });
     var F = [['activos', 'Activos'], ['atras', 'Bajo objetivo']].concat(Object.keys(teamNames).sort().map(function (t) { return ['team:' + t, t]; })).concat([['pausa', 'En pausa'], ['todos', 'Todos'], ['bajas', 'Dados de baja']]);
     function inF(a, f) { if (f.indexOf('team:') === 0) return a.activo !== false && a.team === f.slice(5); return f === 'pausa' ? a.activo !== false && asePausado(a) : f === 'activos' ? a.activo !== false : f === 'bajas' ? a.activo === false : f === 'atras' ? a.activo !== false && (stats[a.id].status === 'bad' || stats[a.id].status === 'warn') : true; }
@@ -5352,7 +5385,7 @@ body.recep #more, body.recep #openChat { display: none !important; }
       body = embudoTabla(list);
     } else if (gF.aseMode === 'tabla') {
       body = el('div', { class: 'mx-wrap' }, el('table', { class: 'g-rank' },
-        el('thead', {}, el('tr', {}, ['Asesor', 'Antigüedad', 'Split', 'Objetivo', 'Realizado', 'Avance', 'Proyectado', 'Ops.', 'Ticket venta', 'Estado'].map(function (h) { return el('th', { scope: 'col', text: h }); }))),
+        el('thead', {}, el('tr', {}, ['Asesor', 'Antigüedad', 'Split', 'Objetivo', 'Cobrado', 'Avance', 'Proyectado', 'Ops.', 'Ticket venta', 'Estado'].map(function (h) { return el('th', { scope: 'col', text: h }); }))),
         el('tbody', {}, list.map(function (a) {
           var s = stats[a.id];
           return el('tr', {},
@@ -5368,7 +5401,7 @@ body.recep #more, body.recep #openChat { display: none !important; }
     var teamBox = null;
     if (gF.aseF.indexOf('team:') === 0) {
       var tm = list, tO = 0, tR = 0, tP = 0; tm.forEach(function (a) { var s = stats[a.id]; tO += s.obj; tR += s.real; tP += s.proy; });
-      teamBox = el('div', { class: 'kpis' }, kpi(gF.aseF.slice(5) + ' · ' + tm.length + ' integrantes', usdK(tR), 'Facturado ' + y + (tO ? ' · ' + pctTxt(tR / tO, 0) + ' de ' + usdK(tO) : '')), kpi('Proyectado del team', usdK(tP), 'Con reservas aceptadas'));
+      teamBox = el('div', { class: 'kpis' }, kpi(gF.aseF.slice(5) + ' · ' + tm.length + ' integrantes', usdK(tR), 'Cobrado ' + y + (tO ? ' · ' + pctTxt(tR / tO, 0) + ' de ' + usdK(tO) : '')), kpi('Proyectado del team', usdK(tP), 'Con reservas aceptadas'));
     }
     box.replaceChildren.apply(box, [head, saludosBox(), kp, tools, teamBox, list.length ? body : el('p', { class: 'hint', text: 'No hay asesores con este filtro.' })].filter(Boolean));
   }
@@ -5572,7 +5605,7 @@ body.recep #more, body.recep #openChat { display: none !important; }
     } else {
       var acts = [];
       if (d.cierreId && gGet('cierres', d.cierreId)) acts.push(el('button', { type: 'button', class: 'btn', text: 'Ver el cierre', onclick: function () { openCie(d.cierreId); } }));
-      else if (d.estado !== 'rechazada' && d.estado !== 'caida') acts.push(el('button', { type: 'button', class: 'btn primary', text: 'Cargar el cierre', onclick: function () { cierreDesdeReserva(r); } }));
+      else if (d.estado === 'aceptada') acts.push(el('button', { type: 'button', class: 'btn primary', text: 'Cargar el cierre', onclick: function () { cierreDesdeReserva(r); } }));
       acts.unshift(el('span', { class: 'foot-note', text: d.actualizado ? 'Guardado ' + ago(d.actualizado) + (d.editorNombre ? ' por ' + d.editorNombre : '') : '' }));
       acts.splice(1, 0, moreBtn([
         { label: 'Copiar resumen', fn: function () { copyText(resResumen(r)); } },
@@ -6088,15 +6121,15 @@ body.recep #more, body.recep #openChat { display: none !important; }
     if (window.ASE_MODE) gFoot([]);
     else if (isNew) gFoot([el('p', { id: 'gMsg', class: 'hint err', hidden: true, style: 'flex-basis:100%;text-align:right' }), el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closePanels(); } }), el('button', { type: 'button', class: 'btn primary', text: 'Guardar asesor', onclick: saveNewAse })]);
     else gFoot([el('span', { class: 'foot-note', text: d.actualizado ? 'Guardado ' + ago(d.actualizado) + (d.editorNombre ? ' por ' + d.editorNombre : '') : '' }),
-      d.activo === false ? el('button', { type: 'button', class: 'btn', text: 'Reincorporar', onclick: function () { aseReincorporar(a); } }) : el('button', { type: 'button', class: 'btn danger', text: 'Dar de baja…', onclick: function () { aseBaja(a); } })]);
+      d.activo === false ? el('button', { type: 'button', class: 'btn', text: 'Reincorporar', onclick: function () { aseReincorporar(a); } }) : (gOpen.tab === 'datos' ? el('button', { type: 'button', class: 'btn danger', text: 'Dar de baja…', onclick: function () { aseBaja(a); } }) : null)]);
   }
   function aseResumen(a, s, y) {
     var now = new Date().getFullYear(), cur = y === now, ro = !!window.ASE_MODE;
     var pa = cur ? s.pipeA : 0, pp = cur ? s.pipeP : 0;
     function pob(v) { return s.obj ? pctTxt(v / s.obj, 0) + ' del objetivo' : ''; }
     var kp = el('div', { class: 'kpis two' },
-      kpi('Facturado ' + y, usdK(s.real), s.obj ? pob(s.real) + ' (' + usdK(s.obj) + ')' : 'Sin objetivo cargado para ' + y),
-      kpi('Proyectado', usdK(s.real + pa), cur ? (s.obj ? 'Si se firman las reservas aceptadas llegaría al ' + pob(s.real + pa) : 'Facturado + reservas aceptadas') + (pp ? '. Con las pendientes: ' + usdK(s.real + pa + pp) + (s.obj ? ' (' + pctTxt((s.real + pa + pp) / s.obj, 0) + ')' : '') : '') : null),
+      kpi('Cobrado ' + y, usdK(s.real), s.obj ? pob(s.real) + ' (' + usdK(s.obj) + ')' : 'Sin objetivo cargado para ' + y),
+      kpi('Proyectado', usdK(s.real + pa), cur ? (s.obj ? 'Si se firman las reservas aceptadas llegaría al ' + pob(s.real + pa) : 'Cobrado + reservas aceptadas') + (pp ? '. Con las pendientes: ' + usdK(s.real + pa + pp) + (s.obj ? ' (' + pctTxt((s.real + pa + pp) / s.obj, 0) + ')' : '') : '') : null),
       kpi('Debería ir en', s.obj ? usdK(s.esper) : '–', s.obj ? pctTxt(s.ef, 0) + ' del objetivo a hoy, según la estacionalidad' : (ro ? '' : 'Cargá el objetivo en Datos')),
       kpi('Comisión del asesor', usdK(s.gan), (cur && s.ganA ? '+ ' + usdK(s.ganA) + ' de reservas aceptadas' : 'Lo que le corresponde según su split') + (cur && s.ganP ? ' · ' + usdK(s.ganP) + ' más si se aceptan las pendientes' : '')),
       ro ? null : kpi('Le dejó a la oficina', usdK(s.neto), 'Neto de sus operaciones'),
@@ -6113,7 +6146,7 @@ body.recep #more, body.recep #openChat { display: none !important; }
           s.obj && cur ? el('b', { class: 'g-road-hoy', style: 'left:' + w(s.esper), title: 'Hoy debería ir en ' + usd(s.esper) }, el('span', { text: 'Hoy' })) : null,
           s.obj ? el('b', { class: 'g-road-obj', style: 'left:' + w(s.obj) }, el('span', { text: 'Objetivo' })) : null),
         el('div', { class: 'g-road-leg' },
-          el('div', {}, el('i', { class: 'r' }), el('span', {}, 'Facturado ', el('b', { text: usdK(s.real) }), s.obj ? el('span', { class: 'sm', text: ' · ' + pctTxt(s.real / s.obj, 0) }) : null)),
+          el('div', {}, el('i', { class: 'r' }), el('span', {}, 'Cobrado ', el('b', { text: usdK(s.real) }), s.obj ? el('span', { class: 'sm', text: ' · ' + pctTxt(s.real / s.obj, 0) }) : null)),
           cur ? el('div', {}, el('i', { class: 'a' }), el('span', {}, 'Reservas aceptadas ', el('b', { text: '+' + usdK(pa) }), s.obj ? el('span', { class: 'sm', text: ' → ' + pctTxt((s.real + pa) / s.obj, 0) }) : null)) : null,
           cur ? el('div', {}, el('i', { class: 'p' }), el('span', {}, 'Esperando aceptación ', el('b', { text: '+' + usdK(pp) }), s.obj ? el('span', { class: 'sm', text: ' → ' + pctTxt((s.real + pa + pp) / s.obj, 0) }) : null)) : null,
           s.obj ? el('div', {}, el('i', { class: 'o' }), el('span', {}, 'Objetivo ', el('b', { text: usdK(s.obj) }), s.real < s.obj ? el('span', { class: 'sm', text: ' · faltan ' + usdK(s.obj - s.real) }) : el('span', { class: 'sm ok-t', text: ' · cumplido' }))) : null));
@@ -6139,7 +6172,7 @@ body.recep #more, body.recep #openChat { display: none !important; }
             s.obj ? el('i', { class: 'bo', style: 'bottom:' + (mx ? Math.round(objM[k] * 100 / mx) : 0) + '%' }) : null),
           el('span', { class: 'bc-m', text: MES3[k] }));
       })),
-      el('div', { class: 'g-road-leg sm' }, el('div', {}, el('i', { class: 'r' }), 'Facturado'), cur ? el('div', {}, el('i', { class: 'a' }), 'Aceptadas (por fecha de firma)') : null, cur ? el('div', {}, el('i', { class: 'p' }), 'Pendientes') : null, s.obj ? el('div', {}, el('i', { class: 'line' }), 'Objetivo del mes') : null),
+      el('div', { class: 'g-road-leg sm' }, el('div', {}, el('i', { class: 'r' }), 'Cobrado'), cur ? el('div', {}, el('i', { class: 'a' }), 'Aceptadas (por fecha de firma)') : null, cur ? el('div', {}, el('i', { class: 'p' }), 'Pendientes') : null, s.obj ? el('div', {}, el('i', { class: 'line' }), 'Objetivo del mes') : null),
       sinF ? el('p', { class: 'sm', text: usdK(sinF) + ' de reservas sin fecha de firma no aparecen en el gráfico.' }) : null);
     var hist = a.historico || {}, ys = {};
     Object.keys(hist).forEach(function (k) { ys[k] = +hist[k] || 0; });
@@ -6176,7 +6209,7 @@ body.recep #more, body.recep #openChat { display: none !important; }
     var dias = rows.filter(function (x) { return x.dias != null && x.dias >= 0; }), dProm = dias.length ? Math.round(dias.reduce(function (t, x) { return t + x.dias; }, 0) / dias.length) : null;
     var kp = el('div', { class: 'kpis two' },
       kpi('Objetivo ' + y, s.obj ? usdK(s.obj) : '–', s.obj ? 'Debería ir en ' + usdK(s.esper) : 'Cargalo en Datos'),
-      kpi('Facturado + a facturar', usdK(s.real + aCob), usdK(s.real) + ' cobrado · ' + usdK(aCob) + ' en proceso' + (s.obj ? ' · ' + pctTxt((s.real + aCob) / s.obj, 0) + ' del objetivo' : '')),
+      kpi('Proyectado', usdK(s.real + aCob), usdK(s.real) + ' cobrado · ' + usdK(aCob) + ' en proceso' + (s.obj ? ' · ' + pctTxt((s.real + aCob) / s.obj, 0) + ' del objetivo' : '')),
       kpi('Tiempo promedio de operación', dProm != null ? dProm + ' días' : '–', dias.length ? 'De la reserva a la firma (' + dias.length + ' operaciones)' : 'Se calcula con la fecha de reserva y de firma'),
       kpi('Ticket promedio de venta', s.ticket != null ? usdK(s.ticket) : '–', s.ventas + ' ventas en ' + y));
     var acc = 0, accO = 0;
@@ -6218,12 +6251,16 @@ body.recep #more, body.recep #openChat { display: none !important; }
           fld('Team', el('span', { class: 'g-dl' }, inText(d.team, set, 'team', { list: 'gTeams', placeholder: 'Sin team' }), tdl))),
         el('div', { class: 'grid' },
           fld('Cumpleaños', inDate(d.nacimiento, set, 'nacimiento'), d.nacimiento ? gcalYearly(d, 'cumple') : 'Para avisarte cuando cumple'),
+          fld('Profesión', inText(d.profesion, set, 'profesion', { placeholder: 'Ej.: abogada, contador, docente…' })),
           fld('¿Es madre o padre?', inSel(d.hijos || '', [['', 'No'], ['madre', 'Sí, madre'], ['padre', 'Sí, padre']], set, 'hijos'), d.hijos === 'madre' ? 'Te avisamos el Día de la Madre' : d.hijos === 'padre' ? 'Te avisamos el Día del Padre' : null)),
         el('div', { class: 'grid' },
           fld('Mail', inText(d.mail, set, 'mail', { type: 'email' }), 'Va en copia del comprobante de reserva.'),
           fld('Teléfono', inText(d.tel, set, 'tel', { type: 'tel' })),
           fld('CUIT', inText(d.cuit, set, 'cuit')),
           fld('Condición frente al IVA', inSel(d.iva || '', [['', 'Sin definir'], ['mono', 'Monotributista'], ['ri', 'Responsable inscripto']], set, 'iva'), d.iva === 'ri' ? 'Sus liquidaciones suman IVA 21%' : null)),
+        el('div', { class: 'grid' }, fld('DNI', inText(d.dni, set, 'dni', { inputmode: 'numeric' })), fld('Mail personal', inText(d.mailPers, set, 'mailPers', { type: 'email' })), fld('Instagram', inText(d.instagram, set, 'instagram', { placeholder: '@usuario' }))),
+        el('div', { class: 'grid' }, fld('Domicilio', inText(d.domicilio, set, 'domicilio', { placeholder: 'Calle, número, piso, depto.' })), fld('Código postal', inText(d.cp, set, 'cp')), fld('Localidad', inText(d.locDom, set, 'locDom'))),
+        el('div', { class: 'grid' }, fld('Fecha del último contrato', inDate(d.contrato, set, 'contrato'), d.contrato ? 'Te avisamos el ' + dmy(String(+d.contrato.slice(0, 4) + 1) + d.contrato.slice(4)) + ' para renovarlo.' : 'Te avisamos al año, el mismo día, para renovarlo.')),
         fld('Cómo figura en las planillas', inText([d.apodo].concat(d.alias || []).filter(Boolean).join(', '), function (f) { var l = f.v.split(',').map(function (x) { return x.trim(); }).filter(Boolean); set({ apodo: l[0] || '', alias: l.slice(1) }); }, 'v', { placeholder: 'Separados por coma' }), 'Solo para reconocerlo al importar planillas. No se muestra.')]),
       sect('Condiciones', [
         el('div', { class: 'grid' },
@@ -7587,7 +7624,7 @@ body.recep #more, body.recep #openChat { display: none !important; }
   function renderCap(box) {
     var key = gConf.tokkoKey, all = G.captaciones, act = capAct(), bajas = all.filter(function (p) { return p.estado === 'baja'; });
     var head = gHead('Captaciones', CAP.t ? act.length + ' publicadas · ' + bajas.length + ' en el historial · Tokko actualizado ' + ago(CAP.t) : 'Propiedades tomadas por los asesores, desde Tokko Broker', [
-      el('button', { type: 'button', class: 'btn', onclick: capConfig }, key ? 'Conexión' : 'Conectar Tokko'),
+      el('button', { type: 'button', class: 'btn', onclick: capConfig }, key ? 'Tokko conectado · ajustes' : 'Conectar Tokko'),
       key ? el('button', { type: 'button', class: 'btn primary', disabled: capBusy || null, onclick: capRefresh }, capBusy ? 'Actualizando…' : 'Actualizar') : null]);
     if (!key && !all.length) { box.replaceChildren(head, gEmpty('Conectá Tokko Broker', 'Pegá la clave API de Tokko y las captaciones de cada asesor aparecen acá, en su ficha y en su perfil.', 'Conectar Tokko', capConfig)); return; }
     var errB = CAP.err ? el('div', { class: 'banner-lite warn' }, el('span', { text: 'La última actualización falló: ' + tkErrTxt({ code: CAP.err }) })) : null;
@@ -8299,11 +8336,11 @@ body.recep #more, body.recep #openChat { display: none !important; }
       el('div', { class: 'kpis two' },
         kpi('Valor de mercado estimado', r.valorF ? usd(r.valorF) : '–', r.lo && r.hi ? 'Rango ' + usdK(r.lo) + ' – ' + usdK(r.hi) : ''),
         kpi('Precio de publicación sugerido', r.pubF ? usd(r.pubF) : '–', (+t.pubFinal ? 'Definido a mano' : 'Igual al valor de mercado: si querés otro, cargalo abajo')),
-        kpi('U$S/m² aplicado', r.base ? usd(r.base) : '–', r.n + ' comparables · promedio ' + (r.avg ? usd(r.avg) : '–') + ' · mediana ' + (r.med ? usd(r.med) : '–')),
+        kpi('U$S/m² aplicado', r.base ? usd(r.base) : '–', r.n + (r.n === 1 ? ' comparable' : ' comparables') + ' · promedio ' + (r.avg ? usd(r.avg) : '–') + ' · mediana ' + (r.med ? usd(r.med) : '–')),
         kpi('Superficie homogeneizada', r.sh ? Math.round(r.sh) + ' m²' : '–', s.m2c ? s.m2c + ' cub. + ' + Math.max(0, (+s.m2t || 0) - (+s.m2c || 0)) + ' desc. × ' + String(cf.coef).replace('.', ',') : 'Cargá los m² del inmueble')),
       sect('Ajustes', [el('div', { class: 'grid' }, fld('Base del cálculo', bsel), cf.base === 'manual' ? fld('U$S/m² a mano', money0('m2man')) : null, fld('m² homogeneizados (opcional)', shI)),
-        el('div', { class: 'grid' }, fld('Valor final de mercado (opcional)', money0('valorFinal', r.valor ? String(r.valor) : '')), fld('Precio de publicación final (opcional)', money0('pubFinal', r.pub ? String(r.pub) : '')))]),
-      vals.length ? sect('U$S/m² de cada comparable', [el('div', { class: 'hbars tas-hb' }, vals.map(function (x) { return el('div', { class: 'hbar' }, el('span', { class: 'hbar-l', text: (x.c.dir || x.c.titulo || '–') + (x.c.estado === 'vendida' ? ' (vendida)' : '') }), el('span', { class: 'hbar-t' }, el('i', { style: 'width:' + Math.round(x.v * 100 / mx) + '%;background:' + (x.c.estado === 'vendida' ? 'var(--c-se-suma)' : 'var(--accent)') })), el('b', { text: usd(x.v) })); })),
+        el('div', { class: 'grid' }, fld('Valor final de mercado (opcional)', money0('valorFinal', r.valor ? 'Calculado: ' + usd(r.valor) : '')), fld('Precio de publicación final (opcional)', money0('pubFinal', r.pub ? 'Calculado: ' + usd(r.pub) : '')))]),
+      vals.length ? sect('U$S/m² de cada comparable', [el('div', { class: 'hbars tas-hb' }, vals.map(function (x) { return el('div', { class: 'hbar' }, el('span', { class: 'hbar-l', text: (x.c.dir || x.c.titulo || '–') + (x.c.estado === 'vendida' ? ' (vendida)' : '') }), el('span', { class: 'hbar-t' }, el('i', { style: 'width:' + Math.round(x.v * 100 / mx) + '%;background:' + (x.c.estado === 'vendida' ? '#30a46c' : 'var(--accent)') })), el('b', { text: usd(x.v) })); })),
         r.base ? el('p', { class: 'sm', text: 'Valor aplicado: ' + usd(r.base) + '/m². Verde: vendidas; azul: publicadas.' }) : null]) : null,
       sect('Conclusión', [concl]),
       el('div', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn primary', onclick: function () { tasPdfOut(gGet('tasaciones', t.id) || t); } }, 'Generar informe PDF'), el('button', { type: 'button', class: 'btn', text: 'Copiar resumen', onclick: function () { copyText(tasResumen(gGet('tasaciones', t.id) || t)); } })))]);
@@ -10429,12 +10466,12 @@ body.recep #more, body.recep #openChat { display: none !important; }
   }
   function capBlock(d, aid, onAse, onCap) {
     var cur = d.tokko && d.tokko.id != null ? String(d.tokko.id) : '';
-    var aSel = el('select', { 'aria-label': 'Agente' }, [el('option', { value: '', text: 'Elegí el agente' })].concat(G.asesores.filter(function (a) { return a.activo !== false || a.id === aid; }).sort(function (x, y) { return aseFull(x).localeCompare(aseFull(y), 'es'); }).map(function (a) { return el('option', { value: a.id, text: aseFull(a) }); })));
+    var aSel = el('select', { 'aria-label': 'Agente' }, [el('option', { value: '', text: 'Elegí el asesor' })].concat(G.asesores.filter(function (a) { return a.activo !== false || a.id === aid; }).sort(function (x, y) { return aseFull(x).localeCompare(aseFull(y), 'es'); }).map(function (a) { return el('option', { value: a.id, text: aseFull(a) }); })));
     aSel.value = aid || '';
     aSel.addEventListener('change', function () { onAse(aSel.value); });
     var O = capOpcionesDe(aid, cur);
     function opt(p) { var rr = capRes(p); return el('option', { value: String(p.tid), text: (p.dir || p.titulo) + (p.loc ? ' · ' + p.loc : '') + (capPrecioTxt(p) ? ' · ' + capPrecioTxt(p) : '') + (p.estado === 'baja' && p.baja ? ' · baja ' + dmy(p.baja) : '') + (rr && (!d.id || rr.id !== d.id) ? ' (ya tiene reserva)' : '') }); }
-    var cSel = el('select', { 'aria-label': 'Captación' }, el('option', { value: '', text: !aid ? 'Elegí primero el agente' : O.act.length || O.bajas.length ? 'Sin vincular a una captación' : 'No tiene captaciones cargadas' }),
+    var cSel = el('select', { 'aria-label': 'Captación' }, el('option', { value: '', text: !aid ? 'Elegí primero el asesor' : O.act.length || O.bajas.length ? 'Sin vincular a una captación' : 'No tiene captaciones cargadas' }),
       O.act.length ? el('optgroup', { label: 'Publicadas en Tokko' }, O.act.map(opt)) : null,
       O.bajas.length ? el('optgroup', { label: 'Dadas de baja en el último año' }, O.bajas.map(opt)) : null);
     if (cur && !O.act.concat(O.bajas).some(function (p) { return String(p.tid) === cur; })) cSel.append(el('option', { value: cur, text: (d.tokko.dir || 'Captación ' + (d.tokko.ref || cur)) + ' (vinculada)' }));
@@ -10444,7 +10481,7 @@ body.recep #more, body.recep #openChat { display: none !important; }
       var p = G.captaciones.filter(function (x) { return String(x.tid) === cSel.value; })[0]; if (p) onCap(p);
     });
     return el('div', { class: 'grid g-capblk' },
-      fld('Agente', aSel),
+      fld('Asesor', aSel),
       fld('Captación', el('span', { class: 'row-wrap g-caplink' }, cSel, d.tokko && d.tokko.url ? el('a', { class: 'btn ghost sm-btn', href: d.tokko.url, target: '_blank', rel: 'noopener', text: 'Ver ficha' }) : null, window.ASE_MODE ? null : el('button', { type: 'button', class: 'linkbtn sm', text: '¿No aparece? Buscala por código', onclick: function () { capBuscarCodigo(onCap); } })), 'Publicadas y dadas de baja en el último año. Completa dirección, localidad, precio y la punta vendedora.'));
   }
   /* reservas: arriba de todo */
@@ -11200,6 +11237,7 @@ body.recep #more, body.recep #openChat { display: none !important; }
   }
   function embDiag(e) {
     if (!e.cac && !e.tas && !e.cap && !e.res && !e.cie) return ['muted', 'Sin actividad registrada'];
+    if (!e.cac && !e.tas) return ['muted', 'Sin datos de actividad: no carga reuniones ni prelistings'];
     if (e.tas >= 3 && e.cap / e.tas < 0.3) return ['warn', 'Hace prelistings pero capta poco: revisar la presentación y el precio sugerido'];
     if (e.cap >= 3 && !e.res) return ['warn', 'Capta pero no reserva: revisar precios y difusión'];
     if (e.res >= 2 && e.cie / e.res < 0.4) return ['warn', 'Reservas que no llegan a cierre'];
@@ -11287,7 +11325,7 @@ body.recep #more, body.recep #openChat { display: none !important; }
     function box(lbl, x, fmt) { return el('div', { class: 'emb-step' }, el('span', { class: 'sm', text: lbl }), el('b', { text: !x.v && !x.prom ? 'Sin datos' : x.pos ? x.pos + '° de ' + x.n : '–' }), el('span', { class: 'sm', text: 'Vos: ' + fmt(x.v) + ' · promedio: ' + fmt(x.prom) })); }
     var n0 = function (v) { return String(Math.round(v * 10) / 10).replace('.', ','); };
     return el('section', { class: 'g-sec emb-card' }, el('h3', { class: 'g-sec-h', text: (window.ASE_MODE ? 'Tu posición' : 'Posición') + ' en la oficina · ' + R.y }),
-      el('div', { class: 'emb-steps' }, box('Facturación', R.fact, usdK), box('Cierres', R.cie, n0), box('Captaciones', R.cap, n0), box('Prelistings', R.tas, n0)),
+      el('div', { class: 'emb-steps' }, box('Cobrado', R.fact, usdK), box('Cierres', R.cie, n0), box('Captaciones', R.cap, n0), box('Prelistings', R.tas, n0)),
       el('p', { class: 'sm', text: window.ASE_MODE ? 'Comparado con los asesores activos de la oficina. Solo vos ves tus números.' : 'Esto es lo que el asesor ve en su portal: su posición contra los asesores activos, sin los números de los demás.' }));
   }
   aseResumen = (function (o) { return function (a) {
@@ -11367,7 +11405,7 @@ body.recep #more, body.recep #openChat { display: none !important; }
   function avNuevos(aid) { var v = avVisto(aid); return aseAvisos(aid).filter(function (x) { return x.t > v; }).length; }
   function aseAvisosTab(a) {
     var L = aseAvisos(a.id), v = avVisto(a.id);
-    try { localStorage.setItem(avKey(a.id), new Date().toISOString()); } catch (e) {}
+    if (!(window.ASE_MODE && window.ASE_MODE.preview)) { try { localStorage.setItem(avKey(a.id), new Date().toISOString()); } catch (e) {} }
     gBody([el('div', { class: 'g-pane' }, el('section', { class: 'g-sec' },
       L.length ? el('div', { class: 'notif-list av-list' }, L.map(function (x) { return el('button', { type: 'button', class: 'notif-it' + (x.t > v ? ' new' : ''), onclick: function () { gOpen.tab = x.tab; gFill(); } }, el('span', { class: 'notif-dot' }), el('span', { class: 'notif-tx' }, el('b', { text: x.txt }), x.sub ? el('span', { class: 'sm', text: x.sub }) : null), el('span', { class: 'sm notif-t', text: relTxt(x.t) })); }))
         : el('div', { class: 'empty-st' }, el('b', { text: 'No tenés avisos nuevos' }), el('p', { class: 'sm', text: 'Acá vas a ver cuando te acepten una reserva, te liquiden una operación, te cubran o te propongan un cambio de guardia, o haya un movimiento en tu cuenta corriente.' }))))]);
@@ -11714,7 +11752,7 @@ body.recep #more, body.recep #openChat { display: none !important; }
       el('div', { class: 'neg-ins' }, negInsights(m).map(function (t) { return el('p', {}, el('span', { class: 'neg-i', text: '●' }), t); })));
     var numeros = el('section', { class: 'g-sec' }, el('h3', { class: 'g-sec-h', text: 'Números ' + m.P.txt }),
       el('div', { class: 'kpis' }, kpi('Comisión generada', usdK(m.bruto), 'Bruto de ' + (vos ? 'tus' : 'sus') + ' ' + m.ops + ' operaciones'), kpi(vos ? 'Tu comisión' : 'Comisión del asesor', usdK(m.com), 'Según el split'),
-        kpi('Ticket promedio de venta', m.ticket ? usdK(m.ticket) : '–', m.ventas + ' ventas · volumen ' + usdK(m.vol)), kpi('Comisión por operación', m.comOp ? usd(m.comOp) : '–', 'Promedio de ' + (vos ? 'lo que te quedó' : 'lo que le quedó')),
+        kpi('Ticket promedio de venta', m.ticket ? usdK(m.ticket) : '–', m.ventas + (m.ventas === 1 ? ' venta' : ' ventas') + ' · volumen ' + usdK(m.vol)), kpi('Comisión por operación', m.comOp ? usd(m.comOp) : '–', 'Promedio de ' + (vos ? 'lo que te quedó' : 'lo que le quedó')),
         kpi('Cada reunión cara a cara vale', m.reuniones && m.com ? usd(m.com / m.reuniones) : '–', 'Comisión ÷ reuniones (con prelistings)'), kpi('Cada prelisting vale', m.pre && m.com ? usd(m.com * (m.ops ? m.vend / m.ops : 0.5) / m.pre) : '–', 'Comisión por captaciones ÷ prelistings')));
     var plan = el('section', { class: 'g-sec' }, el('h3', { class: 'g-sec-h', text: 'Plan para llegar al objetivo' }),
       !PL ? el('p', { class: 'sm', text: 'No hay objetivo de facturación cargado para este año.' }) : el('div', {},
@@ -12509,6 +12547,124 @@ body.recep #more, body.recep #openChat { display: none !important; }
   }; })(fillAse);
   /* nada de tareas automáticas desde la cuenta de recepción */
   pwAuto = (function (o) { return function () { if (esRecep()) return; return o.apply(this, arguments); }; })(pwAuto);
+  /* ===== Ajustes de usabilidad (revisión 30 puntos) ===== */
+  /* nunca mostrar "null" como texto */
+  (function () {
+    var P = Element.prototype;
+    ['append', 'prepend', 'replaceChildren', 'after', 'before'].forEach(function (k) {
+      var o = P[k]; if (!o || o.__nn) return;
+      var f = function () { var a = []; for (var i = 0; i < arguments.length; i++) { var x = arguments[i]; if (x !== null && x !== undefined && x !== false) a.push(x); } return o.apply(this, a); };
+      f.__nn = true; P[k] = f;
+    });
+  })();
+  function esMovil() { try { return window.matchMedia('(max-width: 899px)').matches; } catch (e) { return false; } }
+  /* portal del asesor en el celular: 4 secciones fijas + "Más" */
+  var NAV_FIJAS = ['resumen', 'avisos', 'ops', 'guard'];
+  aseSideSync = (function (o) { return function () {
+    var r = o.apply(this, arguments);
+    try {
+      var M = window.ASE_MODE, sd = document.getElementById('aseSide'); if (!M || !sd) return r;
+      var a = gGet('asesores', M.asesorId); if (!a) return r;
+      var nav = sd.querySelector('.side-nav'), its = aseSideItems(a), btns = nav ? Array.prototype.slice.call(nav.querySelectorAll('.vbtn')) : [];
+      var old = nav && nav.querySelector('.nav-mas'); if (old) old.remove();
+      btns.forEach(function (b) { b.classList.remove('nav-extra'); });
+      if (!esMovil() || !nav) return r;
+      var tab = gOpen && gOpen.t === 'tas' ? 'tas' : (gOpen && gOpen.tab) || 'resumen', extras = [];
+      btns.forEach(function (b, i) { var k = its[i] && its[i][0]; if (NAV_FIJAS.indexOf(k) < 0) { b.classList.add('nav-extra'); extras.push([b, its[i]]); } });
+      if (!extras.length) return r;
+      var enMas = extras.some(function (x) { return x[1][0] === tab; });
+      nav.append(el('button', { type: 'button', class: 'vbtn nav-mas', 'aria-pressed': String(enMas), onclick: function () {
+        showModal('Más secciones', el('div', { class: 'mas-list' }, extras.map(function (x) {
+          return el('button', { type: 'button', class: 'mas-it' + (x[1][0] === tab ? ' on' : ''), onclick: function () { closeModal(); x[0].click(); } }, icon(x[1][2], 20), el('span', { text: x[1][1] }));
+        })), [el('button', { type: 'button', class: 'btn ghost', text: 'Cerrar', onclick: function () { closeModal(); } })]);
+      } }, el('span', { class: 'mas-dots', text: '•••' }), el('span', { class: 'vl', text: 'Más' })));
+    } catch (e) {}
+    return r;
+  }; })(aseSideSync);
+  (function () { var t; window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { try { if (window.ASE_MODE) aseSideSync(); } catch (e) {} }, 200); }); })();
+  /* al cambiar de sección, arriba de todo */
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('#side .vbtn, #aseSide .vbtn, .g-tabs button, .tabs button');
+    if (!b) return;
+    setTimeout(function () { try { window.scrollTo(0, 0); var v = $('#gview'); if (v) v.scrollTop = 0; var pb = $('#gp .panel-body'); if (pb) pb.scrollTop = 0; } catch (x) {} }, 30);
+  }, true);
+  /* tablas como tarjetas también para la oficina en el celular */
+  gBody = (function (o) { return function () { var r = o.apply(this, arguments); try { if (!window.ASE_MODE && esMovil()) tablaLabels($('#gpBody')); } catch (e) {} return r; }; })(gBody);
+  gRenderView = (function (o) { return function () { var r = o.apply(this, arguments); try { if (esMovil()) tablaLabels($('#gview')); } catch (e) {} return r; }; })(gRenderView);
+  /* tasaciones: aviso de muestra chica antes del PDF */
+  tasPdfOut = (function (o) { return async function (t) {
+    try {
+      var r = tasCalc(t), n = r && r.n || 0, msg = [];
+      var lejos = (t.comps || []).filter(function (c) { if (c.incl === false) return false; var d = km(t.s || {}, c); return d != null && d > 2; });
+      if (n < 4) msg.push(n ? 'La tasación tiene ' + n + (n === 1 ? ' comparable' : ' comparables') + '. Con menos de 4 el valor es poco confiable.' : 'La tasación no tiene comparables.');
+      if (lejos.length) msg.push(lejos.length + (lejos.length === 1 ? ' comparable está' : ' comparables están') + ' a más de 2 km del inmueble (' + lejos.slice(0, 3).map(function (c) { return c.dir || 'sin dirección'; }).join(', ') + (lejos.length > 3 ? '…' : '') + ').');
+      if (msg.length) { var ok = await confirmBox(n < 4 ? 'Muestra baja' : 'Comparables lejanos', msg.join(' ') + ' ¿Generar el informe igual?', 'Generar igual'); if (!ok) return; }
+    } catch (e) {}
+    return o.apply(this, arguments);
+  }; })(tasPdfOut);
+  /* aniversario del último contrato: recordatorio para la oficina */
+  function contratoAniv(a) { var c = String(a.contrato || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(c)) return ''; var n = String(+c.slice(0, 4) + 1) + c.slice(4); return n; }
+  function contratosPorRenovar() {
+    return G.asesores.filter(function (a) { var n = contratoAniv(a); return a.activo !== false && n && dayDiff(n) <= 7; })
+      .sort(function (x, y) { return contratoAniv(x) < contratoAniv(y) ? -1 : 1; });
+  }
+  paraHoy = (function (o) { return function () {
+    var L = o.apply(this, arguments);
+    try {
+      contratosPorRenovar().forEach(function (a) {
+        var n = contratoAniv(a), dd = dayDiff(n);
+        L.push({ n: dd <= 0 ? 2 : 1, txt: 'Renovar contrato de ' + aseFull(a), sub: dd === 0 ? 'Hoy se cumple un año del último contrato' : dd > 0 ? 'Cumple un año el ' + dmy(n) : 'Cumplió un año el ' + dmy(n) + '. Cuando lo renueven, actualizá la fecha en Datos.', fn: function () { openAse(a.id, 'datos'); }, btn: 'Abrir' });
+      });
+      L.sort(function (a, b) { return b.n - a.n; });
+    } catch (e) {}
+    return L;
+  }; })(paraHoy);
+  /* Inicio del asesor: "Para hoy" */
+  aseResumen = (function (o) { return function (a) {
+    var r = o.apply(this, arguments);
+    try {
+      if (!window.ASE_MODE) return r;
+      var pane = $('#gpBody .g-pane'); if (!pane || pane.querySelector('.ase-hoy')) return r;
+      var hoy = todayStr(), L = [];
+      var g = G.guardias.filter(function (x) { return x.aseId === a.id && x.fecha >= hoy; }).sort(function (x, y) { return guaInicio(x) - guaInicio(y); })[0];
+      function ir(tab) { return function () { gOpen.tab = tab; gFill(); try { aseSideSync(); window.scrollTo(0, 0); } catch (e) {} }; }
+      if (g && dayDiff(g.fecha) <= 7) L.push([dayDiff(g.fecha) <= 1 ? 2 : 1, 'Tu próxima guardia: ' + guaDia(g.fecha) + ', ' + GUA_T[g.turno].h, ir('guard')]);
+      var nv = avNuevos(a.id); if (nv) L.push([1, nv === 1 ? 'Tenés 1 aviso sin leer' : 'Tenés ' + nv + ' avisos sin leer', ir('avisos')]);
+      var oc = opoRows(a.id).filter(function (x) { return x.proximo && x.proximo <= hoy && ['reservo', 'afuera', 'baja', 'cap'].indexOf(x.etapa) < 0; }).length;
+      if (oc) L.push([2, oc === 1 ? '1 contacto para hacer hoy' : oc + ' contactos para hacer hoy', ir('opo')]);
+      var rv = G.reservas.filter(function (x) { return (x.estado === 'pendiente' || x.estado === 'aceptada') && ((x.vence && x.estado === 'pendiente' && dayDiff(x.vence) <= 1) || (x.fechaFirma && dayDiff(x.fechaFirma) >= 0 && dayDiff(x.fechaFirma) <= 3)); }).length;
+      if (rv) L.push([2, rv === 1 ? '1 reserva con vencimiento o firma cerca' : rv + ' reservas con vencimiento o firma cerca', ir('ops')]);
+      L.sort(function (x, y) { return y[0] - x[0]; });
+      var sec = el('section', { class: 'g-card para-hoy ase-hoy' }, el('div', { class: 'g-card-h' }, el('h3', { class: 'g-h3', text: 'Para hoy' }), el('span', { class: 'hoy-n' + (L.length ? ' on' : ''), text: String(L.length) })),
+        L.length ? el('div', { class: 'ph-list' }, L.map(function (x) { return el('div', { class: 'ph-it n' + x[0] }, el('span', { class: 'ph-dot' }), el('span', { class: 'ph-tx' }, el('b', { text: x[1] })), el('button', { type: 'button', class: 'btn sm-btn', text: 'Ver', onclick: x[2] })); }))
+          : el('p', { class: 'sm', text: 'Nada pendiente para hoy.' }));
+      var av = pane.querySelector('.gua-aviso'); if (av) av.remove();
+      pane.prepend(sec);
+    } catch (e) {}
+    return r;
+  }; })(aseResumen);
+  /* guardias: días pasados bloqueados para la oficina; en el celular del asesor, lista por día */
+  guaSemana = (function (o) { return function (lunes, ase) {
+    var w = o.apply(this, arguments);
+    try {
+      var hoy = todayStr();
+      if (!ase) w.querySelectorAll('td.past select').forEach(function (s) { s.disabled = true; s.title = 'Día pasado'; var op = s.querySelector('option[value=""]'); if (op) op.textContent = 'Pasado'; });
+      if (ase && esMovil()) {
+        var hs = Array.prototype.slice.call(w.querySelectorAll('thead th')).slice(1), rows = Array.prototype.slice.call(w.querySelectorAll('tbody tr'));
+        var dias = []; for (var i = 0; i < 6; i++) dias.push(addDaysStr(lunes, i));
+        return el('div', { class: 'gua-lista' }, hs.map(function (h, di) {
+          var f = dias[di];
+          return el('div', { class: 'gua-dia' + (f === hoy ? ' today' : '') + (f < hoy ? ' past' : '') }, el('h4', { text: h.textContent + (f === hoy ? ' · hoy' : '') }),
+            rows.map(function (tr) { var td = tr.children[di + 1]; if (!td) return null; var th = tr.children[0];
+              var vacio = !td.childNodes.length;
+              return el('div', { class: 'gua-li ' + td.className }, el('span', { class: 'gua-li-h' }, el('b', { text: th.querySelector('b') ? th.querySelector('b').textContent : '' }), el('span', { class: 'sm', text: th.querySelector('.sm') ? th.querySelector('.sm').textContent : '' })),
+                el('span', { class: 'gua-li-c' }, vacio ? el('span', { class: 'sm', text: f < hoy ? 'Pasado' : 'Libre' }) : Array.prototype.slice.call(td.childNodes)));
+            }));
+        }));
+      }
+    } catch (e) {}
+    return w;
+  }; })(guaSemana);
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
