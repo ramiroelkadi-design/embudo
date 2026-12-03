@@ -1491,6 +1491,11 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
   .ase-prev-bar, .preview-bar { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-width: 899px) { body.ase-mode #gpBody > .g-pane > p, body.ase-mode #gpBody > .g-pane > .banner-lite, body.ase-mode #gpBody > .g-pane > .gua-nav, body.ase-mode #gpBody > .g-pane > .gua-lista { margin-left: 14px; margin-right: 14px; } }
+.hoy-ok { margin: 14px 2px 0; }
+.chip-sel { appearance: auto; padding-right: 8px; cursor: pointer; }
+.chip-sel.on { border-color: var(--accent); }
+.cc-pend { margin: 14px 16px 0; }
+.cc-pend .g-card-h b { font-size: 16px; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -5207,10 +5212,16 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     arow('Firmas próximas', al.firma, function (r) { var d = relDue(r.fechaFirma); return tag(d.d <= 2 ? 'today' : 'soon', 'Firma ' + d.text); });
     arow('Comprobante sin enviar', al.comprobante, function () { return tag('muted', 'Enviar comprobante'); });
     var alerts = rows.length ? el('section', { class: 'agenda', 'aria-label': 'Para resolver' }, el('h3', { class: 'g-h3', text: 'Para resolver' }), rows) : null;
-    var chips = el('div', { class: 'onb-chips', role: 'group', 'aria-label': 'Filtrar reservas' }, RES_F.map(function (f) {
+    var RES_P = ['vigentes', 'pendiente', 'aceptada', 'custodia'], resMas = RES_P.indexOf(gF.res || 'vigentes') < 0;
+    var chips = el('div', { class: 'onb-chips', role: 'group', 'aria-label': 'Filtrar reservas' }, RES_F.filter(function (f) { return RES_P.indexOf(f[0]) >= 0; }).map(function (f) {
       var n = all.filter(f[2]).length;
       return el('button', { type: 'button', class: 'chip' + (gF.res === f[0] ? ' on' : ''), 'aria-pressed': String(gF.res === f[0]), onclick: function () { gF.res = f[0]; gKeepF(); renderRes(box); } }, f[1], el('span', { class: 'n', text: n }));
-    }));
+    }).concat([(function () {
+      var s = el('select', { class: 'chip chip-sel' + (resMas ? ' on' : ''), 'aria-label': 'Más filtros' }, [el('option', { value: '', text: resMas ? 'Más filtros' : 'Más filtros…' })].concat(RES_F.filter(function (f) { return RES_P.indexOf(f[0]) < 0; }).map(function (f) { return el('option', { value: f[0], text: f[1] + ' (' + all.filter(f[2]).length + ')' }); })));
+      s.value = resMas && RES_F.some(function (f) { return f[0] === gF.res; }) ? gF.res : '';
+      s.addEventListener('change', function () { gF.res = s.value || 'vigentes'; gKeepF(); renderRes(box); });
+      return s;
+    })()]));
     var tools = el('div', { class: 'onb-tools' }, chips, el('div', { class: 'onb-opts' },
       searchBox(gF.resQ, 'Buscar dirección, oferente, asesor…', function (v) { gF.resQ = v; keepFocusRender(function () { renderRes(box); }); }),
       selectEl('Filtrar por asesor', [['', 'Todos los asesores']].concat(aseAll().map(function (a) { return [a.id, aseFull(a)]; })), gF.resA, function (v) { gF.resA = v; renderRes(box); }),
@@ -6896,8 +6907,10 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
       card('Cierres sin liquidar al asesor', it.liq, function (c) { return lk(c.direccion || '', dmy(c.fecha) + ' · ' + cParts(c).map(function (x) { return aseName(x.id); }).join(' y ') + ' · ' + usd(cBruto(c)), function () { openCie(c.id); }); }, 'Todo liquidado.', function () { gF.cieM = 0; setView('cie'); }),
       card('Saludos de la semana', it.saludos, function (x) { var wa = waLink(x.a.tel, x.msg); return el('div', { class: 'g-link row' }, el('span', {}, el('b', { text: SAL_ICO[x.tipo] + ' ' + aseFull(x.a) }), el('span', { class: 'sm', text: x.texto + ' · ' + (relDue(x.fecha).d === 0 ? 'hoy' : relDue(x.fecha).text) })), wa ? el('a', { class: 'btn sm-btn', href: wa, target: '_blank', rel: 'noopener', text: 'WhatsApp' }) : el('button', { type: 'button', class: 'btn sm-btn ghost', text: 'Copiar', onclick: function () { copyText(x.msg); } })); }, 'No hay cumpleaños ni aniversarios esta semana.')]);
     if (gest && it.sinFirma.length) cards.push(card('Cierres sin fecha de firma', it.sinFirma, function (c) { return lk(c.direccion || '', cParts(c).map(function (x) { return aseName(x.id); }).join(' y '), function () { openCie(c.id); }, 'alert'); }, ''));
-    cards.sort(function (a, b) { return (a.classList.contains('empty') ? 1 : 0) - (b.classList.contains('empty') ? 1 : 0); });
-    box.replaceChildren.apply(box, [head, bk, kp, el('div', { class: 'hoy-grid' }, cards)].filter(Boolean));
+    var vacias = cards.filter(function (c) { return c.classList.contains('empty'); }).map(function (c) { var h = c.querySelector('.g-h3'); return h ? h.textContent : ''; }).filter(Boolean);
+    cards = cards.filter(function (c) { return !c.classList.contains('empty'); });
+    var okLine = vacias.length ? el('p', { class: 'sm hoy-ok' }, el('b', { text: cards.length ? 'Al día: ' : 'Todo al día: ' }), vacias.join(' · ').toLowerCase()) : null;
+    box.replaceChildren.apply(box, [head, bk, kp, cards.length ? el('div', { class: 'hoy-grid' }, cards) : null, okLine].filter(Boolean));
   }
 
   /* ===== Búsqueda global ===== */
@@ -10095,7 +10108,7 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     var venta = (d.operacion || 'venta') === 'venta', lbl = { v: venta ? 'vendedor' : 'locador', c: venta ? 'comprador' : 'locatario' };
     function save(nc) { set({ check: nc }); gFill(); }
     function stamp() { return { t: todayStr(), por: meNameSafe() }; }
-    function when(v) { return v ? (typeof v === 'string' ? dmy(v) : dmy(v.t) + (v.por ? ' · ' + v.por : '')) : ''; }
+    function when(v) { if (!v) return ''; if (typeof v === 'string') return 'Hecho el ' + dmy(v); return (v.por ? 'Hecho por ' + v.por + ' el ' : 'Hecho el ') + dmy(v.t); }
     var items = [];
     /* simple: [key, texto, monto] */
     function simple(key, txt, amt) {
@@ -11396,7 +11409,7 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     });
     guaPropuestasPara(aid).forEach(function (g) { add('p' + g.id, g.cambio.t, (g.nombre || 'Un asesor') + ' te propone un cambio de guardia', 'Te ofrece la del ' + guaDia(g.fecha), 'guard'); });
     G.reservas.forEach(function (r) { if ((r.asesorIds || []).indexOf(aid) < 0 || !r.estadoEl) return; if (r.estado === 'aceptada') add('ra' + r.id, r.estadoEl, 'Reserva aceptada', r.propiedad || '', 'ops'); if (r.estado === 'caida' || r.estado === 'rechazada') add('rc' + r.id, r.estadoEl, r.estado === 'caida' ? 'Reserva caída' : 'Reserva rechazada', r.propiedad || '', 'ops'); });
-    G.cierres.forEach(function (c) { if (c.liquidado && c.liquidadoEl && (cShare(c, aid) || (c.asesores || []).some(function (x) { return x.id === aid; }))) add('l' + c.id, c.liquidadoEl + 'T12:00:00', 'Te liquidaron una operación', c.direccion || '', 'ops'); });
+    G.cierres.forEach(function (c) { if (c.liquidado && c.liquidadoEl && (cShare(c, aid) || (c.asesores || []).some(function (x) { return x.id === aid; }))) add('l' + c.id, c.liquidadoEl + 'T12:00:00', 'Te liquidaron una operación', (c.direccion || '') + ' · mirala en Cuenta corriente', 'cc'); });
     G.movimientos.forEach(function (m) { if (m.asesorId === aid && m.creado) add('m' + m.id, m.creado, 'Movimiento en tu cuenta corriente', (MOV[m.concepto] ? MOV[m.concepto].name : m.concepto || '') + ' · ' + money(m.monto, m.moneda), 'cc'); });
     return L.sort(function (a, b) { return a.t < b.t ? 1 : -1; });
   }
@@ -12363,15 +12376,17 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     var F = gF.inmQ || '', q = el('input', { type: 'search', class: 'opo-q', placeholder: 'Buscar inmobiliaria…', value: F });
     q.addEventListener('input', function () { gF.inmQ = q.value; keepFocusRender(function () { gFill(); }); });
     var f = norm(F), V = L.filter(function (x) { return !f || norm(x.n + ' ' + (x.nota || '')).indexOf(f) >= 0; });
+    var hayComp = L.some(function (x) { return x.comp != null && x.comp !== ''; }), hayNota = L.some(function (x) { return String(x.nota || '').trim(); });
+    V.sort(function (a, b) { var ca = a.comp != null && a.comp !== '' ? 0 : 1, cb = b.comp != null && b.comp !== '' ? 0 : 1; return ca - cb || String(a.n).localeCompare(String(b.n), 'es'); });
     gBody([el('div', { class: 'g-pane' }, el('section', { class: 'g-sec' },
       el('p', { class: 'sm', text: 'Referencia de lo que cada inmobiliaria nos suele compartir, sobre el valor de la operación. Es orientativo: lo que vale es lo que se acuerde en cada operación. Si falta alguna o un dato cambió, avisale a la oficina.' }),
       el('div', { class: 'row-wrap', style: 'margin:10px 0' }, q),
       V.length ? el('div', { class: 'mx-wrap' }, el('table', { class: 'g-rank inm-t' },
-        el('thead', {}, el('tr', {}, ['Inmobiliaria', 'Suelen compartir', 'Notas'].map(function (h) { return el('th', { scope: 'col', text: h }); }))),
+        el('thead', {}, el('tr', {}, ['Inmobiliaria', hayComp ? 'Suelen compartir' : null, hayNota ? 'Notas' : null].filter(Boolean).map(function (h) { return el('th', { scope: 'col', text: h }); }))),
         el('tbody', {}, V.map(function (x) { return el('tr', {},
           el('th', { scope: 'row', 'data-l': 'Inmobiliaria' }, el('b', { text: x.n }), x.red ? el('span', { class: 'tag blue', style: 'margin-left:6px', text: 'Red CB' }) : null),
-          el('td', { 'data-l': 'Suelen compartir' }, x.comp != null ? el('b', { text: String(x.comp).replace('.', ',') + '%' }) : el('span', { class: 'sm', text: '—' })),
-          el('td', { 'data-l': 'Notas', class: 'sm' }, x.nota || '—')); }))))
+          hayComp ? el('td', { 'data-l': 'Suelen compartir' }, x.comp != null ? el('b', { text: String(x.comp).replace('.', ',') + '%' }) : el('span', { class: 'sm', text: 'Sin dato' })) : null,
+          hayNota ? el('td', { 'data-l': 'Notas', class: 'sm' }, x.nota || '') : null); }))))
         : el('p', { class: 'sm', text: 'No hay inmobiliarias con ese nombre.' })))]);
   }
   aseSideItems = (function (o) { return function (a) { var L = o.apply(this, arguments); L.push(['inm', 'Inmobiliarias', 'building']); return L; }; })(aseSideItems);
@@ -12665,6 +12680,53 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     } catch (e) {}
     return w;
   }; })(guaSemana);
+  /* cuenta corriente: lo que falta liquidar */
+  function pendLiq(aid) {
+    var L = [];
+    G.cierres.forEach(function (c) {
+      if (c.liquidado || c.sinFirma || c.calc === 'excel' && !c.aLiquidar) return;
+      var sh = cShare(c, aid); if (!sh) return;
+      var v = null; try { var k = calcCierre(c); v = k.agBy && k.agBy[aid] && k.agBy[aid].liq != null ? k.agBy[aid].liq : (k.aLiquidar || 0) * sh; } catch (e) { v = (+c.aLiquidar || 0) * sh; }
+      if (v > 0.5) L.push({ c: c, v: v, mon: c.moneda || 'U$S' });
+    });
+    return L.sort(function (a, b) { return String(a.c.fecha) < String(b.c.fecha) ? -1 : 1; });
+  }
+  if (window.__FB_MOCK) { window.__pendLiq = function (a) { return pendLiq(a); }; window.__dbgC = function (c, aid) { return [cShare(c, aid), c.liquidado, c.sinFirma, G.cierres.indexOf(c)]; }; }
+  aseCuenta = (function (o) { return function (a) {
+    var r = o.apply(this, arguments);
+    try {
+      var P = pendLiq(a.id); if (!P.length) return r;
+      var tot = {}; P.forEach(function (x) { tot[x.mon] = (tot[x.mon] || 0) + x.v; });
+      var pane = $('#gpBody .g-pane') || $('#gpBody'); if (!pane || pane.querySelector('.cc-pend')) return r;
+      var sec = el('section', { class: 'g-sec g-card cc-pend' },
+        el('div', { class: 'g-card-h' }, el('h3', { class: 'g-sec-h', text: 'Pendiente de liquidar' }), el('b', { text: Object.keys(tot).map(function (k) { return money(tot[k], k); }).join(' + ') })),
+        el('p', { class: 'sm', text: window.ASE_MODE ? 'Operaciones firmadas que la oficina todavía no te liquidó. Cuando las liquiden aparecen en los movimientos y suman a tu saldo.' : 'Operaciones firmadas que todavía no se le liquidaron. No están en el saldo hasta que se liquiden.' }),
+        el('div', { class: 'g-links' }, P.map(function (x) {
+          return el(window.ASE_MODE ? 'div' : 'button', window.ASE_MODE ? { class: 'g-link' } : { type: 'button', class: 'g-link', onclick: function () { openCie(x.c.id); } }, el('b', { text: x.c.direccion || 'Sin dirección' }), el('span', { class: 'sm', text: 'Firmada el ' + dmy(x.c.fecha) + ' · ' + money(x.v, x.mon) + ' estimado' }));
+        })));
+      var k = pane.querySelector('.kpis'); if (k) k.after(sec); else pane.prepend(sec);
+    } catch (e) {}
+    return r;
+  }; })(aseCuenta);
+  /* onboarding: no ofrecerlo a quien ya tiene experiencia, salvo que lo pidas */
+  aseOnbPanel = (function (o) { return function (a) {
+    var r = o.apply(this, arguments);
+    try {
+      if (window.ASE_MODE) return r;
+      var c = aseCandAny(a), ex = (Date.now() - new Date(a.ingreso || Date.now()).getTime()) / 864e5 > 120;
+      if (!ex || (c && c.obRes === 'off')) return r;
+      var btn = Array.prototype.slice.call(document.querySelectorAll('#gpBody button')).filter(function (b) { return b.textContent === 'Activar onboarding'; })[0];
+      if (!btn) return r;
+      var sec = btn.closest('section'); if (!sec) return r;
+      var kids = Array.prototype.slice.call(sec.children).slice(1);
+      kids.forEach(function (k) { k.hidden = true; });
+      var meses = Math.floor((Date.now() - new Date(a.ingreso).getTime()) / (30.4 * 864e5));
+      var p = el('p', { class: 'sm', text: aseFull(a) + ' ya lleva ' + meses + ' meses en la oficina, así que no necesita onboarding. ' });
+      p.append(el('button', { type: 'button', class: 'linkish', text: 'Activarlo igual', onclick: function () { p.remove(); kids.forEach(function (k) { k.hidden = false; }); } }));
+      sec.append(p);
+    } catch (e) {}
+    return r;
+  }; })(aseOnbPanel);
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
