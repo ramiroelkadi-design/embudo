@@ -1522,6 +1522,7 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
   .v-g .brand h1 #pageTitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .v-g .tools { flex-wrap: nowrap; }
 }
+.g-card .g-rank th[scope=row], .g-sec .g-rank th[scope=row] { position: static; background: transparent; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -7043,12 +7044,13 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     });
     return out.sort(function (p, q) { return String(p.c.fecha) < String(q.c.fecha) ? -1 : 1; });
   }
+  function ccPendIds() { return ccPend().map(function (p) { return p.a.id; }); }
   function renderCc(box) {
     if (!gF.ccF) gF.ccF = 'todos';
     function sal(a) { return saldos(a.id); }
     function has(a, fn) { var s = sal(a); return Object.keys(s).some(function (k) { return fn(s[k]); }); }
     var base = G.asesores.filter(function (a) { return a.activo !== false || has(a, function (v) { return Math.abs(v) >= 0.5; }); });
-    var F = [['todos', 'Todos'], ['saldo', 'Con saldo', function (a) { return has(a, function (v) { return Math.abs(v) >= 0.5; }); }], ['debe', 'La oficina les debe', function (a) { return has(a, function (v) { return v >= 0.5; }); }], ['deben', 'Le deben a la oficina', function (a) { return has(a, function (v) { return v <= -0.5; }); }]];
+    var F = [['todos', 'Todos'], ['saldo', 'Con saldo', function (a) { return has(a, function (v) { return Math.abs(v) >= 0.5; }); }], ['debe', 'La oficina les debe', function (a) { return has(a, function (v) { return v >= 0.5; }) || ccPendIds().indexOf(a.id) >= 0; }], ['deben', 'Le deben a la oficina', function (a) { return has(a, function (v) { return v <= -0.5; }); }]];
     var cur = F.filter(function (f) { return f[0] === gF.ccF; })[0] || F[0];
     var list = base.filter(function (a) { return !cur[2] || cur[2](a); });
     var head = gHead('Cuentas corrientes', G.movimientos.length + ' movimientos · ' + base.length + ' asesores', [
@@ -8148,7 +8150,7 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
   function tasMuestraBanner(t, r) {
     var av = (t.comps || []).filter(function (c) { return c.incl !== false && compAviso(t, c); }).length, msg = [];
     if (r.n && r.n < 4) msg.push('Muestra baja: ' + (r.n === 1 ? 'el valor sale de 1 solo comparable' : 'el valor sale de ' + r.n + ' comparables') + '. Con menos de 4 es poco confiable.');
-    if (av) msg.push(av === 1 ? '1 comparable en uso está lejos, en otra localidad o sin ubicación.' : av + ' comparables en uso están lejos, en otra localidad o sin ubicación.');
+    if (av) msg.push(av === 1 ? 'Revisá el comparable marcado en la lista: está lejos, en otra localidad o sin ubicación.' : 'Revisá los ' + av + ' comparables marcados en la lista: están lejos, en otra localidad o sin ubicación.');
     return msg.length ? el('div', { class: 'banner-lite warn' }, el('span', { text: msg.join(' ') })) : null;
   }
   function sujetoTxt(s) { return [s.tipo || 'propiedad', s.amb ? s.amb + ' ambientes' : '', s.m2c ? s.m2c + ' m² cubiertos' : '', s.m2t ? s.m2t + ' m² totales' : '', s.antig ? s.antig + ' años de antigüedad' : '', s.estado ? 'estado ' + s.estado : '', s.cochera ? 'con cochera' : '', s.dir ? 'en ' + s.dir : '', s.loc ? s.loc : ''].filter(Boolean).join(', '); }
@@ -12732,19 +12734,22 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     var L = [];
     G.cierres.forEach(function (c) {
       if (c.liquidado || c.sinFirma || yearOf(c.fecha) < new Date().getFullYear() - 1 || yaLiquidado(c, aid)) return;
-      var l = null; try { l = cierreLiqDe(c, aid); } catch (e) {}
-      if (l && l.neto > 0.5) L.push({ c: c, v: l.neto, mon: l.mon || c.moneda || 'U$S' });
+      var l = liqMonto(c, aid);
+      if (l) L.push({ c: c, v: l.neto, mon: 'U$S', txt: l.txt });
     });
     return L.sort(function (a, b) { return String(a.c.fecha) < String(b.c.fecha) ? -1 : 1; });
   }
   function liqMonto(c, aid) {
+    /* mismo número que "Asesor" en Mis operaciones (en U$S); si es en pesos, también el monto en pesos */
+    var me = cParts(c).filter(function (x) { return x.id === aid; })[0]; if (!me) return null;
+    var sh = cShare(c, aid), usdv = cBruto(c) * sh * (me.split != null ? +me.split : 0) - (+c.abao ? (c.moneda === '$' ? +c.abao / (+c.cot || 1) : +c.abao) / 2 * sh : 0);
+    var ars = null; if (c.moneda === '$') { try { var l = cierreLiqDe(c, aid); if (l && l.neto > 0.5) ars = l.neto; } catch (e) {} }
     var m = G.movimientos.filter(function (x) { return x.cierreId === c.id && x.asesorId === aid && x.concepto === 'liquidacion'; })[0];
-    if (m && +m.monto) return { neto: Math.abs(+m.monto), mon: m.moneda || m.mon || c.moneda || 'U$S' };
-    var l = null; try { l = cierreLiqDe(c, aid); } catch (e) {}
-    if (l && l.neto > 0.5) return l;
-    try { var k = calcCierre(c), g = k.agBy && k.agBy[aid]; if (g && g.liq > 0.5) return { neto: g.liq, mon: c.moneda || 'U$S' }; var sh = cShare(c, aid); if (k.aLiquidar > 0.5 && sh) return { neto: k.aLiquidar * sh, mon: c.moneda || 'U$S' }; } catch (e) {}
-    return null;
+    if (m && +m.monto) { var mm = m.moneda || m.mon || c.moneda || 'U$S'; if (mm === '$') ars = Math.abs(+m.monto); else usdv = Math.abs(+m.monto); }
+    if (!(usdv > 0.5) && !ars) return null;
+    return { neto: usdv, mon: 'U$S', ars: ars, txt: ars ? money(ars, '$') + (usdv > 0.5 ? ' (' + usd(usdv) + ')' : '') : usd(usdv) };
   }
+
   /* tablas → tarjetas en el celular, en cualquier vista que se redibuje */
   renderAse = (function (o) { return function (box) { var r = o.apply(this, arguments); try { tablaLabels(box || $('#gview')); } catch (e) {} return r; }; })(renderAse);
   renderCc = (function (o) { return function (box) { var r = o.apply(this, arguments); try { tablaLabels(box || $('#gview')); } catch (e) {} return r; }; })(renderCc);
@@ -12760,7 +12765,7 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
         el('div', { class: 'g-card-h' }, el('h3', { class: 'g-sec-h', text: 'Pendiente de liquidar' }), el('b', { text: Object.keys(tot).map(function (k) { return money(tot[k], k); }).join(' + ') })),
         el('p', { class: 'sm', text: window.ASE_MODE ? 'Operaciones firmadas que la oficina todavía no te liquidó. Cuando las liquiden aparecen en los movimientos y suman a tu saldo.' : 'Operaciones firmadas que todavía no se le liquidaron. No están en el saldo hasta que se liquiden.' }),
         el('div', { class: 'g-links' }, P.map(function (x) {
-          return el(window.ASE_MODE ? 'div' : 'button', window.ASE_MODE ? { class: 'g-link' } : { type: 'button', class: 'g-link', onclick: function () { openCie(x.c.id); } }, el('b', { text: x.c.direccion || 'Sin dirección' }), el('span', { class: 'sm', text: 'Firmada el ' + dmy(x.c.fecha) + ' · ' + money(x.v, x.mon) + ' estimado' }));
+          return el(window.ASE_MODE ? 'div' : 'button', window.ASE_MODE ? { class: 'g-link' } : { type: 'button', class: 'g-link', onclick: function () { openCie(x.c.id); } }, el('b', { text: x.c.direccion || 'Sin dirección' }), el('span', { class: 'sm', text: 'Firmada el ' + dmy(x.c.fecha) + ' · ' + x.txt + ' estimado' }));
         })));
       var k = pane.querySelector('.kpis'); if (k) k.after(sec); else pane.prepend(sec);
     } catch (e) {}
@@ -12778,9 +12783,10 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
         L.length ? el('div', { class: 'g-links' }, L.slice(0, gF.ccLiqAll ? 999 : 6).map(function (c) {
           var mov = yaLiquidado(c, a.id), l = liqMonto(c, a.id);
           return el(V ? 'div' : 'button', V ? { class: 'g-link' } : { type: 'button', class: 'g-link', onclick: function () { openCie(c.id); } }, el('b', { text: c.direccion || 'Sin dirección' }),
-            el('span', { class: 'sm', text: 'Firmada el ' + dmy(c.fecha) + (l ? ' · ' + money(l.neto, l.mon) : '') + (c.liquidadoEl ? ' · liquidada el ' + dmy(String(c.liquidadoEl).slice(0, 10)) : '') + (mov ? ' · en los movimientos' : ' · pagada por fuera de la cuenta') }));
+            el('span', { class: 'sm', text: 'Firmada el ' + dmy(c.fecha) + (l ? ' · ' + l.txt : '') + (c.liquidadoEl ? ' · liquidada el ' + dmy(String(c.liquidadoEl).slice(0, 10)) : '') + (mov ? ' · en los movimientos' : ' · pagada por fuera de la cuenta') }));
         })) : el('p', { class: 'sm', text: V ? 'Todavía no te liquidaron operaciones este año.' : 'Todavía no se le liquidaron operaciones este año.' }),
         L.length > 6 && !gF.ccLiqAll ? el('button', { type: 'button', class: 'linkish', text: 'Ver las ' + L.length, onclick: function () { gF.ccLiqAll = true; gFill(); } }) : null,
+        L.length ? el('p', { class: 'sm', text: 'El monto es ' + (window.ASE_MODE ? 'tu comisión' : 'su comisión') + ', igual que en Mis operaciones. En los alquileres en pesos se ve el monto en pesos y, entre paréntesis, en dólares.' }) : null,
         sinMov ? el('p', { class: 'sm', text: (sinMov === 1 ? 'Una se marcó como liquidada' : sinMov + ' se marcaron como liquidadas') + ' en el cierre sin pasar por la cuenta corriente, por eso no suma al saldo. ' + (V ? 'Es normal en las operaciones cargadas antes de usar la plataforma.' : 'Para que figure en los movimientos, usá "Liquidar operación".') }) : null);
       var after = pane.querySelector('.cc-pend:not(.cc-liq)') || pane.querySelector('.kpis');
       if (after) after.after(sec); else pane.prepend(sec);
