@@ -1443,6 +1443,11 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
 @media (max-width: 700px) { .inm-row { grid-template-columns: 1fr 96px; grid-template-areas: 'n n' 'pc del' 'no no' 'red red'; } }
 .inm-row .tas-del { justify-self: end; width: auto; } .inm-pc .row-wrap { flex-wrap: nowrap; gap: 4px; align-items: center; }
 .inm-t th, .inm-t td { text-align: left !important; }
+.inm-panel .banner-lite { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.inm-imp { display: grid; gap: 4px; max-height: 52vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 6px; background: var(--surface); }
+.inm-imp-r { display: grid; grid-template-columns: 22px 1fr 190px; gap: 10px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.inm-imp-r:last-child { border-bottom: 0; } .inm-imp-n { display: grid; gap: 1px; min-width: 0; } .inm-imp-r .opo-sel { width: 100%; max-width: none !important; }
+@media (max-width: 600px) { .inm-imp-r { grid-template-columns: 22px 1fr; } .inm-imp-r .opo-sel { grid-column: 2; } }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -12200,7 +12205,8 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
     }
     q.addEventListener('input', draw); draw();
     showModal('Inmobiliarias', el('div', { class: 'inm-panel' },
-      el('p', { class: 'sm', text: 'Las que aparecen para elegir en reservas y cierres. El porcentaje es solo de referencia: es lo que esa inmobiliaria nos suele compartir de su comisión, y se muestra al elegirla.' }),
+      el('p', { class: 'sm', text: 'Las que aparecen para elegir en reservas y cierres. El porcentaje es de referencia: lo que esa inmobiliaria nos suele compartir, sobre el valor de la operación. Se muestra al elegirla y lo ven los asesores.' }),
+      gConf.inmXls ? null : el('div', { class: 'banner-lite' }, el('span', { text: 'Listado de comisiones de otras inmobiliarias (' + INM_XLS.length + ') listo para integrar.' }), el('button', { type: 'button', class: 'btn sm-btn primary', text: 'Revisar e integrar', onclick: function () { closeModal(null); setTimeout(inmImportar, 50); } })),
       el('div', { class: 'row-wrap' }, q, el('button', { type: 'button', class: 'btn', onclick: function () { rows.unshift({ orig: '', n: '', red: false, comp: '', nota: '' }); q.value = ''; draw(); var f = box.querySelector('input'); if (f) f.focus(); } }, icon('plus', 14), 'Agregar inmobiliaria')), box),
       [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
         el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () {
@@ -12220,7 +12226,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
   listSel = (function (o) { return function (k, cur, onPick, ph) {
     var s = o.apply(this, arguments); if (k !== 'inmobiliarias') return s;
     var hint = el('span', { class: 'sm inm-hint' });
-    function upd() { var it = listFind('inmobiliarias', s.value); hint.textContent = it && it.comp != null ? 'Suelen compartir ' + String(it.comp).replace('.', ',') + '%' + (it.nota ? ' · ' + it.nota : '') : (it && it.nota) || ''; hint.hidden = !hint.textContent; }
+    function upd() { var it = listFind('inmobiliarias', s.value); hint.textContent = it && it.comp != null ? (+it.comp >= 10 ? '' : 'Suelen compartir ' + String(it.comp).replace('.', ',') + '% del valor') + (it.nota ? (+it.comp >= 10 ? '' : ' · ') + it.nota : '') : (it && it.nota) || ''; hint.hidden = !hint.textContent; }
     s.addEventListener('change', upd); upd();
     return el('span', { class: 'inm-wrap' }, s, hint);
   }; })(listSel);
@@ -12303,7 +12309,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
     q.addEventListener('input', function () { gF.inmQ = q.value; keepFocusRender(function () { gFill(); }); });
     var f = norm(F), V = L.filter(function (x) { return !f || norm(x.n + ' ' + (x.nota || '')).indexOf(f) >= 0; });
     gBody([el('div', { class: 'g-pane' }, el('section', { class: 'g-sec' },
-      el('p', { class: 'sm', text: 'Referencia de lo que cada inmobiliaria nos suele compartir de su comisión. Es orientativo: lo que vale es lo que se acuerde en cada operación. Si falta alguna o un dato cambió, avisale a la oficina.' }),
+      el('p', { class: 'sm', text: 'Referencia de lo que cada inmobiliaria nos suele compartir, sobre el valor de la operación. Es orientativo: lo que vale es lo que se acuerde en cada operación. Si falta alguna o un dato cambió, avisale a la oficina.' }),
       el('div', { class: 'row-wrap', style: 'margin:10px 0' }, q),
       V.length ? el('div', { class: 'mx-wrap' }, el('table', { class: 'g-rank inm-t' },
         el('thead', {}, el('tr', {}, ['Inmobiliaria', 'Suelen compartir', 'Notas'].map(function (h) { return el('th', { scope: 'col', text: h }); }))),
@@ -12321,6 +12327,37 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
     if (isI) { gOpen.tab = 'inm'; gHeadSet('Inmobiliarias', []); aseInmobTab(); try { aseSideSync(); } catch (e) {} }
     return r;
   }; })(fillAse);
+  /* ----- listado de comisiones de otras inmobiliarias (Excel de la oficina) ----- */
+  var INM_XLS = [{"n": "Martha Bourre Propiedades", "comp": 50.0, "nota": "Comparten el 50% de su comisión · esta en Pilar"}, {"n": "Bayugar inmobiliaria", "comp": 50.0, "nota": "Comparten el 50% de su comisión"}, {"n": "Abascal", "comp": 2.0, "nota": ""}, {"n": "Asempro", "comp": 2.0, "nota": ""}, {"n": "Addario", "comp": 2.0, "nota": ""}, {"n": "Agustín Zlotnik Propiedades", "comp": 2.0, "nota": ""}, {"n": "AT BUENOS AIRES", "comp": 2.0, "nota": ""}, {"n": "Barrionuevo propiedades", "comp": 2.0, "nota": ""}, {"n": "BEZ", "comp": 2.0, "nota": ""}, {"n": "Blas real State", "comp": 1.5, "nota": ""}, {"n": "Blazquez Propiedades", "comp": 2.0, "nota": ""}, {"n": "Bottini propiedades", "comp": 2.0, "nota": ""}, {"n": "Catherine Romero Wilss Inmobiliaria", "comp": 2.0, "nota": ""}, {"n": "Cecilio De La Torre Propiedades", "comp": 2.0, "nota": ""}, {"n": "Century", "comp": 2.0, "nota": ""}, {"n": "Coldwell Banker", "comp": 2.0, "nota": ""}, {"n": "Cortese Propiedades", "comp": 2.0, "nota": ""}, {"n": "Della Fonte", "comp": 2.0, "nota": ""}, {"n": "Estudio YACOUB", "comp": 2.0, "nota": ""}, {"n": "Fabián Achaval", "comp": 2.0, "nota": ""}, {"n": "Galeano", "comp": 2.0, "nota": ""}, {"n": "Gentile propiedades", "comp": 2.0, "nota": ""}, {"n": "GUSTAVO HIRIGOYEN PROP", "comp": 2.0, "nota": ""}, {"n": "Hector Castaño", "comp": 2.0, "nota": ""}, {"n": "Horacio Rizzuti Propiedades", "comp": 2.0, "nota": ""}, {"n": "IAD", "comp": 2.0, "nota": ""}, {"n": "Interwin", "comp": 2.0, "nota": ""}, {"n": "IRIBARREN", "comp": 2.0, "nota": ""}, {"n": "JG Group", "comp": 2.0, "nota": ""}, {"n": "JL Ramos", "comp": 2.0, "nota": ""}, {"n": "LIKE Propiedades", "comp": 2.0, "nota": ""}, {"n": "Mav", "comp": 1.5, "nota": ""}, {"n": "MARIELA MORRISON", "comp": 2.0, "nota": ""}, {"n": "Navarrete", "comp": 2.0, "nota": ""}, {"n": "Pallarols Santander", "comp": 2.0, "nota": ""}, {"n": "Paola", "comp": 2.0, "nota": ""}, {"n": "Reccia propiedades", "comp": 2.0, "nota": ""}, {"n": "Salaya Romera", "comp": 2.0, "nota": ""}, {"n": "SOLIMANO", "comp": 2.0, "nota": ""}, {"n": "SYR", "comp": 2.0, "nota": ""}, {"n": "Varela kramer asesores", "comp": 2.0, "nota": ""}, {"n": "Zip code", "comp": 2.0, "nota": ""}, {"n": "Boulevard Propiedades", "comp": 1.5, "nota": ""}, {"n": "Bustamante", "comp": 1.5, "nota": ""}, {"n": "Lebrique", "comp": 1.5, "nota": ""}, {"n": "Shenk", "comp": 1.5, "nota": ""}, {"n": "Abadi", "comp": 1.0, "nota": ""}, {"n": "Barbini", "comp": 1.0, "nota": "en Martínez"}, {"n": "Belga", "comp": 1.0, "nota": ""}, {"n": "Bellagamba", "comp": 1.0, "nota": ""}, {"n": "Bluekorner", "comp": 1.0, "nota": ""}, {"n": "BONILLO", "comp": 1.0, "nota": ""}, {"n": "Cifre Prop", "comp": 1.0, "nota": ""}, {"n": "Dic", "comp": 1.0, "nota": ""}, {"n": "Dueñas", "comp": 1.0, "nota": ""}, {"n": "Fasano Propiedades", "comp": 1.0, "nota": ""}, {"n": "Geron Propiedades", "comp": 1.0, "nota": ""}, {"n": "Grupo Marting", "comp": 1.0, "nota": ""}, {"n": "Grupo Mega", "comp": 1.0, "nota": ""}, {"n": "Grupo safarian", "comp": 1.0, "nota": ""}, {"n": "Leonidas inmuebles", "comp": 1.0, "nota": "Entre 1 y 2%"}, {"n": "Lepore", "comp": 1.0, "nota": ""}, {"n": "Leporino", "comp": 1.0, "nota": ""}, {"n": "LUISIO ESTUDIO INMOBILIARIO", "comp": 1.0, "nota": ""}, {"n": "Marcela Capara Propiedades", "comp": 1.0, "nota": ""}, {"n": "Mayol", "comp": 1.0, "nota": ""}, {"n": "MEL", "comp": 1.0, "nota": ""}, {"n": "O'DUCH", "comp": 1.0, "nota": ""}, {"n": "OPEL", "comp": 1.0, "nota": ""}, {"n": "Parrinello", "comp": 1.0, "nota": ""}, {"n": "Roberto GIL", "comp": 1.0, "nota": ""}, {"n": "Ruiz propiedades", "comp": 1.0, "nota": "1% (zona norte) 2% en CABA"}, {"n": "Suceso propiedades.", "comp": 1.0, "nota": ""}, {"n": "Toribio Achaval", "comp": 1.0, "nota": ""}, {"n": "ALBARRACIN PROPS", "comp": 0, "nota": ""}, {"n": "Adela Basavilbaso", "comp": 0, "nota": ""}, {"n": "Baylan", "comp": 0, "nota": ""}, {"n": "Cámbales", "comp": 0, "nota": ""}, {"n": "Cedro propiedades", "comp": 0, "nota": ""}, {"n": "Crecer", "comp": 0, "nota": ""}, {"n": "David Cipolla inmobiliaria", "comp": 0, "nota": ""}, {"n": "Hebe Sarcini Propiedades", "comp": 0, "nota": ""}, {"n": "Jopper propiedades", "comp": 0, "nota": ""}, {"n": "Lamarca", "comp": 0, "nota": ""}, {"n": "Mateo Carbone RCM", "comp": 0, "nota": ""}, {"n": "Sabatini propiedades", "comp": 0, "nota": ""}, {"n": "Walter Eizen propiedades", "comp": 0, "nota": ""}];
+  function inmKey(n) { return norm(n || '').replace(/[.'’,]/g, ' ').replace(/\b(propiedades|propiedad|props?|inmobiliaria|inmob|inmuebles|estudio|real|state|estate|group|grupo|asesores|negocios|inmobiliarios?)\b/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function inmMatch(n, L) {
+    var k = inmKey(n); if (!k) return null;
+    var ex = L.filter(function (x) { return inmKey(x.n) === k; })[0]; if (ex) return ex;
+    if (k.length < 4) return null;
+    return L.filter(function (x) { var kx = inmKey(x.n); return kx.length >= 4 && ((' ' + kx + ' ').indexOf(' ' + k + ' ') >= 0 || (' ' + k + ' ').indexOf(' ' + kx + ' ') >= 0); })[0] || null;
+  }
+  function inmImportar() {
+    var cur = listItems('inmobiliarias'), rows = INM_XLS.map(function (x) { var m = inmMatch(x.n, cur); return { x: x, to: m ? m.n : '', on: true, prev: m }; });
+    var nNew = rows.filter(function (r) { return !r.to; }).length, nUpd = rows.length - nNew;
+    function opts(r) { var s = el('select', { class: 'opo-sel', style: 'max-width:190px' }, [el('option', { value: '', text: '＋ Agregar como nueva' })].concat(cur.map(function (c) { return el('option', { value: c.n, text: '= ' + c.n }); }))); s.value = r.to; s.addEventListener('change', function () { r.to = s.value; }); return s; }
+    var list = el('div', { class: 'inm-imp' }, rows.map(function (r) { var cb = el('input', { type: 'checkbox' }); cb.checked = true; cb.addEventListener('change', function () { r.on = cb.checked; });
+      return el('div', { class: 'inm-imp-r' }, cb, el('div', { class: 'inm-imp-n' }, el('b', { text: r.x.n + ' · ' + String(r.x.comp).replace('.', ',') + '%' }), el('span', { class: 'sm', text: [r.x.nota, r.prev && r.prev.comp != null && +r.prev.comp !== r.x.comp ? 'antes ' + String(r.prev.comp).replace('.', ',') + '%' : ''].filter(Boolean).join(' · ') })), opts(r)); }));
+    showModal('Integrar listado de comisiones', el('div', { class: 'pre-form' },
+      el('p', { class: 'sm', text: INM_XLS.length + ' inmobiliarias del Excel: ' + nUpd + ' coinciden con una que ya está cargada (se le actualiza el porcentaje) y ' + nNew + ' se agregan como nuevas. Revisá las coincidencias: si alguna está mal, cambiala en la última columna o destildala.' }), list),
+      [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Integrar', onclick: function () {
+          var L = listItems('inmobiliarias').map(function (x) { return Object.assign({}, x); }), a = 0, u = 0;
+          rows.forEach(function (r) {
+            if (!r.on) return;
+            var t = r.to ? L.filter(function (x) { return x.n === r.to; })[0] : L.filter(function (x) { return inmKey(x.n) === inmKey(r.x.n); })[0];
+            if (t) { t.comp = r.x.comp; if (r.x.nota && !t.nota) t.nota = r.x.nota; u++; }
+            else { L.push({ n: r.x.n, red: /^coldwell/i.test(r.x.n), comp: r.x.comp, nota: r.x.nota || '' }); a++; }
+          });
+          L.sort(function (p, q) { return p.n.localeCompare(q.n, 'es'); });
+          gSaveConf({ inmobiliarias: L.map(function (x) { return { n: x.n, red: !!x.red, comp: x.comp != null ? x.comp : null, nota: x.nota || '' }; }), inmXls: todayStr() });
+          closeModal(true); toast('Listo: ' + u + ' actualizadas y ' + a + ' agregadas.'); setTimeout(function () { try { portalSyncAll(); } catch (e) {} inmobPanel(); }, 400);
+        } })]);
+  }
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
