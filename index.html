@@ -1448,6 +1448,8 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
 .inm-imp-r { display: grid; grid-template-columns: 22px 1fr 190px; gap: 10px; align-items: center; padding: 6px 4px; border-bottom: 1px solid var(--line); }
 .inm-imp-r:last-child { border-bottom: 0; } .inm-imp-n { display: grid; gap: 1px; min-width: 0; } .inm-imp-r .opo-sel { width: 100%; max-width: none !important; }
 @media (max-width: 600px) { .inm-imp-r { grid-template-columns: 22px 1fr; } .inm-imp-r .opo-sel { grid-column: 2; } }
+.form-steps { flex-shrink: 0; } .fs-b { flex-shrink: 0; }
+.inm-top.btn { margin-right: 8px; gap: 6px; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -12230,8 +12232,8 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
     s.addEventListener('change', upd); upd();
     return el('span', { class: 'inm-wrap' }, s, hint);
   }; })(listSel);
-  renderRes = (function (o) { return function (box) { o(box); try { if (window.ASE_MODE) return; var h = box.querySelector('.leyenda'); var b = el('button', { type: 'button', class: 'btn ghost sm-btn', onclick: inmobPanel }, 'Inmobiliarias'); if (h) h.append(b); } catch (e) {} }; })(renderRes);
-  renderCie = (function (o) { return function (box) { o(box); try { if (window.ASE_MODE) return; var h = box.querySelector('.leyenda'); var b = el('button', { type: 'button', class: 'btn ghost sm-btn', onclick: inmobPanel }, 'Inmobiliarias'); if (h) h.append(b); } catch (e) {} }; })(renderCie);
+  renderRes = (function (o) { return function (box) { o(box); try { if (window.ASE_MODE) return; var add = Array.prototype.slice.call(box.querySelectorAll('button')).filter(function (x) { return x.textContent.trim() === 'Reserva'; })[0]; var b = el('button', { type: 'button', class: 'btn inm-top', onclick: inmobPanel }, icon('building', 16), 'Inmobiliarias'); if (add && add.parentNode) add.parentNode.insertBefore(b, add); else { var h = box.querySelector('.leyenda'); if (h) h.append(b); } } catch (e) {} }; })(renderRes);
+  renderCie = (function (o) { return function (box) { o(box); try { if (window.ASE_MODE) return; var add = Array.prototype.slice.call(box.querySelectorAll('button')).filter(function (x) { return x.textContent.trim() === 'Cierre'; })[0]; var b = el('button', { type: 'button', class: 'btn inm-top', onclick: inmobPanel }, icon('building', 16), 'Inmobiliarias'); if (add && add.parentNode) add.parentNode.insertBefore(b, add); else { var h = box.querySelector('.leyenda'); if (h) h.append(b); } } catch (e) {} }; })(renderCie);
   /* ===================== Ficha de la propiedad en operaciones de búsqueda ===================== */
   async function fichaImportar(d, set, isCie, modo, val) {
     var tt = { id: 'op-' + (d.id || 'nueva'), ase: '' }, fotos = [], c = null;
