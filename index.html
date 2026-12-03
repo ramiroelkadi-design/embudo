@@ -1450,6 +1450,14 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
 @media (max-width: 600px) { .inm-imp-r { grid-template-columns: 22px 1fr; } .inm-imp-r .opo-sel { grid-column: 2; } }
 .form-steps { flex-shrink: 0; } .fs-b { flex-shrink: 0; }
 .inm-top.btn { margin-right: 8px; gap: 6px; }
+.gua-cerr { background: repeating-linear-gradient(135deg, var(--surface-2), var(--surface-2) 6px, var(--surface) 6px, var(--surface) 12px); text-align: center; vertical-align: middle; } .gua-cerr .sm { font-weight: 600; color: var(--ink-2); }
+.fer-bar { gap: 12px; align-items: center; margin: 4px 0 12px; }
+.fer-list { display: grid; gap: 6px; max-height: 52vh; overflow: auto; }
+.fer-r { display: grid; grid-template-columns: 1fr 200px 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.fer-r.cerr { border-left: 4px solid #e5484d; } .fer-f { display: grid; gap: 1px; min-width: 0; }
+.fer-r input[type=text] { min-height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; background: var(--surface); color: inherit; min-width: 0; }
+@media (max-width: 700px) { .fer-r { grid-template-columns: 1fr 1fr; } .fer-f { grid-column: 1 / -1; } }
+body.recep #more, body.recep #openChat { display: none !important; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -6779,6 +6787,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
     return l.some(function (e) { var x = norm(e); return x && (n.indexOf(x) >= 0 || (f && x.indexOf(f) >= 0)); });
   }
   function applyRoles() {
+    if (typeof esRecep === 'function' && esRecep()) { recepEnforce(); return false; }
     var ok = canGestion();
     document.querySelectorAll('.vbtn[data-v=res], .vbtn[data-v=cie], .vbtn[data-v=ase], .vbtn[data-v=cc], .vbtn[data-v=cap], .vbtn[data-v=tas], .vgl-g').forEach(function (b) { b.hidden = !ok; });
     if (!ok && (view === 'res' || view === 'cie' || view === 'ase' || view === 'cc' || view === 'cap' || view === 'tas' || view === 'gua')) setView('hoy');
@@ -10529,7 +10538,7 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
     var dias = []; for (var i = 0; i < 6; i++) dias.push(addDaysStr(lunes, i));
     var hoy = todayStr();
     function celda(f, t) {
-      if (guaTurnos(f).indexOf(t) < 0) return el('td', { class: 'gua-na' });
+      if (guaTurnos(f).indexOf(t) < 0) { var cz = typeof guaCerrado === 'function' && guaTurnosBase(f).indexOf(t) >= 0 ? guaCerrado(f, t) : null; return cz ? el('td', { class: 'gua-cerr' }, el('span', { class: 'sm', text: cz })) : el('td', { class: 'gua-na' }); }
       var g = guaDe(f, t), past = f < hoy, id = f + '_' + t, mine = g && ase && g.aseId === ase;
       var gA = g ? gGet('asesores', g.aseId) : null, conf = g && !past && gA && !aseGuardiaOK(gA, f);
       var gq = !ase && gF.guaQ ? norm(gF.guaQ) : '', hit = gq && g && norm(g.nombre || aseName(g.aseId)).indexOf(gq) >= 0;
@@ -11773,7 +11782,13 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
             closeModal(true); pwListo(a, m, pw); gFill();
           }, function (e) {
             var c = (e && e.code) || '';
-            msg.textContent = c === 'auth/email-already-in-use' ? 'Ese mail ya tiene usuario. Si no recuerda la contraseña, usá «Mandar mail para cambiar contraseña».' : c === 'auth/operation-not-allowed' ? 'Falta activar «Correo electrónico/contraseña» en Firebase → Authentication → Sign-in method.' : c === 'auth/weak-password' ? 'La contraseña es muy débil: usá al menos 6 caracteres.' : 'No se pudo crear (' + (c || e.message || 'error') + ').';
+            if (c === 'auth/email-already-in-use') {
+              gUpd('asesores', a.id, { pwUser: todayStr(), pwMail: m, pwAuto: 'existente' }); var cur2 = gGet('asesores', a.id) || a; if (!cur2.acceso || cur2.accesoMail !== m) syncAcceso(Object.assign({}, cur2, { pwMail: m }), true);
+              msg.replaceChildren(document.createTextNode('Ese mail ya tiene usuario (seguramente se creó solo con la contraseña inicial cuando corregiste el mail). Ya le dejé habilitado el acceso. Si no puede entrar con la contraseña inicial, mandale el mail para que elija una nueva: '),
+                el('button', { type: 'button', class: 'btn sm-btn', text: 'Mandar mail para cambiar contraseña', onclick: function () { window.__fbReset(m).then(function () { closeModal(true); toast('Le llegó un mail a ' + m + ' para elegir una contraseña nueva (que revise también «Correo no deseado»).'); gFill(); }, function (e2) { toast('No se pudo enviar (' + ((e2 && e2.code) || 'error') + ').', { kind: 'error' }); }); } }));
+              msg.hidden = false; b.disabled = false; b.textContent = 'Crear'; return;
+            }
+            msg.textContent = c === 'auth/email-already-in-use' ? '' : c === 'auth/operation-not-allowed' ? 'Falta activar «Correo electrónico/contraseña» en Firebase → Authentication → Sign-in method.' : c === 'auth/weak-password' ? 'La contraseña es muy débil: usá al menos 6 caracteres.' : 'No se pudo crear (' + (c || e.message || 'error') + ').';
             msg.hidden = false; b.disabled = false; b.textContent = 'Crear';
           });
         } })]);
@@ -12360,6 +12375,140 @@ h3 .kpi-pill, .g-sec-h .kpi-pill { margin: 0 0 0 10px; vertical-align: middle; t
           closeModal(true); toast('Listo: ' + u + ' actualizadas y ' + a + ' agregadas.'); setTimeout(function () { try { portalSyncAll(); } catch (e) {} inmobPanel(); }, 400);
         } })]);
   }
+  /* ===================== Guardias: feriados y días con la oficina cerrada ===================== */
+  var GUA_FER = [
+    ['2026-12-07', 'Día no laborable (puente turístico)', 'puente'], ['2026-12-08', 'Inmaculada Concepción de María', 'inamovible'], ['2026-12-25', 'Navidad', 'inamovible'],
+    ['2027-01-01', 'Año Nuevo', 'inamovible'], ['2027-02-08', 'Carnaval', 'inamovible'], ['2027-02-09', 'Carnaval', 'inamovible'], ['2027-03-24', 'Día de la Memoria', 'inamovible'], ['2027-03-25', 'Jueves Santo (no laborable)', 'puente'], ['2027-03-26', 'Viernes Santo', 'inamovible'],
+    ['2027-04-02', 'Día del Veterano y de los Caídos en Malvinas', 'inamovible'], ['2027-05-01', 'Día del Trabajador', 'inamovible'], ['2027-05-25', 'Revolución de Mayo', 'inamovible'], ['2027-06-21', 'Paso a la Inmortalidad de Güemes (trasladado)', 'trasladable'], ['2027-06-20', 'Día de la Bandera', 'inamovible'],
+    ['2027-07-09', 'Día de la Independencia', 'inamovible'], ['2027-08-16', 'Paso a la Inmortalidad de San Martín (trasladado)', 'trasladable'], ['2027-10-11', 'Día del Respeto a la Diversidad Cultural (trasladado)', 'trasladable'], ['2027-11-20', 'Día de la Soberanía Nacional', 'trasladable'],
+    ['2027-12-08', 'Inmaculada Concepción de María', 'inamovible'], ['2027-12-25', 'Navidad', 'inamovible']];
+  function ferMapa() {
+    var M = window.ASE_MODE, m = {};
+    if (M && M.portal && M.portal.ferMap) return M.portal.ferMap;
+    GUA_FER.forEach(function (x) { m[x[0]] = { n: x[1], tipo: x[2] }; });
+    var api = (gConf && gConf.feriados) || {};
+    Object.keys(api).forEach(function (y) { var L = api[y] && api[y].L; if (!L) return; Object.keys(m).forEach(function (f) { if (f.slice(0, 4) === y) delete m[f]; }); L.forEach(function (x) { m[x.f] = { n: x.n, tipo: x.tipo }; }); });
+    return m;
+  }
+  function guaCierresCfg() { var M = window.ASE_MODE; return (M && M.portal && M.portal.guaCierres) || (gConf && gConf.guaCierres) || {}; }
+  /* devuelve el motivo si ese turno está cerrado, o null */
+  function guaCerrado(f, t) {
+    var c = guaCierresCfg()[f], fe = ferMapa()[f];
+    if (c && c.abierta) return null;
+    if (c && (c.todo || c[t])) return c.motivo || (fe ? fe.n : 'Oficina cerrada');
+    if (fe && fe.tipo !== 'puente') return 'Feriado · ' + fe.n;
+    if (fe && fe.tipo === 'puente' && c && c.cerrarPuente) return fe.n;
+    return null;
+  }
+  var guaTurnosBase = guaTurnos;
+  guaTurnos = function (f) { return guaTurnosBase(f).filter(function (t) { return !guaCerrado(f, t); }); };
+  /* cargar feriados oficiales (ArgentinaDatos) una vez por mes */
+  var ferBusy = false;
+  async function ferActualizar(force) {
+    if (ferBusy || window.ASE_MODE || !canGestion()) return; ferBusy = true;
+    try {
+      var y0 = new Date().getFullYear(), cur = Object.assign({}, (gConf && gConf.feriados) || {}), ch = false;
+      for (var y = y0; y <= y0 + 1; y++) {
+        var e = cur[y]; if (!force && e && e.t && (Date.now() - new Date(e.t).getTime()) < 30 * 864e5) continue;
+        try { var r = await fetch('https://api.argentinadatos.com/v1/feriados/' + y); if (!r.ok) continue; var d = await r.json(); if (!Array.isArray(d) || !d.length) continue;
+          cur[y] = { t: new Date().toISOString(), L: d.map(function (x) { return { f: String(x.fecha).slice(0, 10), n: x.nombre || 'Feriado', tipo: /puente|no laborable/i.test(x.tipo || '') ? 'puente' : (x.tipo || 'inamovible') }; }) }; ch = true; } catch (err) {}
+      }
+      if (ch) { gSaveConf({ feriados: cur }); setTimeout(function () { try { portalSyncAll(); } catch (e) {} }, 800); }
+    } finally { ferBusy = false; }
+  }
+  gRefresh = (function (o) { var done = false; return function () { var r = o.apply(this, arguments); if (!done && gReady && gReady.asesores && !window.ASE_MODE) { done = true; setTimeout(function () { ferActualizar(false); }, 5000); } return r; }; })(gRefresh);
+  buildPortal = (function (o) { return function (a) {
+    var P = o.apply(this, arguments);
+    try { var hoy = todayStr(), lim = addDaysStr(hoy, 400), fm = ferMapa(), m = {}; Object.keys(fm).forEach(function (f) { if (f >= hoy && f <= lim) m[f] = fm[f]; }); P.ferMap = m;
+      var gc = (gConf && gConf.guaCierres) || {}, c = {}; Object.keys(gc).forEach(function (f) { if (f >= hoy) c[f] = gc[f]; }); P.guaCierres = c; } catch (e) {}
+    return P;
+  }; })(buildPortal);
+  /* panel para la oficina */
+  function guaCierresPanel() {
+    var hoy = todayStr(), lim = addDaysStr(hoy, 400), fm = ferMapa(), cfg = JSON.parse(JSON.stringify((gConf && gConf.guaCierres) || {}));
+    var box = el('div', { class: 'fer-list' });
+    function draw() {
+      var fechas = {}; Object.keys(fm).forEach(function (f) { if (f >= hoy && f <= lim) fechas[f] = 1; }); Object.keys(cfg).forEach(function (f) { if (f >= hoy) fechas[f] = 1; });
+      box.replaceChildren.apply(box, Object.keys(fechas).sort().map(function (f) {
+        var fe = fm[f], c = cfg[f] || {}, w = new Date(f + 'T12:00:00').getDay(), base = guaTurnosBase(f);
+        var est = !base.length ? 'Domingo' : c.abierta ? 'Abierta' : (c.todo || c.m || c.t) ? 'Cerrada' : fe && fe.tipo !== 'puente' ? 'Cerrada (feriado)' : fe && fe.tipo === 'puente' && c.cerrarPuente ? 'Cerrada' : 'Abierta';
+        var sel = el('select', { class: 'opo-sel', style: 'max-width:200px' }, [['auto', fe ? (fe.tipo === 'puente' ? 'Abierta (no laborable)' : 'Cerrada (feriado)') : 'Abierta'], ['todo', 'Cerrada todo el día'], ['m', 'Cerrada a la mañana'], ['t', 'Cerrada a la tarde'], ['abierta', 'Abierta (con guardias)']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
+        sel.value = c.abierta ? 'abierta' : c.todo || (c.cerrarPuente && fe) ? 'todo' : c.m && !c.t ? 'm' : c.t && !c.m ? 't' : c.m && c.t ? 'todo' : 'auto';
+        sel.addEventListener('change', function () { var v = sel.value, keep = (cfg[f] || {}).motivo || ''; if (v === 'auto') delete cfg[f]; else cfg[f] = v === 'abierta' ? { abierta: true, motivo: keep } : v === 'todo' ? { todo: true, cerrarPuente: !!fe, motivo: keep } : (function () { var o = { motivo: keep }; o[v] = true; return o; })(); draw(); });
+        var mot = el('input', { type: 'text', value: c.motivo || '', placeholder: fe ? fe.n : 'Motivo (ej.: capacitación, fin de año)' }); mot.addEventListener('change', function () { if (!cfg[f]) cfg[f] = {}; cfg[f].motivo = mot.value.trim(); });
+        var del = !fe ? el('button', { type: 'button', class: 'tas-del', onclick: function () { delete cfg[f]; draw(); } }, icon('trash', 13), 'Quitar') : null;
+        return el('div', { class: 'fer-r' + (/Cerrada/.test(est) ? ' cerr' : '') }, el('div', { class: 'fer-f' }, el('b', { text: guaDia(f) + '/' + f.slice(2, 4) }), el('span', { class: 'sm', text: fe ? fe.n : 'Día cargado por la oficina' })), sel, mot, del || el('span'));
+      }));
+    }
+    draw();
+    var nf = el('input', { type: 'date', min: hoy });
+    showModal('Feriados y días con la oficina cerrada', el('div', { class: 'pre-form' },
+      el('p', { class: 'sm', text: 'Los feriados nacionales se cargan solos y esos días no se pueden tomar guardias. Los días no laborables (puentes) quedan abiertos salvo que los cierres. También podés cerrar cualquier día o turno por otro motivo.' }),
+      el('div', { class: 'row-wrap' }, nf, el('button', { type: 'button', class: 'btn', onclick: function () { var f = nf.value; if (!f) return; if (!cfg[f]) cfg[f] = { todo: true, motivo: '' }; nf.value = ''; draw(); } }, icon('plus', 14), 'Cerrar otro día')), box),
+      [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () {
+          gSaveConf({ guaCierres: cfg }); closeModal(true);
+          setTimeout(function () {
+            var afect = G.guardias.filter(function (g) { return g.fecha >= todayStr() && guaCerrado(g.fecha, g.turno); });
+            if (afect.length) showModal('Guardias en días cerrados', el('div', { class: 'pre-form' }, el('p', { text: afect.length + (afect.length === 1 ? ' guardia ya tomada cae' : ' guardias ya tomadas caen') + ' en un día o turno cerrado:' }),
+              el('ul', {}, afect.map(function (g) { return el('li', { text: guaDia(g.fecha) + ' ' + GUA_T[g.turno].h + ' · ' + (g.nombre || aseName(g.aseId)) + ' · ' + guaCerrado(g.fecha, g.turno) }); })),
+              el('p', { class: 'sm', text: 'Si las liberás, se borran del calendario de cada asesor.' })),
+              [el('button', { type: 'button', class: 'btn ghost', text: 'Dejarlas', onclick: function () { closeModal(null); } }), el('button', { type: 'button', class: 'btn primary', text: 'Liberarlas', onclick: function () { afect.forEach(function (g) { guaDel(g.id); }); closeModal(true); toast('Guardias liberadas.'); gRenderView(); } })]);
+            try { portalSyncAll(); } catch (e) {} gRenderView();
+          }, 300);
+        } })]);
+  }
+  renderGua = (function (o) { return function (box) {
+    o(box);
+    try { Array.prototype.slice.call(box.childNodes).forEach(function (n) { if (n.nodeType === 3 && n.textContent.trim() === 'null') n.remove(); }); } catch (e) {}
+    try { var h = box.querySelector('.kpis'); if (h) h.after(el('div', { class: 'row-wrap fer-bar' }, el('button', { type: 'button', class: 'btn', onclick: guaCierresPanel }, icon('calendar', 16), 'Feriados y días cerrados'), (function () { var hoy = todayStr(), fm = ferMapa(), nx = Object.keys(fm).filter(function (f) { return f >= hoy && fm[f].tipo !== 'puente'; }).sort()[0]; return nx ? el('span', { class: 'sm', text: 'Próximo feriado: ' + guaDia(nx) + ' · ' + fm[nx].n }) : null; })())); } catch (e) {}
+  }; })(renderGua);
+  /* ===================== Rol recepción: solo datos de asesores, guardias y onboarding ===================== */
+  var RECEP = ['juntos@coldwellbanker.com.ar'];
+  function esRecep() { return !window.ASE_MODE && RECEP.indexOf(miMail()) >= 0; }
+  canGestion = (function (o) { return function () { if (esRecep()) return false; return o.apply(this, arguments); }; })(canGestion);
+  var RECEP_V = { gua: 1, onb: 1, ase: 1 };
+  /* el menú lo arma el código base: lo ajustamos cada vez que cambia */
+  var recepBusy = false;
+  function recepEnforce() {
+    if (recepBusy || !esRecep()) return; recepBusy = true;
+    try {
+      document.body.classList.add('recep');
+      document.querySelectorAll('.vbtn[data-v]').forEach(function (b) { if (b.closest('#aseSide')) return; var v = !RECEP_V[b.getAttribute('data-v')]; if (b.hidden !== v) b.hidden = v; });
+      document.querySelectorAll('.vgl-g').forEach(function (g) { if (!g.hidden) g.hidden = true; });
+      if (!RECEP_V[view]) { var g = document.querySelector('.vbtn[data-v=gua]'); if (g) setTimeout(function () { g.click(); }, 0); }
+    } finally { recepBusy = false; }
+  }
+  gRefresh = (function (o) { return function () { var r = o.apply(this, arguments); recepEnforce(); return r; }; })(gRefresh);
+  /* Asesores: lista simple, sin números del negocio */
+  renderAse = (function (o) { return function (box) {
+    if (!esRecep()) return o.apply(this, arguments);
+    var q = gF.recQ || '', inp = el('input', { type: 'search', class: 'opo-q', placeholder: 'Buscar asesor…', value: q });
+    inp.addEventListener('input', function () { gF.recQ = inp.value; keepFocusRender(function () { gRenderView(); }); });
+    var L = G.asesores.filter(function (a) { return a.activo !== false && (!q || norm(aseFull(a) + ' ' + (a.mail || '') + ' ' + (a.tel || '')).indexOf(norm(q)) >= 0); }).sort(function (a, b) { return aseFull(a).localeCompare(aseFull(b), 'es'); });
+    box.replaceChildren(gHead('Asesores', L.length + ' activos · datos de contacto y legajo'), el('div', { class: 'row-wrap', style: 'margin-bottom:12px' }, inp),
+      el('div', { class: 'mx-wrap' }, el('table', { class: 'g-rank inm-t' }, el('thead', {}, el('tr', {}, ['Asesor', 'Mail', 'Teléfono', 'Ingreso'].map(function (h) { return el('th', { text: h }); }))),
+        el('tbody', {}, L.map(function (a) { return el('tr', { style: 'cursor:pointer', onclick: function () { openAse(a.id, 'datos'); } }, el('th', {}, el('span', { class: 'mx-agent' }, aseAv(a.id), el('b', { text: aseFull(a) }))), el('td', { text: a.mail || '—' }), el('td', { text: a.tel || '—' }), el('td', { text: a.ingreso ? dmy(a.ingreso) : '—' })); })))));
+  }; })(renderAse);
+  /* Perfil: solo la pestaña Datos, sin split, objetivos, accesos ni vista del asesor */
+  fillAse = (function (o) { return function () {
+    if (esRecep() && gOpen && gOpen.t === 'ase') gOpen.tab = 'datos';
+    var r = o.apply(this, arguments);
+    if (!esRecep() || !gOpen || gOpen.t !== 'ase') return r;
+    try {
+      document.querySelectorAll('#gpTabs [role=tab], #gpTabs button').forEach(function (b) { if (!/Datos/.test(b.textContent)) b.remove(); });
+      var sv = $('#gpSub .ase-ver'); if (sv) sv.remove();
+      var body = $('#gpBody');
+      Array.prototype.slice.call(body.querySelectorAll('.g-sec, section')).forEach(function (s) { var h = s.querySelector('.g-sec-h, h3'); var t = h ? h.textContent : ''; if (/Condiciones|Acceso|Portal|Estado en la oficina/i.test(t)) s.remove(); });
+      body.querySelectorAll('.pw-box, .g-splits').forEach(function (x) { x.remove(); });
+      Array.prototype.slice.call(document.querySelectorAll('#gp button')).forEach(function (b) { if (/Ver como lo ve|Dar de baja|Unificar|Eliminar de la nómina/i.test(b.textContent)) b.remove(); });
+      Array.prototype.slice.call(document.querySelectorAll('#gpSub .tag, #gpSub .pill, #gpSub [class*=pill]')).forEach(function (x) { if (/objetivo|ritmo|atrasad|debajo|encima/i.test(x.textContent)) x.remove(); });
+      document.querySelectorAll('#gp .panel-foot button, #gp footer button').forEach(function (b) { if (/Dar de baja/i.test(b.textContent)) b.remove(); });
+    } catch (e) {}
+    return r;
+  }; })(fillAse);
+  /* nada de tareas automáticas desde la cuenta de recepción */
+  pwAuto = (function (o) { return function () { if (esRecep()) return; return o.apply(this, arguments); }; })(pwAuto);
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
