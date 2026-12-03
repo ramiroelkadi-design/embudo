@@ -1514,6 +1514,14 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
 #gpBody > .g-pane > p.sm, #gpBody > .g-pane > .banner-lite, #gpBody > .g-pane > .gua-nav, #gpBody > .g-pane > .gua-wrap { margin-left: 20px; margin-right: 20px; }
 .cie-volver { margin-right: auto; font-size: 13px; }
 .tas-row .tag { margin-right: 4px; }
+.g-card .g-rank th[scope=row], .g-sec .g-rank th[scope=row] { background: inherit; }
+@media (max-width: 899px) {
+  .v-g .top { flex-wrap: nowrap; }
+  .v-g .brand { min-width: 0; }
+  .v-g .brand h1 { min-width: 0; }
+  .v-g .brand h1 #pageTitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .v-g .tools { flex-wrap: nowrap; }
+}
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -5138,7 +5146,7 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     else if (view === 'cc') renderCc(box);
     else if (view === 'cap') renderCap(box);
     else if (view === 'tas') renderTas(box);
-    try { if (window.matchMedia('(max-width: 899px)').matches && typeof tablaLabels === 'function') tablaLabels(box); } catch (e) {}
+    try { if (typeof tablaLabels === 'function') tablaLabels(box); } catch (e) {}
   }
   function gHead(title, sub, actions) {
     return el('div', { class: 'g-head' },
@@ -6830,7 +6838,8 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     function cell(v, k) { if (v == null || Math.abs(v) < 0.5) return el('td', { class: 'sm', text: 'Al día' }); return el('td', { class: v > 0 ? 'cc-pos' : 'cc-neg', text: (v < 0 ? '−' : '+') + money(Math.abs(v), k) }); }
     return el('div', { class: 'g' },
       el('div', { class: 'kpis' },
-        kpi('La oficina debe (U$S)', usd(rows.reduce(function (t, r) { return t + Math.max(0, r.s['U$S'] || 0); }, 0)), 'Liquidaciones pendientes de pago'),
+        (function () { var enC = rows.reduce(function (t, r) { return t + Math.max(0, r.s['U$S'] || 0); }, 0), pl = 0, n = 0; try { ccPend().forEach(function (p) { if (list.indexOf(p.a) >= 0 && (p.l.mon || 'U$S') === 'U$S') { pl += p.l.neto; n++; } }); } catch (e) {}
+          return kpi('La oficina debe (U$S)', usd(enC + pl), n ? usd(enC) + ' en la cuenta + ' + usd(pl) + ' por liquidar (' + n + ')' : 'Saldo a favor de los asesores en la cuenta'); })(),
         kpi('Le deben a la oficina ($)', money(rows.reduce(function (t, r) { return t + Math.max(0, -(r.s['$'] || 0)); }, 0), '$'), 'Fotografías, destacados y otros cargos'),
         el('div', { class: 'kpi cc-bulk' }, el('span', { class: 'kpi-l', text: 'Cargos del mes' }), el('button', { type: 'button', class: 'btn primary', onclick: function () { movForm({ asesorIds: [], tipo: 'cargo', bulk: true }); } }, icon('plus', 16), 'Cargar a varios asesores'), el('span', { class: 'kpi-s', text: 'Ej.: destacados de Zonaprop del mes' }))),
       el('div', { class: 'mx-wrap' }, el('table', { class: 'g-rank cc-all' },
@@ -8127,6 +8136,21 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     var j = await window.claude.aiRaw(body, tools && tools.some(function (x) { return /web_fetch/.test(x.type); }) ? ['web-fetch-2025-09-10'] : null);
     return (j.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n');
   }
+  function compAviso(t, c) {
+    var s = t.s || {}, d = km(s, c);
+    if (d != null) return d > 2 ? { k: 'lejos', txt: 'A ' + (d >= 10 ? Math.round(d) : String(Math.round(d * 10) / 10).replace('.', ',')) + ' km', tip: 'Está lejos del inmueble: revisá si es comparable' } : null;
+    var sl = norm(s.loc || ''), cl = norm(c.loc || '');
+    if (sl && cl && sl !== cl && sl.indexOf(cl) < 0 && cl.indexOf(sl) < 0) return { k: 'loc', txt: 'Otra localidad: ' + c.loc, tip: 'No está en la misma localidad que el inmueble' };
+    if (c.lat == null && !cl) return { k: 'sin', txt: 'Sin ubicación', tip: 'No sabemos dónde está: no se puede controlar la distancia. Editalo y cargá la dirección o la localidad.' };
+    return null;
+  }
+  function compAvisoTag(t, c) { var a = compAviso(t, c); return a ? el('span', { class: 'tag warn', title: a.tip, text: a.txt }) : null; }
+  function tasMuestraBanner(t, r) {
+    var av = (t.comps || []).filter(function (c) { return c.incl !== false && compAviso(t, c); }).length, msg = [];
+    if (r.n && r.n < 4) msg.push('Muestra baja: ' + (r.n === 1 ? 'el valor sale de 1 solo comparable' : 'el valor sale de ' + r.n + ' comparables') + '. Con menos de 4 es poco confiable.');
+    if (av) msg.push(av === 1 ? '1 comparable en uso está lejos, en otra localidad o sin ubicación.' : av + ' comparables en uso están lejos, en otra localidad o sin ubicación.');
+    return msg.length ? el('div', { class: 'banner-lite warn' }, el('span', { text: msg.join(' ') })) : null;
+  }
   function sujetoTxt(s) { return [s.tipo || 'propiedad', s.amb ? s.amb + ' ambientes' : '', s.m2c ? s.m2c + ' m² cubiertos' : '', s.m2t ? s.m2t + ' m² totales' : '', s.antig ? s.antig + ' años de antigüedad' : '', s.estado ? 'estado ' + s.estado : '', s.cochera ? 'con cochera' : '', s.dir ? 'en ' + s.dir : '', s.loc ? s.loc : ''].filter(Boolean).join(', '); }
   function revGeo(p) {
     geoQ = geoQ.then(function () { return new Promise(function (r) { setTimeout(r, 1100); }); });
@@ -8343,14 +8367,14 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
         var v = compM2(c, cf), u = compUSD(c);
         function borrar() { var cur = gGet('tasaciones', t.id) || t, prev = (cur.comps || []).slice(); gUpd('tasaciones', t.id, { comps: prev.filter(function (x) { return x.id !== c.id; }) }); gFill(); toast('Comparable borrado: ' + (c.dir || c.titulo || 'sin dirección') + '.', { action: { label: 'Deshacer', fn: function () { gUpd('tasaciones', t.id, { comps: prev }); gFill(); } } }); }
         return el('tr', { class: c.incl === false ? 'off' : '' }, el('td', { class: 'tas-c0' }, inc, el('button', { type: 'button', class: 'tas-del', title: 'Borrar este comparable', 'aria-label': 'Borrar este comparable', onclick: borrar }, icon('trash', 15), 'Borrar')),
-          el('th', { scope: 'row' }, el('div', { class: 'tas-cn2' }, compThumb(c), el('div', { class: 'tas-cn' }, c.url ? el('a', { href: c.url, target: '_blank', rel: 'noopener', text: c.dir || c.titulo || 'Ver aviso' }) : el('b', { text: c.dir || '–' }), c.fuera ? el('span', { class: 'tag warn', text: 'Fuera de la zona' }) : (function () { var d = km(t.s || {}, c); return d != null && d > 2 ? el('span', { class: 'tag warn', title: 'Está lejos del inmueble: revisá si es comparable', text: 'A ' + (d >= 10 ? Math.round(d) : String(Math.round(d * 10) / 10).replace('.', ',')) + ' km' }) : null; })(), el('span', { class: 'sm', text: [SRC_LBL[c.src] || c.src, c.portal, c.loc, c.tipo, c.amb ? c.amb + ' amb.' : '', c.nota].filter(Boolean).join(' · ') })))),
+          el('th', { scope: 'row' }, el('div', { class: 'tas-cn2' }, compThumb(c), el('div', { class: 'tas-cn' }, c.url ? el('a', { href: c.url, target: '_blank', rel: 'noopener', text: c.dir || c.titulo || 'Ver aviso' }) : el('b', { text: c.dir || '–' }), c.fuera ? el('span', { class: 'tag warn', text: 'Fuera de la zona' }) : compAvisoTag(t, c), el('span', { class: 'sm', text: [SRC_LBL[c.src] || c.src, c.portal, c.loc, c.tipo, c.amb ? c.amb + ' amb.' : '', c.nota].filter(Boolean).join(' · ') })))),
           el('td', {}, n('m2c')), el('td', {}, n('m2t')), el('td', {}, c.mon === '$' ? el('span', {}, n('precio'), el('span', { class: 'sm', text: ' $ → ' + (u ? usdK(u) : '') })) : n('precio')), el('td', {}, es),
           el('td', {}, n('aj', 100)), el('td', { class: 'num' }, el('b', { text: v ? usd(v) : '–' }), null),
           el('td', { class: 'tas-acts' }, semDot(c), el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Editar', onclick: function () { compForm(gGet('tasaciones', t.id) || t, c, c.id); } }), el('button', { type: 'button', class: 'btn ghost sm-btn tas-del2', text: 'Borrar', onclick: borrar })));
       })))) : el('p', { class: 'hint', text: 'Todavía no sumaste comparables.' });
     var nInc = comps.filter(function (c) { return c.incl !== false; }).length;
     var sel = sect('Comparables elegidos (' + comps.length + ')', [
-      comps.length && nInc < 4 ? el('div', { class: 'banner-lite warn' }, el('span', { text: 'Muestra baja: ' + (nInc === 1 ? 'hay 1 comparable en uso' : 'hay ' + nInc + ' comparables en uso') + '. Con menos de 4 el valor es poco confiable; sumá más si podés.' })) : null,
+      comps.length ? tasMuestraBanner(t, tasCalc(t)) : null,
       el('div', { class: 'tas-filt' }, fld('Coef. m² descubiertos', ninp(cf.coef, 'coef', 1), '0,5 = cuentan la mitad')),
       el('p', { class: 'sm', text: 'Ajuste %: corregí por ubicación, estado, antigüedad, cochera, piso, etc. (ej.: −5 si el comparable es mejor que el inmueble). U$S/m² ajustado = precio × (1 + ajuste) ÷ m² homogeneizados.' }),
       tbl, comps.length ? el('div', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn primary', text: 'Ver el resultado', onclick: function () { gOpen.tab = 'res'; gFill(); } })) : null]);
@@ -8368,7 +8392,7 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     var mx = Math.max.apply(null, vals.map(function (x) { return x.v; }).concat([1]));
     var concl = el('textarea', { rows: 4, placeholder: 'Conclusión para el informe: por qué este valor, fortalezas y debilidades del inmueble, estrategia de precio…' }); concl.value = t.concl || ''; concl.addEventListener('change', function () { gUpd('tasaciones', t.id, { concl: concl.value }); });
     gBody([el('div', { class: 'g-pane' },
-      r.n ? null : el('p', { class: 'banner-lite warn', text: 'Sumá comparables con precio y superficie para calcular el valor.' }),
+      r.n ? tasMuestraBanner(t, r) : el('p', { class: 'banner-lite warn', text: 'Sumá comparables con precio y superficie para calcular el valor.' }),
       el('div', { class: 'kpis two' },
         kpi('Valor de mercado estimado', r.valorF ? usd(r.valorF) : '–', r.lo && r.hi ? 'Rango ' + usdK(r.lo) + ' – ' + usdK(r.hi) : ''),
         kpi('Precio de publicación sugerido', r.pubF ? usd(r.pubF) : '–', (+t.pubFinal ? 'Definido a mano' : 'Igual al valor de mercado: si querés otro, cargalo abajo')),
@@ -8377,7 +8401,7 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
       sect('Ajustes', [el('div', { class: 'grid' }, fld('Base del cálculo', bsel), cf.base === 'manual' ? fld('U$S/m² a mano', money0('m2man')) : null, fld('m² homogeneizados (opcional)', shI)),
         el('div', { class: 'grid' }, fld('Valor final de mercado (opcional)', money0('valorFinal', r.valor ? 'Calculado: ' + usd(r.valor) : '')), fld('Precio de publicación final (opcional)', money0('pubFinal', r.pub ? 'Calculado: ' + usd(r.pub) : '')))]),
       vals.length ? sect('U$S/m² de cada comparable', [el('div', { class: 'hbars tas-hb' }, vals.map(function (x) { return el('div', { class: 'hbar' }, el('span', { class: 'hbar-l', text: (x.c.dir || x.c.titulo || '–') + (x.c.estado === 'vendida' ? ' (vendida)' : '') }), el('span', { class: 'hbar-t' }, el('i', { style: 'width:' + Math.round(x.v * 100 / mx) + '%;background:' + (x.c.estado === 'vendida' ? '#30a46c' : 'var(--accent)') })), el('b', { text: usd(x.v) })); })),
-        r.base ? el('p', { class: 'sm', text: 'Valor aplicado: ' + usd(r.base) + '/m². Verde: vendidas; azul: publicadas.' }) : null]) : null,
+        r.base ? el('p', { class: 'sm', text: 'Valor aplicado: ' + usd(r.base) + '/m².' + (function () { var hv = vals.some(function (x) { return x.c.estado === 'vendida'; }), hp = vals.some(function (x) { return x.c.estado !== 'vendida'; }); return hv && hp ? ' Verde: vendidas; azul: publicadas.' : hv ? ' Todas son vendidas.' : ' Todas son publicadas.'; })() }) : null]) : null,
       sect('Conclusión', [concl]),
       el('div', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn primary', onclick: function () { tasPdfOut(gGet('tasaciones', t.id) || t); } }, 'Generar informe PDF'), el('button', { type: 'button', class: 'btn', text: 'Copiar resumen', onclick: function () { copyText(tasResumen(gGet('tasaciones', t.id) || t)); } })))]);
   }
@@ -11472,7 +11496,7 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
       t.classList.add('t-cards');
     });
   }
-  gBody = (function (o) { return function () { var r = o.apply(this, arguments); try { if (window.ASE_MODE) tablaLabels($('#gpBody')); } catch (e) {} return r; }; })(gBody);
+  gBody = (function (o) { return function () { var r = o.apply(this, arguments); try { tablaLabels($('#gpBody')); } catch (e) {} return r; }; })(gBody);
   /* ----- prelistings: motivo, valuación y seguimiento ----- */
   var PRE_MOT = { precio: ['No aceptó el valor de la tasación', 60], comision: ['No aceptó la comisión', 45], exclusiva: ['No quiso exclusividad', 60], papeles: ['Papeles no listos (sucesión, etc.)', 120], tiempo: ['Todavía no decidió vender', 90], otra: ['Eligió otra inmobiliaria', 120], otro: ['Otro motivo', 60] };
   var PRE_VAL = { '': 'Sin valuación', sis: 'Tasación hecha en la plataforma', ext: 'Tasación de otro sistema (archivo)', man: 'Carga manual' };
@@ -12633,10 +12657,10 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
   tasPdfOut = (function (o) { return async function (t) {
     try {
       var r = tasCalc(t), n = r && r.n || 0, msg = [];
-      var lejos = (t.comps || []).filter(function (c) { if (c.incl === false) return false; var d = km(t.s || {}, c); return d != null && d > 2; });
+      var lejos = (t.comps || []).filter(function (c) { return c.incl !== false && compAviso(t, c); });
       if (n < 4) msg.push(n ? 'La tasación tiene ' + n + (n === 1 ? ' comparable' : ' comparables') + '. Con menos de 4 el valor es poco confiable.' : 'La tasación no tiene comparables.');
-      if (lejos.length) msg.push(lejos.length + (lejos.length === 1 ? ' comparable está' : ' comparables están') + ' a más de 2 km del inmueble (' + lejos.slice(0, 3).map(function (c) { return c.dir || 'sin dirección'; }).join(', ') + (lejos.length > 3 ? '…' : '') + ').');
-      if (msg.length) { var ok = await confirmBox(n < 4 ? 'Muestra baja' : 'Comparables lejanos', msg.join(' ') + ' ¿Generar el informe igual?', 'Generar igual'); if (!ok) return; }
+      if (lejos.length) msg.push(lejos.length + (lejos.length === 1 ? ' comparable está' : ' comparables están') + ' lejos, en otra localidad o sin ubicación (' + lejos.slice(0, 3).map(function (c) { return c.dir || 'sin dirección'; }).join(', ') + (lejos.length > 3 ? '…' : '') + ').');
+      if (msg.length) { var ok = await confirmBox(n < 4 ? 'Muestra baja' : 'Revisá los comparables', msg.join(' ') + ' ¿Generar el informe igual?', 'Generar igual'); if (!ok) return; }
     } catch (e) {}
     return o.apply(this, arguments);
   }; })(tasPdfOut);
@@ -12713,6 +12737,18 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
     });
     return L.sort(function (a, b) { return String(a.c.fecha) < String(b.c.fecha) ? -1 : 1; });
   }
+  function liqMonto(c, aid) {
+    var m = G.movimientos.filter(function (x) { return x.cierreId === c.id && x.asesorId === aid && x.concepto === 'liquidacion'; })[0];
+    if (m && +m.monto) return { neto: Math.abs(+m.monto), mon: m.moneda || m.mon || c.moneda || 'U$S' };
+    var l = null; try { l = cierreLiqDe(c, aid); } catch (e) {}
+    if (l && l.neto > 0.5) return l;
+    try { var k = calcCierre(c), g = k.agBy && k.agBy[aid]; if (g && g.liq > 0.5) return { neto: g.liq, mon: c.moneda || 'U$S' }; var sh = cShare(c, aid); if (k.aLiquidar > 0.5 && sh) return { neto: k.aLiquidar * sh, mon: c.moneda || 'U$S' }; } catch (e) {}
+    return null;
+  }
+  /* tablas → tarjetas en el celular, en cualquier vista que se redibuje */
+  renderAse = (function (o) { return function (box) { var r = o.apply(this, arguments); try { tablaLabels(box || $('#gview')); } catch (e) {} return r; }; })(renderAse);
+  renderCc = (function (o) { return function (box) { var r = o.apply(this, arguments); try { tablaLabels(box || $('#gview')); } catch (e) {} return r; }; })(renderCc);
+  renderTas = (function (o) { return function (box) { var r = o.apply(this, arguments); try { tablaLabels(box || $('#gview')); } catch (e) {} return r; }; })(renderTas);
   if (window.__FB_MOCK) { window.__pendLiq = function (a) { return pendLiq(a); }; window.__dbgC = function (c, aid) { return [cShare(c, aid), c.liquidado, c.sinFirma, G.cierres.indexOf(c)]; }; }
   aseCuenta = (function (o) { return function (a) {
     var r = o.apply(this, arguments);
@@ -12740,12 +12776,12 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
       var sec = el('section', { class: 'g-sec g-card cc-pend cc-liq' },
         el('div', { class: 'g-card-h' }, el('h3', { class: 'g-sec-h', text: 'Liquidadas en ' + y + ' (' + L.length + ')' })),
         L.length ? el('div', { class: 'g-links' }, L.slice(0, gF.ccLiqAll ? 999 : 6).map(function (c) {
-          var mov = yaLiquidado(c, a.id), l = null; try { l = cierreLiqDe(c, a.id); } catch (e) {}
+          var mov = yaLiquidado(c, a.id), l = liqMonto(c, a.id);
           return el(V ? 'div' : 'button', V ? { class: 'g-link' } : { type: 'button', class: 'g-link', onclick: function () { openCie(c.id); } }, el('b', { text: c.direccion || 'Sin dirección' }),
             el('span', { class: 'sm', text: 'Firmada el ' + dmy(c.fecha) + (l ? ' · ' + money(l.neto, l.mon) : '') + (c.liquidadoEl ? ' · liquidada el ' + dmy(String(c.liquidadoEl).slice(0, 10)) : '') + (mov ? ' · en los movimientos' : ' · pagada por fuera de la cuenta') }));
         })) : el('p', { class: 'sm', text: V ? 'Todavía no te liquidaron operaciones este año.' : 'Todavía no se le liquidaron operaciones este año.' }),
         L.length > 6 && !gF.ccLiqAll ? el('button', { type: 'button', class: 'linkish', text: 'Ver las ' + L.length, onclick: function () { gF.ccLiqAll = true; gFill(); } }) : null,
-        sinMov ? el('p', { class: 'sm', text: (sinMov === 1 ? 'Una se marcó' : sinMov + ' se marcaron') + ' como liquidada en el cierre sin pasar por la cuenta corriente, por eso no suma al saldo. ' + (V ? 'Es normal en las operaciones cargadas antes de usar la plataforma.' : 'Para que figure en los movimientos, usá "Liquidar operación".') }) : null);
+        sinMov ? el('p', { class: 'sm', text: (sinMov === 1 ? 'Una se marcó como liquidada' : sinMov + ' se marcaron como liquidadas') + ' en el cierre sin pasar por la cuenta corriente, por eso no suma al saldo. ' + (V ? 'Es normal en las operaciones cargadas antes de usar la plataforma.' : 'Para que figure en los movimientos, usá "Liquidar operación".') }) : null);
       var after = pane.querySelector('.cc-pend:not(.cc-liq)') || pane.querySelector('.kpis');
       if (after) after.after(sec); else pane.prepend(sec);
     } catch (e) {}
