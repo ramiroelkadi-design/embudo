@@ -1528,6 +1528,11 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
 :root[data-theme="dark"] .banner-lite.warn { background: #3a2c10; color: #ffd98a; border-color: #6b5220; }
 :root[data-theme="dark"] .banner-lite.bad { background: #3a1414; color: #ffb4b4; border-color: #6b2a2a; }
 .g-rank td.cc-who { text-align: left; vertical-align: middle; } .g-rank.cc-t td, .g-rank.cc-t th { vertical-align: middle; }
+/* celular: notificaciones dentro de la pantalla y menú lateral sin mover el fondo */
+@media (max-width: 599px) { .notif-h { flex-wrap: wrap; } .notif-h .row-wrap { gap: 4px 14px; } }
+html:has(body.side-open), body.side-open { overflow: hidden; overscroll-behavior: none; }
+body.side-open #sideScrim { touch-action: none; }
+@media (max-width: 899px) { .side { overflow-y: auto; overscroll-behavior: contain; } }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -10864,7 +10869,8 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
           el('span', { class: 'notif-dot' }), el('span', { class: 'notif-tx' }, el('b', { text: x.txt }), x.sub ? el('span', { class: 'sm', text: x.sub }) : null), el('span', { class: 'sm notif-t', text: relTxt(x.t) }));
       })) : el('p', { class: 'hint', style: 'padding:14px', text: 'No tenés notificaciones de los últimos 30 días.' }));
     document.body.append(pop);
-    var r = _nb.getBoundingClientRect(); pop.style.top = (r.bottom + 6) + 'px'; pop.style.right = Math.max(8, innerWidth - r.right) + 'px';
+    var r = _nb.getBoundingClientRect(); pop.style.top = (r.bottom + 6) + 'px';
+    if (innerWidth < 600) { pop.style.left = '8px'; pop.style.right = '8px'; pop.style.width = 'auto'; pop.style.maxHeight = (innerHeight - r.bottom - 20) + 'px'; } else pop.style.right = Math.max(8, innerWidth - r.right) + 'px';
     setTimeout(function () { document.addEventListener('click', function f(ev) { if (!pop.contains(ev.target)) { pop.remove(); document.removeEventListener('click', f); } }); }, 0);
   }
   var _nlq = {}, _nlt = 0;
