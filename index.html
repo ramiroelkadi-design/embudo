@@ -4886,6 +4886,7 @@ body.side-open #sideScrim { touch-action: none; }
     gCols.ajustes = gDb.collection('ajustes');
     gCols.ajustes.onSnapshot(function (sn) {
       sn.docs.forEach(function (d) { if (d.id === 'gestion') { gConf = Object.assign(JSON.parse(JSON.stringify(GCONF_DEF)), d.data() || {}); } });
+      gReady.ajustes = true;
       gRefresh();
     }, function () {});
   }
@@ -4923,7 +4924,15 @@ body.side-open #sideScrim { touch-action: none; }
   }
   function gSaveConf(fields) {
     Object.assign(gConf, fields);
-    if (gDb) return gW(gCols.ajustes.doc('gestion').set(JSON.parse(JSON.stringify(gConf))));
+    if (gDb) {
+      /* solo se escriben los campos que cambian, sobre lo que hay guardado: así una pestaña vieja o recién abierta no pisa el resto de los ajustes */
+      var ref = gCols.ajustes.doc('gestion'), f = JSON.parse(JSON.stringify(fields));
+      Object.keys(fields).forEach(function (k) { if (fields[k] === undefined) f[k] = null; });
+      return gW(Promise.resolve().then(function () { return ref.update(f); }).catch(function (e) {
+        if (gReady.ajustes) return ref.set(JSON.parse(JSON.stringify(gConf)));
+        throw e;
+      }));
+    }
     lsSet('embudo-g-conf', JSON.stringify(gConf)); return Promise.resolve();
   }
   function gLog(o, text) { var h = (o.historial || []).slice(-60); h.push({ t: new Date().toISOString(), por: meName() || '', texto: text }); return h; }
@@ -9933,7 +9942,7 @@ body.side-open #sideScrim { touch-action: none; }
   var RATE_DEF = { mart: 0.04, fran: 0.085, iibb: 0.055, abao: 0.06 };
   function rate(k) { var v = gConf[k]; return v != null && v !== '' && isFinite(+v) ? +v : RATE_DEF[k]; }
   var _iibbMig = false;
-  gRefresh = (function (o) { return function () { var r = o.apply(this, arguments); try { if (!_iibbMig && gDb && !window.ASE_MODE && canGestion() && gReady.asesores && !gConf.iibbMig) { _iibbMig = true; var f = { iibbMig: true }; if (+gConf.iibb === 0.04 || gConf.iibb == null) f.iibb = 0.055; gSaveConf(f); } } catch (e) {} return r; }; })(gRefresh);
+  gRefresh = (function (o) { return function () { var r = o.apply(this, arguments); try { if (!_iibbMig && gDb && !window.ASE_MODE && canGestion() && gReady.asesores && gReady.ajustes && !gConf.iibbMig) { _iibbMig = true; var f = { iibbMig: true }; if (+gConf.iibb === 0.04 || gConf.iibb == null) f.iibb = 0.055; gSaveConf(f); } } catch (e) {} return r; }; })(gRefresh);
 
   /* Red Coldwell Banker: también se reconoce por el nombre */
   inmobRed = function (n) { var x = listFind('inmobiliarias', n); return !!(x && x.red) || /coldwell|\bc\.?b\.?\b/i.test(String(n || '')); };
