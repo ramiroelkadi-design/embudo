@@ -1550,6 +1550,11 @@ body.side-open #sideScrim { touch-action: none; }
 .inm-tab th, .inm-tab td { text-align: left !important; }
 .inm-one { display: grid; gap: 12px; min-width: min(460px, 80vw); }
 .inm-one textarea { width: 100%; font: inherit; }
+.inm-no-comp { color: #C62828 !important; }
+.g-rank tr:has(.inm-no-comp) { background: #FDF0F0; }
+:root[data-theme="dark"] .g-rank tr:has(.inm-no-comp) { background: #3a1818; }
+:root[data-theme="dark"] .inm-no-comp { color: #ff8a8a !important; }
+input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40,40,.12); }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -6092,7 +6097,7 @@ body.side-open #sideScrim { touch-action: none; }
   function fillCie() {
     var c = gRec(), isNew = !c, d = isNew ? gOpen.draft : c;
     var set = gSetter('cierres', function (f) {
-      var structural = ['operacion', 'puntas', 'compartida', 'moneda', 'asesores', 'facturado', 'liquidado', 'calc', 'juris', 'localidad', 'redCB', 'pctOtra', 'prop', 'valor', 'pctVend', 'pctComp', 'meses'].some(function (k) { return k in f; });
+      var structural = ['operacion', 'puntas', 'compartida', 'moneda', 'asesores', 'facturado', 'liquidado', 'calc', 'juris', 'localidad', 'redCB', 'pctOtra', 'prop', 'valor', 'pctVend', 'pctComp', 'meses', 'fechaReserva'].some(function (k) { return k in f; });
       if (structural) gFill(); else updCalcBox();
     });
     var opLbl = d.operacion === 'venta' ? PUNTAS : PUNTAS_ALQ;
@@ -6100,7 +6105,7 @@ body.side-open #sideScrim { touch-action: none; }
     var opSec = sect('Operación', [
       el('div', { class: 'grid' },
         fld('Fecha de firma', inDate(d.fecha, set, 'fecha')),
-        fld('Fecha de reserva', inDate(d.fechaReserva, set, 'fechaReserva'), 'Para el tiempo de operación'),
+        fld('Fecha de reserva (obligatoria)', (function () { var i = inDate(d.fechaReserva, set, 'fechaReserva'); i.id = 'gCieFRes'; if (!d.fechaReserva && !(d.reservaId && gGet('reservas', d.reservaId) && gGet('reservas', d.reservaId).fecha)) i.classList.add('need'); return i; })(), !d.fechaReserva && !(d.reservaId && gGet('reservas', d.reservaId) && gGet('reservas', d.reservaId).fecha) ? 'Falta: es obligatoria. Si no hubo reserva, poné la fecha de la oferta aceptada.' : 'Para el tiempo de operación'),
         fld('Operación', inSel(d.operacion || 'venta', Object.keys(OPS).map(function (k) { return [k, OPS[k]]; }), set, 'operacion')),
         fld('Puntas de la oficina', inSel(d.puntas || 'ambas', Object.keys(opLbl).map(function (k) { return [k, opLbl[k]]; }), set, 'puntas'))),
       fld('Dirección', inText(d.direccion, set, 'direccion', { id: 'gCieDir', placeholder: 'Calle y número' })),
@@ -6185,6 +6190,8 @@ body.side-open #sideScrim { touch-action: none; }
     if (!str(d.direccion)) return err('Falta la dirección.', '#gCieDir');
     if (!(d.asesores || []).length) return err('Elegí al menos un asesor.');
     if (!+d.valor && !+d.brutoManual) return err('Cargá el valor de cierre.');
+    var resD = d.reservaId ? gGet('reservas', d.reservaId) : null;
+    if (!d.fechaReserva && !(resD && resD.fecha)) return err('Cargá la fecha de reserva (cuándo se firmó la reserva). Si no hubo reserva, poné la fecha de la oferta aceptada.', '#gCieFRes');
     var o = applyCalc(clone(d));
     o.anio = yearOf(o.fecha); o.mes = monthOf(o.fecha); o.creado = new Date().toISOString(); o.creadoPor = meName();
     if (o.puntas === 'ambas' && !o.pctOtra) o.compartida = 'no';
@@ -12442,7 +12449,7 @@ body.side-open #sideScrim { touch-action: none; }
   listSel = (function (o) { return function (k, cur, onPick, ph) {
     var s = o.apply(this, arguments); if (k !== 'inmobiliarias') return s;
     var hint = el('span', { class: 'sm inm-hint' });
-    function upd() { var it = listFind('inmobiliarias', s.value); hint.textContent = it && it.comp != null ? (+it.comp >= 10 ? '' : 'Suelen compartir ' + String(it.comp).replace('.', ',') + '% del valor') + (it.nota ? (+it.comp >= 10 ? '' : ' · ') + it.nota : '') : (it && it.nota) || ''; hint.hidden = !hint.textContent; }
+    function upd() { var it = listFind('inmobiliarias', s.value); hint.textContent = it && it.comp != null ? (+it.comp === 0 ? 'No comparten' : +it.comp >= 10 ? '' : 'Suelen compartir ' + String(it.comp).replace('.', ',') + '% del valor') + (it.nota ? (+it.comp >= 10 ? '' : ' · ') + it.nota : '') : (it && it.nota) || ''; hint.hidden = !hint.textContent; hint.classList.toggle('inm-no-comp', !!(it && it.comp != null && it.comp !== '' && +it.comp === 0)); }
     s.addEventListener('change', upd); upd();
     return el('span', { class: 'inm-wrap' }, s, hint);
   }; })(listSel);
@@ -12533,7 +12540,7 @@ body.side-open #sideScrim { touch-action: none; }
         el('thead', {}, el('tr', {}, ['Inmobiliaria', hayComp ? 'Suelen compartir' : null, hayNota ? 'Notas' : null].filter(Boolean).map(function (h) { return el('th', { scope: 'col', text: h }); }))),
         el('tbody', {}, V.map(function (x) { return el('tr', {},
           el('th', { scope: 'row', 'data-l': 'Inmobiliaria' }, el('b', { text: x.n }), x.red ? el('span', { class: 'tag blue', style: 'margin-left:6px', text: 'Red CB' }) : null),
-          hayComp ? el('td', { 'data-l': 'Suelen compartir' }, x.comp != null ? el('b', { text: String(x.comp).replace('.', ',') + '%' }) : el('span', { class: 'sm', text: 'Sin dato' })) : null,
+          hayComp ? el('td', { 'data-l': 'Suelen compartir' }, x.comp != null && x.comp !== '' ? inmCompEl(x.comp) : el('span', { class: 'sm', text: 'Sin dato' })) : null,
           hayNota ? el('td', { 'data-l': 'Notas', class: 'sm' }, x.nota || '') : null); }))))
         : el('p', { class: 'sm', text: 'No hay inmobiliarias con ese nombre.' })))]);
   }
@@ -13036,7 +13043,7 @@ body.side-open #sideScrim { touch-action: none; }
         var st = inmobStats(x.n);
         return el('tr', { class: 'inm-tr', tabindex: '0', title: 'Editar ' + x.n, onclick: function () { inmEditOne(x.n); }, onkeydown: function (e) { if (e.key === 'Enter') inmEditOne(x.n); } },
           el('th', { scope: 'row', 'data-l': 'Inmobiliaria' }, el('b', { text: x.n }), x.red ? el('span', { class: 'tag blue', style: 'margin-left:6px', text: 'Red CB' }) : null),
-          el('td', { 'data-l': 'Suelen compartir' }, x.comp != null && x.comp !== '' ? el('b', { text: String(x.comp).replace('.', ',') + '%' }) : el('span', { class: 'sm', text: 'Sin dato' })),
+          el('td', { 'data-l': 'Suelen compartir' }, x.comp != null && x.comp !== '' ? inmCompEl(x.comp) : el('span', { class: 'sm', text: 'Sin dato' })),
           el('td', { 'data-l': 'Notas', class: 'sm' }, x.nota || ''),
           el('td', { 'data-l': 'Operaciones', class: 'sm' }, st.ops ? st.ops + (st.ops === 1 ? ' operación' : ' operaciones') + (st.ult ? ' · última ' + dmy(st.ult) : '') : '—'));
       })));
@@ -13085,6 +13092,7 @@ body.side-open #sideScrim { touch-action: none; }
         } })]);
     setTimeout(function () { try { pc.focus(); } catch (e) {} }, 60);
   }
+  function inmCompEl(v) { return +v === 0 ? el('b', { class: 'inm-no-comp', text: 'No comparten' }) : el('b', { text: String(v).replace('.', ',') + '%' }); }
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
