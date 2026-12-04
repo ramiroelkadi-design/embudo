@@ -1547,6 +1547,9 @@ body.side-open #sideScrim { touch-action: none; }
 .cie-blue-link { margin: 10px 2px 0; }
 .v-g #chips, .v-g #agenda, .v-g #board, .v-g .legend, .v-g #tstats { display: none !important; }
 .inm-tr { cursor: pointer; } .inm-tr:hover { background: var(--accent-soft); } .inm-tab td.sm { max-width: 420px; white-space: normal; }
+.inm-tab th, .inm-tab td { text-align: left !important; }
+.inm-one { display: grid; gap: 12px; min-width: min(460px, 80vw); }
+.inm-one textarea { width: 100%; font: inherit; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -5176,6 +5179,8 @@ body.side-open #sideScrim { touch-action: none; }
     var sh = saludos(1).length, b2 = $('#aseN'); if (b2) { b2.hidden = !sh; b2.textContent = sh; b2.title = sh ? sh + ' saludos para hoy o mañana' : ''; }
   }
   function gRenderView() {
+    if (view === 'cie' && gF._lastV !== 'cie') { if (!gF.cieKeep) { gF.cieY = new Date().getFullYear(); gF.cieM = new Date().getMonth() + 1; } gF.cieKeep = false; }
+    gF._lastV = view;
     var box = $('#gview');
     if (view === 'res') renderRes(box);
     else if (view === 'cie') renderCie(box);
@@ -5339,7 +5344,7 @@ body.side-open #sideScrim { touch-action: none; }
     var months = el('div', { class: 'onb-chips g-months', role: 'group', 'aria-label': 'Período' },
       el('button', { type: 'button', class: 'chip' + (!m ? ' on' : ''), 'aria-pressed': String(!m), onclick: function () { gF.cieM = 0; renderCie(box); } }, 'Todo ' + y),
       MES3.map(function (mm, i) {
-        var n = cierresDe(y, i + 1).length;
+        var n = cierresDe(y, i + 1).length + G.cierres.filter(function (c) { return c.borrador && yearOf(c.fecha) === y && monthOf(c.fecha) === i + 1; }).length;
         return el('button', { type: 'button', class: 'chip' + (m === i + 1 ? ' on' : ''), 'aria-pressed': String(m === i + 1), disabled: !n && (y > new Date().getFullYear() || (y === new Date().getFullYear() && i > new Date().getMonth())) ? true : null, onclick: function () { gF.cieM = i + 1; renderCie(box); } }, mm, n ? el('span', { class: 'n', text: n }) : null);
       }));
     var compBar = el('div', { class: 'stack', role: 'img', 'aria-label': 'Propias ' + s.comp.no + ', dentro de la red ' + s.comp.red + ', fuera de la red ' + s.comp.fuera + ', parte directa ' + (s.comp.directo || 0) },
@@ -5373,7 +5378,7 @@ body.side-open #sideScrim { touch-action: none; }
     var breakdown = el('div', {},
       miniTable('Por asesor · ' + perName, aks, function (k) { return aseName(k); }, byA, function (k) { if (gGet('asesores', k)) openAse(k); }));
     var q = norm(gF.cieQ);
-    var list = per.filter(function (c) { return cMatches(c, q) && (!gF.cieA || cShare(c, gF.cieA)); }).sort(function (a, b) { return String(a.fecha) < String(b.fecha) ? 1 : -1; });
+    var list = per.concat(G.cierres.filter(function (c) { return c.borrador && yearOf(c.fecha) === y && (!m || monthOf(c.fecha) === m); })).filter(function (c) { return cMatches(c, q) && (!gF.cieA || cShare(c, gF.cieA)); }).sort(function (a, b) { return String(a.fecha) < String(b.fecha) ? 1 : -1; });
     if (gF.cieCol) list = sortBy(list, C_KEY, gF.cieCol);
     var tools = el('div', { class: 'onb-tools' }, el('h3', { class: 'g-h3', text: 'Operaciones · ' + perName + ' (' + list.length + ')' }), el('div', { class: 'onb-opts' },
       searchBox(gF.cieQ, 'Buscar dirección, asesor, origen…', function (v) { gF.cieQ = v; keepFocusRender(function () { renderCie(box); }); }),
@@ -6179,7 +6184,7 @@ body.side-open #sideScrim { touch-action: none; }
     try { capOnCierre(id, o); } catch (e) {}
     if (o.reservaId) { var r = gGet('reservas', o.reservaId); if (r) gUpd('reservas', r.id, { cierreId: id, estado: 'cerrada', cerradaEl: o.fecha, historial: gLog(r, 'Pasó a cierre (firma ' + dmy(o.fecha) + ')') }); }
     gOpen = { t: 'cie', id: id, draft: {} };
-    gF.cieY = o.anio; gF.cieM = 0;
+    gF.cieY = o.anio; gF.cieM = 0; gF.cieKeep = true;
     gFill(); render();
     toast('Cierre guardado: ' + usd(o.brutoUSD) + ' de comisión bruta.');
   }
@@ -6975,7 +6980,7 @@ body.side-open #sideScrim { touch-action: none; }
       kpi('Entrevistas del mes', String(cands.reduce(function (t, c) { return t + ivsOf(c).filter(function (iv) { return String(iv.fecha).slice(0, 7) === mes; }).length; }, 0)), null, { onclick: function () { setView('cal'); } }),
       kpi('Incorporados del mes', String(cands.filter(function (c) { return c.estado === 'se-suma' && String(c.incorporadoEl || '').slice(0, 7) === mes; }).length), null, { onclick: function () { setView('onb'); } }),
       gest ? kpi('Reservas del mes', String(G.reservas.filter(function (r) { return String(r.fecha || '').slice(0, 7) === mes; }).length), null, { onclick: function () { setView('res'); } }) : null,
-      gest ? kpi('Comisión bruta del mes', usdK(cStats(cierresDe(y, m)).bruto), 'Neto oficina ' + usdK(cStats(cierresDe(y, m)).neto), { onclick: function () { gF.cieY = y; gF.cieM = m; setView('cie'); } }) : null);
+      gest ? kpi('Comisión bruta del mes', usdK(cStats(cierresDe(y, m)).bruto), 'Neto oficina ' + usdK(cStats(cierresDe(y, m)).neto), { onclick: function () { gF.cieKeep = true; gF.cieY = y; gF.cieM = m; setView('cie'); } }) : null);
     function card(title, list, row, empty, more) {
       return el('section', { class: 'g-card hoy-card' + (list.length ? '' : ' empty') },
         el('div', { class: 'g-card-h' }, el('h3', { class: 'g-h3', text: title }), el('span', { class: 'hoy-n' + (list.length ? ' on' : ''), text: String(list.length) })),
@@ -12972,9 +12977,6 @@ body.side-open #sideScrim { touch-action: none; }
           }); } }), '.') : null,
         P.length > 10 && !gF.cieBlueAll ? el('button', { type: 'button', class: 'linkish', text: 'Ver los ' + P.length, onclick: function () { gF.cieBlueAll = true; renderCie(box); } }) : null));
       else if (P.length) secs.push(el('p', { class: 'sm cie-blue-link' }, el('button', { type: 'button', class: 'linkish', text: P.length + (P.length === 1 ? ' cierre pendiente' : ' cierres pendientes') + ' de cargar en BlueSoft', onclick: function () { gF.cieBlue = true; renderCie(box); } })));
-      if (B.length) secs.push(el('section', { class: 'g-sec g-card cie-borr-list' },
-        el('div', { class: 'g-card-h' }, el('h3', { class: 'g-sec-h', text: 'Precargas (' + B.length + ')' }), el('span', { class: 'sm', text: 'No suman a la facturación hasta que se confirmen' })),
-        el('div', { class: 'g-table' }, B.map(cieRow))));
       if (secs.length) { if (after) after.after.apply(after, secs); else box.append.apply(box, secs); }
     } catch (e) {}
     return r;
@@ -13023,7 +13025,7 @@ body.side-open #sideScrim { touch-action: none; }
       el('thead', {}, el('tr', {}, ['Inmobiliaria', 'Suelen compartir', 'Notas', 'Operaciones con nosotros'].map(function (h) { return el('th', { scope: 'col', text: h }); }))),
       el('tbody', {}, V.map(function (x) {
         var st = inmobStats(x.n);
-        return el('tr', { class: 'inm-tr', tabindex: '0', title: 'Editar', onclick: function () { inmobPanel(); } },
+        return el('tr', { class: 'inm-tr', tabindex: '0', title: 'Editar ' + x.n, onclick: function () { inmEditOne(x.n); }, onkeydown: function (e) { if (e.key === 'Enter') inmEditOne(x.n); } },
           el('th', { scope: 'row', 'data-l': 'Inmobiliaria' }, el('b', { text: x.n }), x.red ? el('span', { class: 'tag blue', style: 'margin-left:6px', text: 'Red CB' }) : null),
           el('td', { 'data-l': 'Suelen compartir' }, x.comp != null && x.comp !== '' ? el('b', { text: String(x.comp).replace('.', ',') + '%' }) : el('span', { class: 'sm', text: 'Sin dato' })),
           el('td', { 'data-l': 'Notas', class: 'sm' }, x.nota || ''),
@@ -13034,6 +13036,45 @@ body.side-open #sideScrim { touch-action: none; }
       el('div', { class: 'row-wrap', style: 'margin:10px 0' }, q),
       V.length ? el('div', { class: 'mx-wrap' }, tb) : el('p', { class: 'hint pad', text: L.length ? 'No hay inmobiliarias con esa búsqueda.' : 'Todavía no hay inmobiliarias cargadas.' })));
     try { tablaLabels(box); } catch (e) {}
+  }
+  /* editar una sola inmobiliaria */
+  function inmSave(rows) {
+    var clean = [], seen = {};
+    rows.forEach(function (r) { var n = String(r.n || '').trim(); if (!n || seen[norm(n)]) return; seen[norm(n)] = 1; var c = parseFloat(String(r.comp == null ? '' : r.comp).replace(',', '.')); clean.push({ n: n, red: !!r.red, comp: isFinite(c) ? c : null, nota: String(r.nota || '').trim() }); });
+    clean.sort(function (a, b) { return a.n.localeCompare(b.n, 'es'); });
+    gSaveConf({ inmobiliarias: clean });
+    rows.forEach(function (r) {
+      var n = String(r.n || '').trim(); if (!r.orig || !n || r.orig === n) return;
+      G.reservas.forEach(function (x) { if (!x.lados) return; var L = JSON.parse(JSON.stringify(x.lados)), ch = false; ['v', 'c'].forEach(function (sd) { if (L[sd] && L[sd].inmob === r.orig) { L[sd].inmob = n; ch = true; } }); if (ch) gUpd('reservas', x.id, { lados: L }); });
+      G.cierres.forEach(function (c) { if (c.otraParte === r.orig) gUpd('cierres', c.id, { otraParte: n }); });
+    });
+    setTimeout(function () { try { portalSyncAll(); } catch (e) {} }, 800);
+    try { gRenderView(); } catch (e) {}
+  }
+  function inmEditOne(name) {
+    var all = listItems('inmobiliarias').map(function (x) { return { orig: x.n, n: x.n, red: !!x.red, comp: x.comp != null ? x.comp : '', nota: x.nota || '' }; });
+    var r = all.filter(function (x) { return x.n === name; })[0]; if (!r) { inmobPanel(); return; }
+    var st = inmobStats(r.orig);
+    var n = el('input', { type: 'text', value: r.n });
+    var pc = el('input', { type: 'text', inputmode: 'decimal', value: r.comp !== '' && r.comp != null ? String(r.comp).replace('.', ',') : '', placeholder: 'Ej.: 1,5' });
+    var no = el('textarea', { rows: 3, placeholder: 'Contacto, cómo trabajan, condiciones…' }); no.value = r.nota;
+    var cb = el('input', { type: 'checkbox' }); cb.checked = r.red;
+    showModal(r.n, el('div', { class: 'inm-one' },
+      st.ops ? el('p', { class: 'sm', text: st.ops + (st.ops === 1 ? ' operación' : ' operaciones') + ' con nosotros' + (st.ult ? ' · última ' + dmy(st.ult) : '') }) : null,
+      fld('Nombre', n), fld('Suelen compartir (%)', pc, 'Sobre el valor de la operación. Dejalo vacío si no lo sabés.'), fld('Notas', no),
+      el('label', { class: 'check' }, cb, 'Es de la red Coldwell Banker'),
+      el('p', { class: 'sm' }, el('button', { type: 'button', class: 'linkish', text: 'Ver la lista completa', onclick: function () { closeModal(null); inmobPanel(); } }))),
+      [el('button', { type: 'button', class: 'btn ghost danger-t', text: 'Borrar', onclick: function () {
+          confirmBox('Borrar inmobiliaria', '¿Borrar ' + r.orig + ' de la lista? Las reservas y cierres que la usan no cambian.', 'Borrar').then(function (ok) { if (!ok) return; inmSave(all.filter(function (x) { return x !== r; })); closeModal(true); toast('Inmobiliaria borrada.'); });
+        } }),
+        el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
+        el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () {
+          var nn = String(n.value || '').trim(); if (!nn) { toast('Poné el nombre.', { kind: 'error' }); return; }
+          if (all.some(function (x) { return x !== r && norm(x.n) === norm(nn); })) { toast('Ya hay una inmobiliaria con ese nombre.', { kind: 'error' }); return; }
+          r.n = nn; r.comp = pc.value; r.nota = no.value; r.red = cb.checked;
+          inmSave(all); closeModal(true); toast('Guardado. Los asesores ven el cambio en su portal.');
+        } })]);
+    setTimeout(function () { try { pc.focus(); } catch (e) {} }, 60);
   }
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
