@@ -5595,8 +5595,8 @@ body.side-open #sideScrim { touch-action: none; }
   function fillRes() {
     var r = gRec(), isNew = !r, d = isNew ? gOpen.draft : r;
     var set = gSetter('reservas', function (f) {
-      if (isNew) { if (['operacion', 'precio', 'precioMon', 'lados', 'cot', 'localidad', 'juris', 'comEst', 'tokko', 'prop'].some(function (k) { return k in f; })) gFill(); return; }
-      if (['operacion', 'precio', 'precioMon', 'comEst', 'propiedad', 'juris', 'lados', 'cot', 'localidad', 'fechaFirma', 'tokko', 'prop'].some(function (k) { return k in f; })) gFill();
+      if (isNew) { if (['operacion', 'precio', 'precioMon', 'lados', 'cot', 'localidad', 'juris', 'comEst', 'tokko', 'prop', 'meses'].some(function (k) { return k in f; })) gFill(); return; }
+      if (['operacion', 'precio', 'precioMon', 'comEst', 'propiedad', 'juris', 'lados', 'cot', 'localidad', 'fechaFirma', 'tokko', 'prop', 'meses'].some(function (k) { return k in f; })) gFill();
     });
     var L = rLados(d);
     function setL(nl) { set({ lados: nl, asesorIds: rAseIds(nl), punta: puntaDe(nl) }); }
@@ -6045,7 +6045,7 @@ body.side-open #sideScrim { touch-action: none; }
     var k = rCom(r), L = k.L, ff = r.fechaFirma && dayDiff(r.fechaFirma) <= 0 ? r.fechaFirma : todayStr();
     var otra = !L.v.nos ? L.v : !L.c.nos ? L.c : null;
     var d = { fecha: ff, operacion: r.operacion || 'venta', puntas: otra && !k.red && L.v.nos && (+L.c.pct || 0) > 0 ? 'ambas' : puntaDe(L), compartida: !otra ? 'no' : k.red ? 'red' : 'fuera', otraParte: otra ? otra.inmob || '' : '', redCB: !!k.red, pctOtra: otra && !k.red && L.v.nos ? (+L.c.pctOtra || null) : null,
-      direccion: r.propiedad || '', localidad: r.localidad || '', juris: r.juris || jurisDe(r.localidad), pago: r.pago || '', moneda: r.precioMon || 'U$S', valor: +r.precio || null, cot: +r.cot || +gConf.cot, pctVend: +L.v.pct || 0, pctComp: +L.c.pct || 0, reservaId: r.id, tokko: r.tokko || null, prop: (function () { var pr = propOf(r), cp = capOf(r.tokko); if (cp) { var x = capProp(cp); if (x.pub) { pr.pub = x.pub; pr.pubMon = x.pubMon; } } return pr; })(), fechaReserva: r.fecha || '', facturado: !!r.facturar, fact: r.facturar ? { on: true, pct: 0.4, escMon: '$', inv: {}, otra: !!r.facturarOtra } : null, liquidado: false,
+      direccion: r.propiedad || '', localidad: r.localidad || '', juris: r.juris || jurisDe(r.localidad), pago: r.pago || '', meses: +r.meses || null, moneda: r.precioMon || 'U$S', valor: +r.precio || null, cot: +r.cot || +gConf.cot, pctVend: +L.v.pct || 0, pctComp: +L.c.pct || 0, reservaId: r.id, tokko: r.tokko || null, prop: (function () { var pr = propOf(r), cp = capOf(r.tokko); if (cp) { var x = capProp(cp); if (x.pub) { pr.pub = x.pub; pr.pubMon = x.pubMon; } } return pr; })(), fechaReserva: r.fecha || '', facturado: !!r.facturar, fact: r.facturar ? { on: true, pct: 0.4, escMon: '$', inv: {}, otra: !!r.facturarOtra } : null, liquidado: false,
       asesores: k.parts.length ? k.parts.map(function (p) { var a = gGet('asesores', p.id), sp = splitAt(a, r.fecha || ff); return { id: p.id, parte: Math.round(p.parte * 10000) / 10000, split: sp != null ? sp : 0.5 }; }) : (r.asesorIds || []).map(function (id) { var a = gGet('asesores', id), sp = splitAt(a, r.fecha || ff); return { id: id, parte: 1 / r.asesorIds.length, split: sp != null ? sp : 0.5 }; }) };
     if (false) d.brutoManual = d.moneda === '$' ? Math.round(k.total * (d.cot || 1)) : Math.round(k.total);
     openCie(null, d);
@@ -6053,7 +6053,7 @@ body.side-open #sideScrim { touch-action: none; }
   function fillCie() {
     var c = gRec(), isNew = !c, d = isNew ? gOpen.draft : c;
     var set = gSetter('cierres', function (f) {
-      var structural = ['operacion', 'puntas', 'compartida', 'moneda', 'asesores', 'facturado', 'liquidado', 'calc', 'juris', 'localidad', 'redCB', 'pctOtra', 'prop', 'valor', 'pctVend', 'pctComp'].some(function (k) { return k in f; });
+      var structural = ['operacion', 'puntas', 'compartida', 'moneda', 'asesores', 'facturado', 'liquidado', 'calc', 'juris', 'localidad', 'redCB', 'pctOtra', 'prop', 'valor', 'pctVend', 'pctComp', 'meses'].some(function (k) { return k in f; });
       if (structural) gFill(); else updCalcBox();
     });
     var opLbl = d.operacion === 'venta' ? PUNTAS : PUNTAS_ALQ;
@@ -7919,14 +7919,25 @@ body.side-open #sideScrim { touch-action: none; }
     function num(k, ph) { var i = el('input', { type: 'text', inputmode: 'decimal', value: pr[k] != null ? String(pr[k]).replace('.', ',') : '', placeholder: ph || '' }); i.addEventListener('change', function () { var o = {}; o[k] = numIn(i.value); up(o); }); return i; }
     var mon = el('select', { 'aria-label': 'Moneda del precio publicado' }, [['U$S', 'U$S'], ['$', '$']].map(function (o) { return el('option', { value: o[0], text: o[1] }); })); mon.value = pr.pubMon || 'U$S'; mon.addEventListener('change', function () { up({ pubMon: mon.value }); });
     var m2 = propM2(pr), pubU = pr.pub ? toUSD(+pr.pub, pr.pubMon || 'U$S', d.cot) : null;
+    var alq = (d.operacion || 'venta') !== 'venta', mesesF = null, mesesEst = false;
+    if (alq) {
+      mesesF = +d.meses || null;
+      if (!mesesF && +d.valor && pubU) { var rr = toUSD(+d.valor, d.moneda || 'U$S', d.cot) / pubU; if (rr >= 6 && rr <= 72) { mesesF = Math.round(rr); mesesEst = true; } }
+    }
     var cierreU = isCie && +d.valor ? toUSD(+d.valor, d.moneda || 'U$S', d.cot) : null;
+    if (alq && cierreU) cierreU = mesesF ? cierreU / mesesF : null;
     var info = [];
+    if (alq && isCie && +d.valor && mesesF) info.push('Alquiler mensual ' + money(+d.valor / mesesF, d.moneda || 'U$S') + ' (' + mesesF + ' meses' + (mesesEst ? ', estimado' : '') + ')');
     if (cierreU && pubU) info.push('Negociación: ' + (cierreU / pubU - 1 > 0 ? '+' : '') + pctTxt(cierreU / pubU - 1, 1) + ' sobre el último precio publicado');
-    if (m2 && (cierreU || pubU)) info.push((cierreU ? 'Cierre ' + usd(cierreU / m2) : 'Publicado ' + usd(pubU / m2)) + ' por m²');
+    if (alq && isCie && +d.valor && !mesesF) info.push('Cargá la duración del contrato para comparar con el precio publicado');
+    if (m2 && (cierreU || pubU)) info.push(alq ? (cierreU ? 'Alquiler ' + money(+d.valor / mesesF / m2, d.moneda || 'U$S') : 'Publicado ' + money(+pr.pub / m2, pr.pubMon || 'U$S')) + ' por m² por mes' : (cierreU ? 'Cierre ' + usd(cierreU / m2) : 'Publicado ' + usd(pubU / m2)) + ' por m²');
+    var mesesIn = null;
+    if (alq) { mesesIn = el('input', { type: 'text', inputmode: 'numeric', value: d.meses ? String(d.meses) : '', placeholder: mesesEst ? String(mesesF) + ' (estimado)' : 'Ej.: 24, 36', 'aria-label': 'Duración del contrato en meses' }); mesesIn.addEventListener('change', function () { var n = numIn(mesesIn.value); set({ meses: n ? Math.round(n) : null }); }); }
     var src = cp ? 'Captación propia ' + (cp.ref || '') + ': los datos vienen de Tokko (los podés corregir).' : (d.operacion || 'venta') === 'venta' ? 'Si la propiedad es de otra inmobiliaria (una búsqueda), completá estos datos: así la venta suma a la base de vendidos y a los valores por m².' : 'Datos de la propiedad para las estadísticas.';
     return sect('Datos de la propiedad', [el('p', { class: 'sm', text: src }),
       el('div', { class: 'grid' }, fld('Tipo', tipo), fld('Ambientes', num('amb')), fld('m² cubiertos', num('m2c')), fld('m² totales', num('m2t'))),
-      el('div', { class: 'grid' }, fld('Último precio publicado', el('span', { class: 'g-money-in' }, mon, num('pub', 'Precio de publicación'))), info.length ? el('p', { class: 'g-prop-info', text: info.join(' · ') }) : null)]);
+      el('div', { class: 'grid' }, fld(alq ? 'Último precio publicado (mensual)' : 'Último precio publicado', el('span', { class: 'g-money-in' }, mon, num('pub', alq ? 'Alquiler por mes' : 'Precio de publicación'))), alq ? fld('Duración del contrato', mesesIn, 'En meses. El valor de cierre es el total del contrato.') : null, !alq && info.length ? el('p', { class: 'g-prop-info', text: info.join(' · ') }) : null),
+      alq && info.length ? el('p', { class: 'g-prop-info', text: info.join(' · ') }) : null]);
   }
   /* al guardar un cierre de captación propia, queda en su historial */
   function capOnCierre(cid, o) {
