@@ -1536,6 +1536,17 @@ body.side-open #sideScrim { touch-action: none; }
 .cie-mes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 10px 14px; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 14px; }
 .cie-mes > b:first-child { color: var(--accent); }
 .cie-mes .linkish { margin-left: auto; }
+.form-steps { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
+.g-tr.g-borr, .g-borr { opacity: .62; background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(120,120,140,.06) 8px 16px); }
+.g-tr.g-borr:hover { opacity: .85; }
+.cie-borr { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 20px 12px; }
+.cie-borr.banner-lite { background: #F1F2F5; border: 1px dashed #A9AFBD; padding: 12px 14px; border-radius: 10px; }
+.cie-borr.banner-lite .btn { margin-left: auto; }
+.cie-borr-off { justify-content: flex-end; }
+.cie-blue-pend, .cie-borr-list { margin-top: 14px; }
+.cie-blue-link { margin: 10px 2px 0; }
+.v-g #chips, .v-g #agenda, .v-g #board, .v-g .legend, .v-g #tstats { display: none !important; }
+.inm-tr { cursor: pointer; } .inm-tr:hover { background: var(--accent-soft); } .inm-tab td.sm { max-width: 420px; white-space: normal; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -1923,6 +1934,7 @@ body.side-open #sideScrim { touch-action: none; }
   <button type="button" class="vbtn" data-v="cap" aria-pressed="false"><span data-icon="building" data-size="20"></span><span class="vl">Captaciones</span></button>
   <button type="button" class="vbtn" data-v="tas" aria-pressed="false"><span data-icon="calc" data-size="20"></span><span class="vl">Tasaciones</span></button>
   <button type="button" class="vbtn" data-v="cc" aria-pressed="false"><span data-icon="wallet" data-size="20"></span><span class="vl">Cuentas corrientes</span></button>
+  <button type="button" class="vbtn" data-v="inm" aria-pressed="false"><span data-icon="briefcase" data-size="20"></span><span class="vl">Inmobiliarias</span></button>
   </nav>
   <div class="side-foot"><button id="themeBtn" class="side-theme" type="button"></button><button id="sideMini" class="side-mini-btn" type="button" aria-label="Achicar el menú" title="Achicar el menú"><span data-icon="sidechev" data-size="16"></span></button><span id="sideUser" class="side-user"></span></div>
 </aside>
@@ -2017,7 +2029,7 @@ body.side-open #sideScrim { touch-action: none; }
         <p id="phoneHint" class="hint" hidden></p>
         <label class="field"><span>Email</span><input id="f-email" data-k="email" type="email" autocomplete="off"></label>
         <label class="field"><span>LinkedIn</span><input id="f-linkedin" data-k="linkedin" placeholder="linkedin.com/in/…" autocomplete="off"></label>
-        <label class="field"><span>Origen</span><select id="f-origen" data-k="origen"></select></label>
+        <label class="field"><span>Origen</span><select id="f-origen" data-k="origen"></select></label><label class="field" id="refAseWrap" hidden><span>¿Qué asesor lo refirió?</span><select id="f-refAse" data-k="refAse"></select></label>
       </div>
     </details>
     <p id="meta" class="hint"></p>
@@ -2118,7 +2130,7 @@ body.side-open #sideScrim { touch-action: none; }
   var MODOS = { meet: 'Meet', presencial: 'Presencial' };
   var TZ = 'America/Argentina/Buenos_Aires';
   var VIEW_KEY = 'embudo-view', TEAM_KEY = 'embudo-equipo';
-  var FIELD_KEYS = ['nombre', 'inmobiliaria', 'telefono', 'email', 'linkedin', 'origen', 'proximoContacto', 'responsable', 'motivo'];
+  var FIELD_KEYS = ['nombre', 'inmobiliaria', 'telefono', 'email', 'linkedin', 'origen', 'refAse', 'proximoContacto', 'responsable', 'motivo'];
   var FIELD_LABELS = { nombre: 'el nombre', inmobiliaria: 'la inmobiliaria', telefono: 'el teléfono', email: 'el email', linkedin: 'LinkedIn', origen: 'el origen', proximoContacto: 'el próximo contacto', entrevista: 'la entrevista', responsable: 'el responsable', motivo: 'el motivo' };
   var LS = 'embudo-asesores-v1';
   var COLS_KEY = 'embudo-asesores-cols';
@@ -2132,6 +2144,7 @@ body.side-open #sideScrim { touch-action: none; }
     receipt: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
     key: '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    briefcase: '<rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
     building: '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
     moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
@@ -2941,7 +2954,7 @@ body.side-open #sideScrim { touch-action: none; }
     var oldBoard = document.querySelector('.board');
     var sl = oldBoard ? oldBoard.scrollLeft : 0;
     $('#stats').textContent = statsText();
-    var PT = { hoy: 'Inicio', tablero: 'Reclutamiento', cal: 'Calendario', onb: 'Onboarding', res: 'Reservas', cie: 'Cierres', ase: 'Asesores', cc: 'Cuentas corrientes', cap: 'Captaciones', tas: 'Tasaciones', gua: 'Guardias' };
+    var PT = { hoy: 'Inicio', tablero: 'Reclutamiento', cal: 'Calendario', onb: 'Onboarding', res: 'Reservas', cie: 'Cierres', ase: 'Asesores', cc: 'Cuentas corrientes', cap: 'Captaciones', tas: 'Tasaciones', gua: 'Guardias', inm: 'Inmobiliarias' };
     $('#pageTitle').textContent = PT[view] || 'Inicio'; document.title = (PT[view] ? PT[view] + ' · ' : '') + 'Juntos Gestión';
     var su = $('#sideUser'); if (su) su.textContent = me.name ? me.name : '';
     document.body.classList.toggle('v-cal', view === 'cal');
@@ -3776,6 +3789,14 @@ body.side-open #sideScrim { touch-action: none; }
     sel.replaceChildren.apply(sel, [el('option', { value: '', text: 'Sin especificar' })].concat(MOTIVOS.map(function (m) { return el('option', { value: m, text: m }); })));
     sel.value = cur;
   }
+  function fillRefAse(cur) {
+    var sel = $('#f-refAse'); if (!sel) return;
+    var L = []; try { L = window.__aseOpts ? window.__aseOpts() : []; } catch (e) {}
+    if (cur && !L.some(function (x) { return x[0] === cur; })) L.push([cur, 'Asesor que ya no está']);
+    sel.replaceChildren.apply(sel, [el('option', { value: '', text: 'Elegí el asesor' })].concat(L.map(function (x) { return el('option', { value: x[0], text: x[1] }); })));
+    sel.value = cur || '';
+    $('#refAseWrap').hidden = $('#f-origen').value !== 'Referido Asesores' && !cur;
+  }
   function fillOrigen(cur) {
     var sel = $('#f-origen'), list = ORIGENES.slice();
     if (cur && list.indexOf(cur) < 0) list.push(cur);
@@ -3864,7 +3885,7 @@ body.side-open #sideScrim { touch-action: none; }
       if (k === 'motivo') return;
       i.value = c[k] || '';
     });
-    fillMotivos($('#f-motivo')); $('#f-motivo').value = c.motivo || ''; fillOrigen(c.origen || '');
+    fillMotivos($('#f-motivo')); $('#f-motivo').value = c.motivo || ''; fillOrigen(c.origen || ''); fillRefAse(c.refAse || '');
     $('#sheetTitle').textContent = isNew ? 'Nuevo candidato' : (c.nombre || 'Sin nombre');
     $('#noteLabel').textContent = isNew ? 'Primera nota (opcional)' : 'Nueva nota';
     $('#noteBtn').hidden = isNew; $('#noteHint').hidden = isNew;
@@ -3906,6 +3927,7 @@ body.side-open #sideScrim { touch-action: none; }
       i.value = c[k] || '';
     });
     if (document.activeElement !== $('#f-origen')) fillOrigen(c.origen || '');
+    if (document.activeElement !== $('#f-refAse')) fillRefAse(c.refAse || '');
     renderSeg(c.estado); syncEntrev(c); renderIvs(ivsOf(c), false); renderTimeline(c); updateLinks(); renderMeta(c); updateNav(); updateContactBtn();
   }
   function saveField(k, v) {
@@ -4051,6 +4073,7 @@ body.side-open #sideScrim { touch-action: none; }
     i.addEventListener('change', function () {
       var v = str(i.value);
       if (k === 'proximoContacto') updateContactBtn();
+      if (k === 'origen') { $('#refAseWrap').hidden = v !== 'Referido Asesores' && !$('#f-refAse').value; if (v === 'Referido Asesores') fillRefAse($('#f-refAse').value); }
       if (k === 'telefono') {
         var ph = fmtPhone(v), hint = $('#phoneHint');
         if (v && !ph.ok) { hint.hidden = false; hint.className = 'hint err'; hint.textContent = 'Revisá el número: tiene que tener código de área y 8 dígitos (por ejemplo 11 5555 5555).'; }
@@ -5044,7 +5067,8 @@ body.side-open #sideScrim { touch-action: none; }
     c.neto = Math.round(k.neto * 100) / 100; c.brutoUSD = Math.round(k.brutoUSD * 100) / 100; c.netoUSD = Math.round(k.netoUSD * 100) / 100; c.facturadoUSD = Math.round(k.facturadoUSD * 100) / 100;
     return c;
   }
-  function cierresDe(y, m) { return G.cierres.filter(function (c) { return yearOf(c.fecha) === y && (!m || monthOf(c.fecha) === m); }); }
+  function cReal() { return G.cierres.filter(function (c) { return !c.borrador; }); }
+  function cierresDe(y, m) { return cReal().filter(function (c) { return yearOf(c.fecha) === y && (!m || monthOf(c.fecha) === m); }); }
   function cStats(list) {
     var s = { n: list.length, puntas: 0, ventas: 0, alq: 0, bruto: 0, neto: 0, fact: 0, volVenta: 0, comVenta: 0, baseVenta: 0, comp: { no: 0, red: 0, fuera: 0, directo: 0 }, liq: 0, pctSum: 0, pctN: 0 };
     list.forEach(function (c) {
@@ -5120,7 +5144,7 @@ body.side-open #sideScrim { touch-action: none; }
   function aseStats(a, y) {
     var obj = a.objetivos && +a.objetivos[String(y)] || 0;
     var real = 0, neto = 0, ops = 0, puntas = 0, ventas = 0, vol = 0, byM = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], list = [];
-    G.cierres.forEach(function (c) {
+    cReal().forEach(function (c) {
       if (yearOf(c.fecha) !== y) return;
       var sh = cShare(c, a.id); if (!sh) return;
       var b = cBruto(c) * sh; real += b; neto += cNeto(c) * sh; ops++; puntas += cNPuntas(c);
@@ -5160,6 +5184,7 @@ body.side-open #sideScrim { touch-action: none; }
     else if (view === 'cc') renderCc(box);
     else if (view === 'cap') renderCap(box);
     else if (view === 'tas') renderTas(box);
+    else if (view === 'inm') renderInm(box);
     try { if (typeof tablaLabels === 'function') tablaLabels(box); } catch (e) {}
   }
   function gHead(title, sub, actions) {
@@ -6017,21 +6042,21 @@ body.side-open #sideScrim { touch-action: none; }
       return 'mailto:' + q(to.value).replace(/%40/g, '@').replace(/%2C/g, ',') + '?' + (cc.value ? 'cc=' + q(cc.value) + '&' : '') + 'subject=' + q(subj.value) + '&body=' + q(body.value);
     }
     var wrap = el('div', { class: 'field' },
-      el('p', { class: 'hint', text: 'Se genera el PDF del comprobante. ' + (canShare ? 'Con “Compartir” lo mandás adjunto.' : 'Para adjuntarlo en Gmail, descargalo antes con “Solo descargar PDF” y arrastralo al mail.') }),
+      el('p', { class: 'hint', text: 'Se genera el PDF del comprobante. ' + 'Para adjuntarlo en Gmail, descargalo antes con “Solo descargar PDF” y arrastralo al mail.' }),
       el('div', { class: 'field' }, el('span', { text: 'Para (mail de la ficha del asesor)' }), to), fld('Con copia', cc), fld('Asunto', subj), fld('Mensaje', body));
     function noTo(e) { if (to.value) return false; if (e) e.preventDefault(); toast('Elegí un asesor con mail cargado en su ficha.', { kind: 'error' }); return true; }
     var acts = [el('button', { type: 'button', class: 'btn ghost', text: 'Ahora no', onclick: function () { closeModal(null); } }),
       el('button', { type: 'button', class: 'btn', text: 'Solo descargar PDF', onclick: async function () { if (await downloadReceipt(r, i, kind)) closeModal(null); } })];
-    if (canShare) acts.push(el('button', { type: 'button', class: 'btn primary', text: 'Compartir', onclick: async function () {
+    if (false && canShare) acts.push(el('button', { type: 'button', class: 'btn primary', text: 'Compartir', onclick: async function () {
       try { var b = await receiptBlob(r, i, kind); await navigator.share({ files: [new File([b], receiptName(r, i, kind), { type: 'application/pdf' })], title: subj.value, text: body.value }); closeModal(null); markSent(r, i, to.value, kind); }
       catch (e) { if (e && e.name === 'AbortError') return; toast('No se pudo compartir. Probá descargando el PDF.', { kind: 'error' }); }
     } }));
-    acts.push(el('a', { class: 'btn' + (canShare ? '' : ' primary'), href: '#', target: '_blank', rel: 'noopener', text: 'Abrir en Gmail', onclick: function (e) {
+    acts.push(el('a', { class: 'btn primary', href: '#', target: '_blank', rel: 'noopener', text: 'Abrir en Gmail', onclick: function (e) {
       if (noTo(e)) return;
       e.currentTarget.href = mailUrl(true);
       markSent(r, i, to.value, kind); setTimeout(function () { closeModal(null); }, 50);
     } }));
-    acts.push(el('a', { class: 'btn ghost', href: '#', text: 'Otra app de correo', onclick: function (e) { if (noTo(e)) return; e.currentTarget.href = mailUrl(false); markSent(r, i, to.value, kind); setTimeout(function () { closeModal(null); }, 50); } }));
+    if (false) acts.push(el('a', { class: 'btn ghost', href: '#', text: 'Otra app de correo', onclick: function (e) { if (noTo(e)) return; e.currentTarget.href = mailUrl(false); markSent(r, i, to.value, kind); setTimeout(function () { closeModal(null); }, 50); } }));
     return showModal('Comprobante de ' + (ent ? 'entrega' : 'recepción') + ' · ' + money(p.monto, p.moneda), wrap, acts);
   }
 
@@ -6090,7 +6115,7 @@ body.side-open #sideScrim { touch-action: none; }
       el('div', { class: 'grid' },
         fld('Valor de cierre', el('span', { class: 'g-money-in' }, inSel(d.moneda || 'U$S', [['U$S', 'U$S'], ['$', '$']], set, 'moneda', { 'aria-label': 'Moneda' }), fmtMiles(inNum(d.valor, set, 'valor', { 'aria-label': 'Valor de cierre' }))), d.operacion === 'venta' ? null : 'En alquileres, el total del contrato.'),
         d.puntas !== 'comprador' || d.compartida === 'red' ? fld('% ' + (d.operacion === 'venta' ? 'vendedor' : 'locador'), pctAmt(inNum(d.pctVend, set, 'pctVend', null, 100), d.pctVend, d.valor, d.moneda, function (v) { set({ pctVend: v }); })) : null,
-        d.puntas !== 'vendedor' || d.compartida === 'red' ? fld('% ' + (d.operacion === 'venta' ? 'comprador' : 'locatario'), pctAmt(inNum(d.pctComp, set, 'pctComp', null, 100), d.pctComp, d.valor, d.moneda, function (v) { set({ pctComp: v }); }), d.operacion !== 'venta' && (d.juris || jurisDe(d.localidad)) === 'CABA' ? 'Alquiler en CABA: el inquilino no paga comisión, podés poner 0.' : null) : null,
+        d.puntas !== 'vendedor' || d.compartida === 'red' ? fld('% ' + (d.operacion === 'venta' ? 'comprador' : 'locatario'), pctAmt(inNum(d.pctComp, set, 'pctComp', null, 100), d.pctComp, d.valor, d.moneda, function (v) { set({ pctComp: v }); })) : null,
         d.moneda === '$' ? fld('Dólar del día', inNum(d.cot, set, 'cot'), 'Para pasar a U$S en las métricas') : null),
 
       el('div', { id: 'gCalc', class: 'g-calc' })]);
@@ -6238,7 +6263,7 @@ body.side-open #sideScrim { touch-action: none; }
       sinF ? el('p', { class: 'sm', text: usdK(sinF) + ' de reservas sin fecha de firma no aparecen en el gráfico.' }) : null);
     var hist = a.historico || {}, ys = {};
     Object.keys(hist).forEach(function (k) { ys[k] = +hist[k] || 0; });
-    G.cierres.forEach(function (c) { var yy = yearOf(c.fecha); var sh = cShare(c, a.id); if (sh && yy) { if (!(String(yy) in hist)) ys[yy] = (ys[yy] || 0) + cBruto(c) * sh; } });
+    cReal().forEach(function (c) { var yy = yearOf(c.fecha); var sh = cShare(c, a.id); if (sh && yy) { if (!(String(yy) in hist)) ys[yy] = (ys[yy] || 0) + cBruto(c) * sh; } });
     var yk = Object.keys(ys).sort();
     var histSec = yk.length > 1 ? el('section', { class: 'g-sec' }, el('h3', { class: 'g-sec-h', text: 'Cobrado por año' }),
       el('table', { class: 'g-mini' }, el('tbody', {}, yk.map(function (k, idx) {
@@ -6583,6 +6608,16 @@ body.side-open #sideScrim { touch-action: none; }
       el('table', { class: 'g-mini' }, el('thead', {}, el('tr', {}, el('th', { text: '' }), el('th', { text: 'Cargados' }), el('th', { text: 'Entrev.' }), el('th', { text: 'Ingresos' }), el('th', { text: 'Efectividad' }))),
         el('tbody', {}, ok.map(function (k) { var o = orig[k]; var ef = o.n ? o.i / o.n : 0; return el('tr', {}, el('td', {}, k, el('span', { class: 'minibar', style: 'width:' + Math.round(ef * 100) + '%;background:var(--c-se-suma);opacity:1' })), el('td', { text: String(o.n) }), el('td', { text: String(o.e) }), el('td', { text: String(o.i) }), el('td', { text: o.n ? pctTxt(ef, 0) : '–' })); }))),
       el('p', { class: 'sm', text: 'Efectividad: incorporados sobre cargados.' }));
+    // referidos por asesor de la oficina
+    var refs = {};
+    cands.forEach(function (c) { if (!c.refAse) return; var o = refs[c.refAse] || (refs[c.refAse] = { n: 0, e: 0, i: 0, y: 0 }); o.n++; if (wasInterviewed(c)) o.e++; if (c.estado === 'se-suma') o.i++; if (yearOf(c.creado) === y) o.y++; });
+    var sinAse = cands.filter(function (c) { return c.origen === 'Referido Asesores' && !c.refAse; }).length;
+    var rk = Object.keys(refs).sort(function (a, b) { return refs[b].i - refs[a].i || refs[b].n - refs[a].n; });
+    var referidos = el('section', { class: 'g-card' }, el('h3', { class: 'g-h3', text: 'Referidos por asesor' }),
+      rk.length ? el('table', { class: 'g-mini' }, el('thead', {}, el('tr', {}, el('th', { text: '' }), el('th', { text: 'Referidos' }), el('th', { text: y }), el('th', { text: 'Entrev.' }), el('th', { text: 'Ingresaron' }))),
+        el('tbody', {}, rk.map(function (k) { var o = refs[k], a = gGet('asesores', k); return el('tr', {}, el('td', { text: a ? aseFull(a) : 'Asesor eliminado' }), el('td', { text: String(o.n) }), el('td', { text: String(o.y) }), el('td', { text: String(o.e) }), el('td', { text: String(o.i) })); })))
+        : el('p', { class: 'sm', text: 'Cuando un candidato llega recomendado por alguien de la oficina, elegí el origen "Referido Asesores" y el asesor que lo refirió.' }),
+      sinAse ? el('p', { class: 'sm', text: (sinAse === 1 ? '1 candidato referido no tiene' : sinAse + ' candidatos referidos no tienen') + ' cargado qué asesor lo refirió.' }) : null);
     // responsables + motivos
     var resp = {}; activos.forEach(function (c) { var k = c.responsable || 'Sin asignar'; resp[k] = (resp[k] || 0) + 1; });
     var mot = {}; cands.filter(function (c) { return c.estado === 'descartado'; }).forEach(function (c) { var k = c.motivo || 'Sin especificar'; mot[k] = (mot[k] || 0) + 1; });
@@ -6592,7 +6627,7 @@ body.side-open #sideScrim { touch-action: none; }
       el('div', { class: 'hbars' }, rk.map(function (k) { return el('div', { class: 'hbar' }, el('span', { class: 'hbar-l', text: k }), el('span', { class: 'hbar-t' }, el('i', { style: 'width:' + Math.round(resp[k] * 100 / mxr) + '%;background:' + (EQUIPO.indexOf(k) >= 0 ? pColor(k) : 'var(--line)') })), el('b', { text: String(resp[k]) })); })),
       mk.length ? el('h3', { class: 'g-h3', style: 'margin-top:6px', text: 'Por qué no avanzan' }) : null,
       mk.length ? el('div', { class: 'hbars' }, mk.map(function (k) { return el('div', { class: 'hbar' }, el('span', { class: 'hbar-l', text: k }), el('span', { class: 'hbar-t' }, el('i', { style: 'width:' + Math.round(mot[k] * 100 / mxm) + '%;background:var(--c-descartado)' })), el('b', { text: String(mot[k]) })); })) : null);
-    box.replaceChildren(head, kp, el('div', { class: 'ts-grid' }, funnel, months, origen, who));
+    box.replaceChildren(head, kp, el('div', { class: 'ts-grid' }, funnel, months, origen, referidos, who));
   }
 
   /* ===== Cuenta corriente de los asesores ===== */
@@ -6715,7 +6750,7 @@ body.side-open #sideScrim { touch-action: none; }
   /* ----- liquidar una operación ----- */
   async function liqForm(a, cierreId) {
     var y = new Date().getFullYear();
-    var list = G.cierres.filter(function (c) { return cShare(c, a.id) && (yearOf(c.fecha) >= y - 1) && !yaLiquidado(c, a.id); }).sort(function (p, q) { return String(p.fecha) < String(q.fecha) ? 1 : -1; });
+    var list = cReal().filter(function (c) { return cShare(c, a.id) && (yearOf(c.fecha) >= y - 1) && !yaLiquidado(c, a.id); }).sort(function (p, q) { return String(p.fecha) < String(q.fecha) ? 1 : -1; });
     if (cierreId) { var only = gGet('cierres', cierreId); list = only ? [only] : []; }
     if (!list.length) { toast('No hay cierres pendientes de liquidar para ' + aseFull(a) + '.'); return; }
     var sel = el('select', {}, list.map(function (c) { return el('option', { value: c.id, text: dmy(c.fecha) + ' · ' + (c.direccion || 'Sin dirección') + (c.liquidado ? ' (ya figura liquidado)' : '') }); }));
@@ -6825,15 +6860,15 @@ body.side-open #sideScrim { touch-action: none; }
     function dl() { return o.blob().then(function (b) { return saveFile(o.file, b); }, pdfErr); }
     var acts = [el('button', { type: 'button', class: 'btn ghost', text: 'Cerrar', onclick: function () { closeModal(null); } }),
       el('button', { type: 'button', class: 'btn', text: 'Solo descargar PDF', onclick: function () { dl(); } })];
-    if (canShare) acts.push(el('button', { type: 'button', class: 'btn primary', text: 'Compartir', onclick: async function () { try { var b = await o.blob(); await navigator.share({ files: [new File([b], o.file, { type: 'application/pdf' })], title: subj.value, text: body.value }); closeModal(null); if (o.onSent) o.onSent(to.value); } catch (e) { if (e && e.name === 'AbortError') return; toast('No se pudo compartir. Probá descargando el PDF.', { kind: 'error' }); } } }));
-    acts.push(el('a', { class: 'btn' + (canShare ? '' : ' primary'), href: '#', target: '_blank', rel: 'noopener', text: 'Abrir en Gmail', onclick: function (e) {
+    if (false && canShare) acts.push(el('button', { type: 'button', class: 'btn primary', text: 'Compartir', onclick: async function () { try { var b = await o.blob(); await navigator.share({ files: [new File([b], o.file, { type: 'application/pdf' })], title: subj.value, text: body.value }); closeModal(null); if (o.onSent) o.onSent(to.value); } catch (e) { if (e && e.name === 'AbortError') return; toast('No se pudo compartir. Probá descargando el PDF.', { kind: 'error' }); } } }));
+    acts.push(el('a', { class: 'btn primary', href: '#', target: '_blank', rel: 'noopener', text: 'Abrir en Gmail', onclick: function (e) {
       if (!to.value.trim()) { e.preventDefault(); to.focus(); to.setAttribute('aria-invalid', 'true'); return; }
       e.currentTarget.href = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + q(to.value) + '&su=' + q(subj.value) + '&body=' + q(body.value);
       if (o.onSent) o.onSent(to.value); setTimeout(function () { closeModal(null); }, 50);
     } }));
-    acts.push(el('a', { class: 'btn ghost', href: '#', text: 'Otra app de correo', onclick: function (e) { e.currentTarget.href = 'mailto:' + to.value.trim() + '?subject=' + q(subj.value) + '&body=' + q(body.value); if (o.onSent) o.onSent(to.value); setTimeout(function () { closeModal(null); }, 50); } }));
+    if (false) acts.push(el('a', { class: 'btn ghost', href: '#', text: 'Otra app de correo', onclick: function (e) { e.currentTarget.href = 'mailto:' + to.value.trim() + '?subject=' + q(subj.value) + '&body=' + q(body.value); if (o.onSent) o.onSent(to.value); setTimeout(function () { closeModal(null); }, 50); } }));
     showModal(o.title, el('div', { class: 'field' },
-      el('p', { class: 'hint', text: canShare ? 'Con “Compartir” mandás el PDF adjunto por mail o WhatsApp.' : 'Para adjuntarlo en Gmail, descargalo antes con “Solo descargar PDF” y arrastralo al mail.' }),
+      el('p', { class: 'hint', text: 'Para adjuntarlo en Gmail, descargalo antes con “Solo descargar PDF” y arrastralo al mail.' }),
       o.extra || null, fld('Para', to, o.to ? null : 'Cargá el mail del asesor en su pestaña Datos para que aparezca solo.'), fld('Asunto', subj), fld('Mensaje', body)), acts);
   }
   function sendMov(a, m) {
@@ -6889,8 +6924,8 @@ body.side-open #sideScrim { touch-action: none; }
   function applyRoles() {
     if (typeof esRecep === 'function' && esRecep()) { recepEnforce(); return false; }
     var ok = canGestion();
-    document.querySelectorAll('.vbtn[data-v=res], .vbtn[data-v=cie], .vbtn[data-v=ase], .vbtn[data-v=cc], .vbtn[data-v=cap], .vbtn[data-v=tas], .vgl-g').forEach(function (b) { b.hidden = !ok; });
-    if (!ok && (view === 'res' || view === 'cie' || view === 'ase' || view === 'cc' || view === 'cap' || view === 'tas' || view === 'gua')) setView('hoy');
+    document.querySelectorAll('.vbtn[data-v=res], .vbtn[data-v=cie], .vbtn[data-v=ase], .vbtn[data-v=cc], .vbtn[data-v=cap], .vbtn[data-v=tas], .vbtn[data-v=inm], .vgl-g').forEach(function (b) { b.hidden = !ok; });
+    if (!ok && (view === 'res' || view === 'cie' || view === 'ase' || view === 'cc' || view === 'cap' || view === 'tas' || view === 'gua' || view === 'inm')) setView('hoy');
     return ok;
   }
 
@@ -6907,7 +6942,7 @@ body.side-open #sideScrim { touch-action: none; }
       out.plata = al.asesor; out.vence = al.vence; out.devolver = al.devolver;
       out.firmas = G.reservas.filter(function (r) { return r.estado === 'aceptada' && r.fechaFirma && dayDiff(r.fechaFirma) >= -1 && dayDiff(r.fechaFirma) <= 7; }).sort(function (a, b) { return a.fechaFirma < b.fechaFirma ? -1 : 1; });
       var y = new Date().getFullYear();
-      out.liq = G.cierres.filter(function (c) { return yearOf(c.fecha) === y && !c.liquidado && !c.sinFirma; }).sort(function (a, b) { return String(a.fecha) < String(b.fecha) ? -1 : 1; });
+      out.liq = cReal().filter(function (c) { return yearOf(c.fecha) === y && !c.liquidado && !c.sinFirma; }).sort(function (a, b) { return String(a.fecha) < String(b.fecha) ? -1 : 1; });
       out.sinFirma = G.cierres.filter(function (c) { return c.sinFirma; });
       out.saludos = saludos(7);
     } else out.saludos = [];
@@ -7061,7 +7096,7 @@ body.side-open #sideScrim { touch-action: none; }
   G_VIEWS.cc = 'movimientos';
   function ccPend() {
     var y = new Date().getFullYear(), out = [];
-    G.cierres.forEach(function (c) {
+    cReal().forEach(function (c) {
       if (c.liquidado || c.sinFirma || yearOf(c.fecha) < y - 1) return;
       cParts(c).forEach(function (p) { var a = gGet('asesores', p.id); if (!a || yaLiquidado(c, a.id)) return; var l = cierreLiqDe(c, a.id); if (l) out.push({ c: c, a: a, l: l }); });
     });
@@ -7267,7 +7302,7 @@ body.side-open #sideScrim { touch-action: none; }
   }
   function ladoCard(r, L, side, setL) {
     var x = L[side], other = L[side === 'v' ? 'c' : 'v'], venta = r.operacion === 'venta';
-    var cero = side === 'c' && !venta && (r.juris || jurisDe(r.localidad)) === 'CABA', ceroTxt = cero ? 'Alquiler en CABA: el inquilino no paga comisión, podés poner 0%.' : null;
+    var cero = !venta, ceroTxt = null;
     var name = side === 'v' ? (venta ? 'Punta vendedora' : 'Punta locadora') : (venta ? 'Punta compradora' : 'Punta locataria');
     function upd(f) { var nl = JSON.parse(JSON.stringify(L)); delete nl.legacy; Object.assign(nl[side], f); setL(nl); }
     var who = el('select', { 'aria-label': 'Quién tiene la ' + name.toLowerCase() }, [['nos', 'Nuestra oficina'], ['otra', 'Otra inmobiliaria']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
@@ -7365,7 +7400,7 @@ body.side-open #sideScrim { touch-action: none; }
   /* datos que ve el asesor: solo lo suyo, sin netos de la oficina ni splits de otros */
   function buildPortal(a) {
     var cs = [], rs = [], ms;
-    G.cierres.forEach(function (c) {
+    cReal().forEach(function (c) {
       var sh = cShare(c, a.id); if (!sh) return;
       var me = cParts(c).filter(function (x) { return x.id === a.id; })[0] || {};
       cs.push({ id: c.id, fecha: c.fecha || '', direccion: c.direccion || '', localidad: c.localidad || '', juris: c.juris || '', operacion: c.operacion || '', puntas: c.puntas || '', moneda: c.moneda || 'U$S', valor: c.valor || null, cot: c.cot || null, pctVend: c.pctVend || 0, pctComp: c.pctComp || 0, brutoUSD: Math.round(cBruto(c) * sh * 100) / 100, netoUSD: 0, calc: 'excel', asesores: [{ id: a.id, parte: 1, split: me.split != null ? +me.split : null }], liquidado: !!c.liquidado, facturado: !!c.facturado, fechaReserva: c.fechaReserva || '', sinFirma: !!c.sinFirma, reservaId: c.reservaId || '', compartida: c.compartida || '' });
@@ -7947,7 +7982,7 @@ body.side-open #sideScrim { touch-action: none; }
   }
   function vendidosDB() {
     var rows = [], used = {};
-    G.cierres.forEach(function (c) {
+    cReal().forEach(function (c) {
       if ((c.operacion || 'venta') !== 'venta' || !+c.valor) return;
       var cp = capOf(c.tokko); if (cp) used[cp.id] = 1;
       var pr = propOf(c), m2 = propM2(pr), cu = toUSD(+c.valor, c.moneda || 'U$S', c.cot), pu = pr.pub ? toUSD(+pr.pub, pr.pubMon || 'U$S', c.cot) : (cp ? capPrecioUSD(cp) : null);
@@ -10334,7 +10369,7 @@ body.side-open #sideScrim { touch-action: none; }
   renderCie = (function (o) { return function (box) {
     o(box);
     if (!G.cierres.length) return;
-    var y = gF.cieY, list = G.cierres.filter(function (c) { return yearOf(c.fecha) === y && (c.operacion || 'venta') === 'venta'; }), T = opTiempos(list);
+    var y = gF.cieY, list = cReal().filter(function (c) { return yearOf(c.fecha) === y && (c.operacion || 'venta') === 'venta'; }), T = opTiempos(list);
     if (!T.nRF && !T.nM) return;
     var head = box.querySelector('.g-head'); if (!head) return;
     head.after(el('div', { class: 'g-tiempos' },
@@ -10823,7 +10858,7 @@ body.side-open #sideScrim { touch-action: none; }
     try {
       if (!canGestion()) return;
       var lim = addDaysStr(todayStr(), -14);
-      var L = G.cierres.filter(function (c) { return String(c.creado || '').slice(0, 10) >= lim; }).sort(function (a, b) { return String(b.creado) < String(a.creado) ? -1 : 1; });
+      var L = cReal().filter(function (c) { return String(c.creado || '').slice(0, 10) >= lim; }).sort(function (a, b) { return String(b.creado) < String(a.creado) ? -1 : 1; });
       if (!L.length) return;
       var falta = L.filter(function (c) { return !c.bluesoft; }).length;
       var sec = el('section', { class: 'g-sec g-card hoy-cie' },
@@ -10846,7 +10881,7 @@ body.side-open #sideScrim { touch-action: none; }
   function notifItems() {
     var lim = new Date(Date.now() - 30 * 864e5).toISOString(), yo = meNameSafe(), L = [];
     function add(tipo, id, t, txt, sub, open, por) { if (!t || String(t) < lim) return; if (por && yo && String(por).split(' ')[0] === yo.split(' ')[0]) return; L.push({ tipo: tipo, id: tipo + ':' + id, t: String(t), txt: txt, sub: sub, open: open }); }
-    G.cierres.forEach(function (c) {
+    cReal().forEach(function (c) {
       var who = cParts(c).map(function (x) { return aseName(x.id); }).join(' y ');
       add('cierre_nuevo', c.id, c.creado, 'Cierre nuevo: ' + (c.direccion || 'sin dirección'), who + (c.valor ? ' · ' + money(c.valor, c.moneda) : ''), function () { setView('cie'); openCie(c.id); }, c.creadoPor);
       if (c.bluesoft && c.bluesoft.t) add('bluesoft', c.id, c.bluesoft.t + 'T23:00:00', 'Cargado en BlueSoft: ' + (c.direccion || 'cierre'), c.bluesoft.por || '', function () { setView('cie'); openCie(c.id); }, c.bluesoft.por);
@@ -11344,7 +11379,7 @@ body.side-open #sideScrim { touch-action: none; }
       tas: (G.prelistings || []).filter(function (t) { return t.ase === aid && inP(t.fecha); }).length,
       cap: caps.length,
       res: G.reservas.filter(function (r) { return (r.asesorIds || []).indexOf(aid) >= 0 && inP(r.fecha) && r.estado !== 'rechazada'; }).length,
-      cie: G.cierres.filter(function (c) { return cShare(c, aid) && inP(c.fecha); }).length
+      cie: cReal().filter(function (c) { return cShare(c, aid) && inP(c.fecha); }).length
     };
   }
   function embDiag(e) {
@@ -11459,10 +11494,10 @@ body.side-open #sideScrim { touch-action: none; }
     rAlerts().asesor.forEach(function (r) { var dd = Math.max.apply(null, rPagos(r).filter(function (p) { return p.estado === 'asesor' && +p.monto; }).map(function (p) { return Math.max(0, -dayDiff(p.fecha || hoy)); }).concat([0])); add(dd >= 2 ? 3 : 2, 'Dinero en poder de ' + aseNames(r.asesorIds), (r.propiedad || '') + ' · ' + totTxt(rTotals(r, true)) + (dd ? ' · hace ' + dd + ' días' : ''), function () { setView('res'); openRes(r.id); }); });
     G.reservas.filter(function (r) { return r.estado === 'aceptada' && r.fechaFirma && dayDiff(r.fechaFirma) >= 0 && dayDiff(r.fechaFirma) <= 2; }).forEach(function (r) { add(2, 'Firma ' + relDue(r.fechaFirma).text + ': ' + (r.propiedad || ''), aseNames(r.asesorIds), function () { setView('res'); openRes(r.id); }); });
     G.reservas.filter(function (r) { return r.estado === 'pendiente' && r.vence && dayDiff(r.vence) <= 1; }).forEach(function (r) { add(2, 'Reserva por vencer: ' + (r.propiedad || ''), 'Vence ' + relDue(r.vence).text, function () { setView('res'); openRes(r.id); }); });
-    var y = new Date().getFullYear(), sinLiq = G.cierres.filter(function (c) { return yearOf(c.fecha) === y && !c.liquidado && !c.sinFirma; });
+    var y = new Date().getFullYear(), sinLiq = cReal().filter(function (c) { return yearOf(c.fecha) === y && !c.liquidado && !c.sinFirma; });
     if (sinLiq.length) add(1, sinLiq.length + (sinLiq.length === 1 ? ' cierre sin liquidar' : ' cierres sin liquidar') + ' al asesor', 'El más viejo: ' + dmy(sinLiq.map(function (c) { return c.fecha; }).sort()[0]), function () { setView('cie'); });
-    var sinBs = G.cierres.filter(function (c) { return !c.bluesoft && String(c.creado || '').slice(0, 10) >= addDaysStr(hoy, -30); });
-    if (sinBs.length && (esAndrea() || !gConf.notif)) add(1, sinBs.length + ' cierres sin cargar en BlueSoft', 'Del último mes', function () { setView('cie'); });
+    var sinBs = bluePend();
+    if (sinBs.length && (esAndrea() || !gConf.notif)) add(1, sinBs.length + (sinBs.length === 1 ? ' cierre sin cargar en BlueSoft' : ' cierres sin cargar en BlueSoft'), 'Confirmados y pendientes de carga', function () { gF.cieBlue = true; setView('cie'); });
     return L.sort(function (a, b) { return b.n - a.n; });
   }
   renderHoy = (function (o) { return function (box) {
@@ -11737,7 +11772,7 @@ body.side-open #sideScrim { touch-action: none; }
     var busAct = bus.filter(function (b) { return (b.estado || 'act') === 'act'; }).length, busNue = bus.filter(function (b) { return String(b.fecha) >= d; }), busComp = busNue.filter(function (b) { return b.estado === 'comp'; }).length, busCerr = busNue.filter(function (b) { return /comp|afuera/.test(b.estado || ''); }).length;
     var caps = capUnicas(aseCapList(a) || []), capsN = caps.filter(function (p) { return String(p.alta || p.primeraVez || '').slice(0, 10) >= d; }), capsAct = caps.filter(function (p) { return p.estado !== 'baja'; });
     var capsSanas = capsAct.filter(function (p) { try { return !capSalud(p).some(function (s) { return s[0] === 'warn'; }); } catch (e) { return true; } }).length;
-    var cies = G.cierres.filter(function (c) { return cShare(c, aid) && String(c.fecha) >= d && String(c.fecha) <= hoy; });
+    var cies = cReal().filter(function (c) { return cShare(c, aid) && String(c.fecha) >= d && String(c.fecha) <= hoy; });
     var bruto = 0, com = 0, vol = 0, ventas = 0, vend = 0, comp = 0, alq = 0;
     cies.forEach(function (c) { var sh = cShare(c, aid), b = cBruto(c) * sh; bruto += b; cParts(c).forEach(function (x) { if (x.id === aid) com += cBruto(c) * (x.parte != null ? +x.parte : 1 / cParts(c).length) * (+x.split || 0); });
       if ((c.operacion || 'venta') === 'venta') { ventas++; vol += cValorUSD(c); if (c.puntas === 'vendedor' || c.puntas === 'ambas') vend++; if (c.puntas === 'comprador' || c.puntas === 'ambas') comp++; } else alq++; });
@@ -12782,7 +12817,7 @@ body.side-open #sideScrim { touch-action: none; }
   /* cuenta corriente: lo que falta liquidar */
   function pendLiq(aid) {
     var L = [];
-    G.cierres.forEach(function (c) {
+    cReal().forEach(function (c) {
       if (c.liquidado || c.sinFirma || yearOf(c.fecha) < new Date().getFullYear() - 1 || yaLiquidado(c, aid)) return;
       var l = liqMonto(c, aid);
       if (l) L.push({ c: c, v: l.neto, mon: 'U$S', txt: l.txt });
@@ -12830,7 +12865,7 @@ body.side-open #sideScrim { touch-action: none; }
     var r = o.apply(this, arguments);
     try {
       var y = new Date().getFullYear(), V = window.ASE_MODE;
-      var L = G.cierres.filter(function (c) { return yearOf(c.fecha) === y && cShare(c, a.id) && (c.liquidado || yaLiquidado(c, a.id)); }).sort(function (x, z) { return String(x.fecha) < String(z.fecha) ? 1 : -1; });
+      var L = cReal().filter(function (c) { return yearOf(c.fecha) === y && cShare(c, a.id) && (c.liquidado || yaLiquidado(c, a.id)); }).sort(function (x, z) { return String(x.fecha) < String(z.fecha) ? 1 : -1; });
       var pane = $('#gpBody .g-pane') || $('#gpBody'); if (!pane || pane.querySelector('.cc-liq')) return r;
       var sinMov = L.filter(function (c) { return !yaLiquidado(c, a.id); }).length;
       var sec = el('section', { class: 'g-sec g-card cc-pend cc-liq' },
@@ -12880,6 +12915,126 @@ body.side-open #sideScrim { touch-action: none; }
     } catch (e) {}
     return r;
   }; })(aseOnbPanel);
+  /* ===== Cierres en precarga (borrador) ===== */
+  function cieFut(d) { return d && d.fecha && String(d.fecha) > todayStr(); }
+  fillCie = (function (o) { return function () {
+    var c0 = gRec(), d0 = c0 || (gOpen && gOpen.draft);
+    if (d0 && cieFut(d0) && !d0.borrador && !d0.borradorNo) { if (c0) gUpd('cierres', c0.id, { borrador: true }); else d0.borrador = true; }
+    var r = o.apply(this, arguments);
+    try {
+      var c = gRec(), d = c || (gOpen && gOpen.draft); if (!d) return r;
+      var set = gSetter('cierres', function () { gFill(); try { gRenderView(); } catch (e) {} });
+      var pane = $('#gpBody .g-pane') || $('#gpBody'); if (!pane || pane.querySelector('.cie-borr')) return r;
+      var box;
+      if (d.borrador) {
+        box = el('div', { class: 'cie-borr banner-lite' },
+          el('span', {}, el('b', { text: 'Precarga (borrador). ' }), cieFut(d) ? 'La firma está prevista para el ' + dmy(d.fecha) + '. ' : 'La fecha de firma ya llegó. ', 'No suma a la facturación ni a las métricas, y todavía no se carga en BlueSoft.'),
+          el('button', { type: 'button', class: 'btn primary', text: 'Confirmar cierre', onclick: function () {
+            var f = { borrador: false, borradorNo: true }; if (cieFut(d)) f.fecha = todayStr();
+            function go() { set(f); toast('Cierre confirmado: ya suma a la facturación.'); }
+            if (cieFut(d)) confirmBox('Confirmar cierre', 'La fecha prevista es el ' + dmy(d.fecha) + '. ¿Se firmó hoy? La fecha pasa a hoy.', 'Sí, se firmó hoy').then(function (ok) { if (ok) go(); }); else go();
+          } }));
+      } else {
+        box = el('div', { class: 'cie-borr cie-borr-off' }, el('button', { type: 'button', class: 'linkish', text: 'Pasar a precarga (borrador)', title: 'Para un cierre que todavía no se firmó: no suma a la facturación hasta que lo confirmes', onclick: function () { set({ borrador: true, borradorNo: false }); } }));
+      }
+      pane.prepend(box);
+    } catch (e) {}
+    return r;
+  }; })(fillCie);
+  blueSection = (function (o) { return function (d) {
+    if (d && d.borrador) return sect('BlueSoft', [el('p', { class: 'sm', text: 'Es una precarga: Andrea lo carga en BlueSoft cuando se confirme el cierre.' })]);
+    return o.apply(this, arguments);
+  }; })(blueSection);
+  cieRow = (function (o) { return function (c) {
+    var n = o(c);
+    try { if (c.borrador) { n.classList.remove('g-blue'); n.classList.add('g-borr'); var fl = n.querySelector('.g-flags'); if (fl) fl.replaceChildren(tag('muted', 'Precarga' + (c.fecha ? ' · firma ' + dmy(c.fecha) : ''))); } } catch (e) {}
+    return n;
+  }; })(cieRow);
+  /* pendientes de BlueSoft: cierres confirmados que Andrea todavía no cargó */
+  function bluePend() {
+    var lim = addDaysStr(todayStr(), -120);
+    return cReal().filter(function (c) { return !c.bluesoft && (String(c.creado || '').slice(0, 10) >= lim || String(c.fecha || '') >= lim); })
+      .sort(function (a, b) { return String(a.fecha) < String(b.fecha) ? -1 : 1; });
+  }
+  renderCie = (function (o) { return function (box) {
+    var r = o.apply(this, arguments);
+    try {
+      if (!gReady.cierres || window.ASE_MODE) return r;
+      var B = G.cierres.filter(function (c) { return c.borrador; }).sort(function (a, b) { return String(a.fecha) < String(b.fecha) ? -1 : 1; });
+      var P = bluePend(), andrea = esAndrea(), after = box.querySelector('.kpis') || box.querySelector('.cie-mes') || box.querySelector('.g-per');
+      var secs = [];
+      if (P.length && (andrea || gF.cieBlue)) secs.push(el('section', { class: 'g-sec g-card cie-blue-pend' },
+        el('div', { class: 'g-card-h' }, el('h3', { class: 'g-sec-h', text: 'Pendientes de cargar en BlueSoft (' + P.length + ')' }), andrea ? null : el('button', { type: 'button', class: 'linkish', text: 'Ocultar', onclick: function () { gF.cieBlue = false; renderCie(box); } })),
+        el('div', { class: 'g-table' }, P.slice(0, gF.cieBlueAll ? 999 : 10).map(cieRow)),
+        andrea && P.length > 3 ? el('p', { class: 'sm' }, 'Si algunos ya estaban en BlueSoft de antes, ', el('button', { type: 'button', class: 'linkish', text: 'marcalos todos como ya cargados', onclick: function () {
+          confirmBox('Marcar como cargados', 'Se marcan los ' + P.length + ' cierres de esta lista como ya cargados en BlueSoft. Después podés destildar alguno desde su ficha.', 'Marcar todos').then(function (ok) {
+            if (!ok) return; var by = meNameSafe(); P.forEach(function (c) { gUpd('cierres', c.id, { bluesoft: { t: todayStr(), por: by, previo: true } }); }); toast('Listo: ' + P.length + ' cierres marcados.'); renderCie(box);
+          }); } }), '.') : null,
+        P.length > 10 && !gF.cieBlueAll ? el('button', { type: 'button', class: 'linkish', text: 'Ver los ' + P.length, onclick: function () { gF.cieBlueAll = true; renderCie(box); } }) : null));
+      else if (P.length) secs.push(el('p', { class: 'sm cie-blue-link' }, el('button', { type: 'button', class: 'linkish', text: P.length + (P.length === 1 ? ' cierre pendiente' : ' cierres pendientes') + ' de cargar en BlueSoft', onclick: function () { gF.cieBlue = true; renderCie(box); } })));
+      if (B.length) secs.push(el('section', { class: 'g-sec g-card cie-borr-list' },
+        el('div', { class: 'g-card-h' }, el('h3', { class: 'g-sec-h', text: 'Precargas (' + B.length + ')' }), el('span', { class: 'sm', text: 'No suman a la facturación hasta que se confirmen' })),
+        el('div', { class: 'g-table' }, B.map(cieRow))));
+      if (secs.length) { if (after) after.after.apply(after, secs); else box.append.apply(box, secs); }
+    } catch (e) {}
+    return r;
+  }; })(renderCie);
+  paraHoy = (function (o) { return function () {
+    var L = o.apply(this, arguments);
+    try {
+      G.cierres.filter(function (c) { return c.borrador && String(c.fecha || '') <= todayStr(); }).forEach(function (c) {
+        L.push({ n: 2, txt: 'Confirmar cierre: ' + (c.direccion || 'sin dirección'), sub: 'La precarga tenía firma prevista el ' + dmy(c.fecha) + '. Si se firmó, confirmalo para que sume.', fn: function () { openCie(c.id); }, btn: 'Abrir' });
+      });
+      L.sort(function (a, b) { return b.n - a.n; });
+    } catch (e) {}
+    return L;
+  }; })(paraHoy);
+  /* asesores para el desplegable "¿Qué asesor lo refirió?" del reclutamiento */
+  window.__aseOpts = function () { return G.asesores.filter(function (a) { return a.activo !== false; }).map(function (a) { return [a.id, aseFull(a)]; }).sort(function (x, y) { return x[1].localeCompare(y[1], 'es'); }); };
+  /* el nombre del asesor se refleja en su candidato (reclutamiento y onboarding) */
+  gUpd = (function (o) { return function (n, id, f) {
+    var c = null, a = null;
+    try { if (n === 'asesores' && f && 'nombre' in f) { a = gGet('asesores', id); c = a ? (a.candidatoId ? cands.filter(function (x) { return x.id === a.candidatoId; })[0] : aseCandAny(a)) : null; } } catch (e) {}
+    var r = o.apply(this, arguments);
+    try {
+      var full = f && String(f.nombre || '').trim();
+      if (c && full && c.nombre !== full) { patch(c.id, { nombre: full }); if (a && !a.candidatoId) o('asesores', id, { candidatoId: c.id }); }
+    } catch (e) {}
+    return r;
+  }; })(gUpd);
+  /* ===== Inmobiliarias: sección propia de la oficina (editable) ===== */
+  G_VIEWS.inm = 'inmobs';
+  function renderInm(box) {
+    var L = listItems('inmobiliarias').slice(), F = gF.inmQ || '';
+    var q = el('input', { type: 'search', class: 'opo-q', placeholder: 'Buscar inmobiliaria o nota…', value: F, 'aria-label': 'Buscar inmobiliaria' });
+    q.addEventListener('input', function () { gF.inmQ = q.value; var p = q.selectionStart; renderInm(box); var n = box.querySelector('input[type=search]'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} } });
+    var f = norm(F), V = L.filter(function (x) { return !f || norm(x.n + ' ' + (x.nota || '')).indexOf(f) >= 0; });
+    var ord = gF.inmOrd || 'n';
+    V.sort(function (a, b) {
+      if (ord === 'comp') return (b.comp != null ? +b.comp : -1) - (a.comp != null ? +a.comp : -1) || String(a.n).localeCompare(String(b.n), 'es');
+      if (ord === 'ops') return (inmobStats(b.n).ops || 0) - (inmobStats(a.n).ops || 0) || String(a.n).localeCompare(String(b.n), 'es');
+      return String(a.n).localeCompare(String(b.n), 'es');
+    });
+    var conComp = L.filter(function (x) { return x.comp != null && x.comp !== ''; }).length;
+    var head = gHead('Inmobiliarias', L.length + ' cargadas · ' + conComp + ' con porcentaje', [
+      selectEl('Ordenar', [['n', 'Por nombre'], ['comp', 'Mayor porcentaje'], ['ops', 'Más operaciones']], ord, function (v) { gF.inmOrd = v; renderInm(box); }),
+      el('button', { type: 'button', class: 'btn primary', onclick: function () { inmobPanel(); } }, icon('plus', 16), 'Agregar o editar')]);
+    var tb = el('table', { class: 'g-rank inm-tab' },
+      el('thead', {}, el('tr', {}, ['Inmobiliaria', 'Suelen compartir', 'Notas', 'Operaciones con nosotros'].map(function (h) { return el('th', { scope: 'col', text: h }); }))),
+      el('tbody', {}, V.map(function (x) {
+        var st = inmobStats(x.n);
+        return el('tr', { class: 'inm-tr', tabindex: '0', title: 'Editar', onclick: function () { inmobPanel(); } },
+          el('th', { scope: 'row', 'data-l': 'Inmobiliaria' }, el('b', { text: x.n }), x.red ? el('span', { class: 'tag blue', style: 'margin-left:6px', text: 'Red CB' }) : null),
+          el('td', { 'data-l': 'Suelen compartir' }, x.comp != null && x.comp !== '' ? el('b', { text: String(x.comp).replace('.', ',') + '%' }) : el('span', { class: 'sm', text: 'Sin dato' })),
+          el('td', { 'data-l': 'Notas', class: 'sm' }, x.nota || ''),
+          el('td', { 'data-l': 'Operaciones', class: 'sm' }, st.ops ? st.ops + (st.ops === 1 ? ' operación' : ' operaciones') + (st.ult ? ' · última ' + dmy(st.ult) : '') : '—'));
+      })));
+    box.replaceChildren(head, el('section', { class: 'g-sec' },
+      el('p', { class: 'sm', text: 'Lo que cada inmobiliaria nos suele compartir, sobre el valor de la operación. Los asesores ven esta misma lista en su portal (pestaña Inmobiliarias), sin poder modificarla.' }),
+      el('div', { class: 'row-wrap', style: 'margin:10px 0' }, q),
+      V.length ? el('div', { class: 'mx-wrap' }, tb) : el('p', { class: 'hint pad', text: L.length ? 'No hay inmobiliarias con esa búsqueda.' : 'Todavía no hay inmobiliarias cargadas.' })));
+    try { tablaLabels(box); } catch (e) {}
+  }
   if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
