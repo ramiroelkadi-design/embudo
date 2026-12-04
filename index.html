@@ -1533,6 +1533,9 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
 html:has(body.side-open), body.side-open { overflow: hidden; overscroll-behavior: none; }
 body.side-open #sideScrim { touch-action: none; }
 @media (max-width: 899px) { .side { overflow-y: auto; overscroll-behavior: contain; } }
+.cie-mes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 10px 14px; margin: 0 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 14px; }
+.cie-mes > b:first-child { color: var(--accent); }
+.cie-mes .linkish { margin-left: auto; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -5355,7 +5358,17 @@ body.side-open #sideScrim { touch-action: none; }
       sortHead([['Fecha', 'fecha', -1], ['Propiedad', 'prop'], ['Asesor', 'ase'], ['Operación', 'op'], ['Valor', 'valor', -1], ['Bruto · Neto', 'bruto', -1], ['Estado', 'est']], gF.cieCol || {}, function (k, d) { gF.cieCol = { k: k, d: d }; renderCie(box); }),
       list.length ? list.slice(0, gF.cieAll ? list.length : 40).map(cieRow) : el('p', { class: 'hint pad', text: 'No hay operaciones en este período.' }),
       list.length > 40 && !gF.cieAll ? el('button', { type: 'button', class: 'btn ghost g-more', text: 'Ver las ' + list.length + ' operaciones', onclick: function () { gF.cieAll = true; renderCie(box); } }) : null);
-    box.replaceChildren(head, months, el('p', { class: 'g-per', text: perName + (m ? ' · acumulado del año: ' + usdK(sy.bruto) + ' bruto, ' + usdK(sy.neto) + ' neto' : '') }), kp, chart, breakdown, tools, tbl);
+    var hoyD = new Date(), mesAct = null;
+    if (!m && y === hoyD.getFullYear()) {
+      var mA = hoyD.getMonth() + 1, sm = cStats(cierresDe(y, mA));
+      mesAct = el('div', { class: 'cie-mes' }, el('b', { text: 'Este mes · ' + cap(MESES[mA - 1]) }),
+        el('span', { text: sm.n ? sm.n + (sm.n === 1 ? ' operación' : ' operaciones') : 'Sin operaciones todavía' }),
+        sm.n ? el('span', {}, 'Bruto ', el('b', { text: usdK(sm.bruto) })) : null,
+        sm.n ? el('span', {}, 'Neto oficina ', el('b', { text: usdK(sm.neto) })) : null,
+        sm.n ? el('span', {}, 'Facturado ', el('b', { text: usdK(sm.fact) })) : null,
+        el('button', { type: 'button', class: 'linkish', text: 'Ver el mes', onclick: function () { gF.cieM = mA; renderCie(box); } }));
+    }
+    box.replaceChildren(head, months, el('p', { class: 'g-per', text: perName + (m ? ' · acumulado del año: ' + usdK(sy.bruto) + ' bruto, ' + usdK(sy.neto) + ' neto, ' + usdK(sy.fact) + ' facturado' : '') }), mesAct, kp, chart, breakdown, tools, tbl);
   }
   function cieChart(y, m, box) {
     var rows = [], max = 0, accB = 0, accN = 0;
@@ -5582,7 +5595,7 @@ body.side-open #sideScrim { touch-action: none; }
   function fillRes() {
     var r = gRec(), isNew = !r, d = isNew ? gOpen.draft : r;
     var set = gSetter('reservas', function (f) {
-      if (isNew) { if (['operacion', 'precio', 'precioMon', 'lados', 'cot', 'localidad', 'comEst', 'tokko', 'prop'].some(function (k) { return k in f; })) gFill(); return; }
+      if (isNew) { if (['operacion', 'precio', 'precioMon', 'lados', 'cot', 'localidad', 'juris', 'comEst', 'tokko', 'prop'].some(function (k) { return k in f; })) gFill(); return; }
       if (['operacion', 'precio', 'precioMon', 'comEst', 'propiedad', 'juris', 'lados', 'cot', 'localidad', 'fechaFirma', 'tokko', 'prop'].some(function (k) { return k in f; })) gFill();
     });
     var L = rLados(d);
@@ -6077,7 +6090,7 @@ body.side-open #sideScrim { touch-action: none; }
       el('div', { class: 'grid' },
         fld('Valor de cierre', el('span', { class: 'g-money-in' }, inSel(d.moneda || 'U$S', [['U$S', 'U$S'], ['$', '$']], set, 'moneda', { 'aria-label': 'Moneda' }), fmtMiles(inNum(d.valor, set, 'valor', { 'aria-label': 'Valor de cierre' }))), d.operacion === 'venta' ? null : 'En alquileres, el total del contrato.'),
         d.puntas !== 'comprador' || d.compartida === 'red' ? fld('% ' + (d.operacion === 'venta' ? 'vendedor' : 'locador'), pctAmt(inNum(d.pctVend, set, 'pctVend', null, 100), d.pctVend, d.valor, d.moneda, function (v) { set({ pctVend: v }); })) : null,
-        d.puntas !== 'vendedor' || d.compartida === 'red' ? fld('% ' + (d.operacion === 'venta' ? 'comprador' : 'locatario'), pctAmt(inNum(d.pctComp, set, 'pctComp', null, 100), d.pctComp, d.valor, d.moneda, function (v) { set({ pctComp: v }); })) : null,
+        d.puntas !== 'vendedor' || d.compartida === 'red' ? fld('% ' + (d.operacion === 'venta' ? 'comprador' : 'locatario'), pctAmt(inNum(d.pctComp, set, 'pctComp', null, 100), d.pctComp, d.valor, d.moneda, function (v) { set({ pctComp: v }); }), d.operacion !== 'venta' && (d.juris || jurisDe(d.localidad)) === 'CABA' ? 'Alquiler en CABA: el inquilino no paga comisión, podés poner 0.' : null) : null,
         d.moneda === '$' ? fld('Dólar del día', inNum(d.cot, set, 'cot'), 'Para pasar a U$S en las métricas') : null),
 
       el('div', { id: 'gCalc', class: 'g-calc' })]);
@@ -7196,12 +7209,12 @@ body.side-open #sideScrim { touch-action: none; }
     });
     toast('Lista guardada.');
   }
-  function pctSel(val, onSet, label) {
-    var v = val != null && val !== '' ? +val : null, inList = v == null || PCT_OPTS.some(function (p) { return Math.abs(p - v) < 1e-6; });
-    var s = el('select', { 'aria-label': label || 'Comisión' }, [el('option', { value: '', text: 'Elegí %' })].concat(PCT_OPTS.map(function (p) { return el('option', { value: String(p), text: pctTxt(p, 2) }); }), [el('option', { value: '__otro', text: 'Otro…' })]));
+  function pctSel(val, onSet, label, cero) {
+    var v = val != null && val !== '' ? +val : null, inList = v == null || (cero && v === 0) || PCT_OPTS.some(function (p) { return Math.abs(p - v) < 1e-6; });
+    var s = el('select', { 'aria-label': label || 'Comisión' }, [el('option', { value: '', text: 'Elegí %' })].concat(cero ? [el('option', { value: '0', text: '0% (no paga)' })] : [], PCT_OPTS.map(function (p) { return el('option', { value: String(p), text: pctTxt(p, 2) }); }), [el('option', { value: '__otro', text: 'Otro…' })]));
     var other = el('input', { type: 'text', inputmode: 'decimal', placeholder: '%', 'aria-label': (label || 'Comisión') + ' (otro %)', style: 'max-width:90px', value: !inList ? String(Math.round(v * 10000) / 100).replace('.', ',') : '' });
     other.hidden = inList;
-    s.value = v == null ? '' : inList ? String(PCT_OPTS.filter(function (p) { return Math.abs(p - v) < 1e-6; })[0]) : '__otro';
+    s.value = v == null ? '' : (cero && v === 0) ? '0' : inList ? String(PCT_OPTS.filter(function (p) { return Math.abs(p - v) < 1e-6; })[0]) : '__otro';
     s.addEventListener('change', function () { if (s.value === '__otro') { other.hidden = false; other.focus(); return; } other.hidden = true; onSet(s.value === '' ? null : +s.value); });
     other.addEventListener('change', function () { var n = numIn(other.value); onSet(n == null ? null : n / 100); });
     return el('span', { class: 'g-pctsel' }, s, other);
@@ -7254,6 +7267,7 @@ body.side-open #sideScrim { touch-action: none; }
   }
   function ladoCard(r, L, side, setL) {
     var x = L[side], other = L[side === 'v' ? 'c' : 'v'], venta = r.operacion === 'venta';
+    var cero = side === 'c' && !venta && (r.juris || jurisDe(r.localidad)) === 'CABA', ceroTxt = cero ? 'Alquiler en CABA: el inquilino no paga comisión, podés poner 0%.' : null;
     var name = side === 'v' ? (venta ? 'Punta vendedora' : 'Punta locadora') : (venta ? 'Punta compradora' : 'Punta locataria');
     function upd(f) { var nl = JSON.parse(JSON.stringify(L)); delete nl.legacy; Object.assign(nl[side], f); setL(nl); }
     var who = el('select', { 'aria-label': 'Quién tiene la ' + name.toLowerCase() }, [['nos', 'Nuestra oficina'], ['otra', 'Otra inmobiliaria']].map(function (o) { return el('option', { value: o[0], text: o[1] }); }));
@@ -7263,13 +7277,13 @@ body.side-open #sideScrim { touch-action: none; }
     var red = !x.nos && inmobRed(x.inmob), otherRed = !other.nos && inmobRed(other.inmob);
     if (x.nos) {
       nodes.push(fld('Asesor', aseSimpleSel(x.ase, function (v) { upd({ ase: v }); })));
-      nodes.push(fld('Comisión de esta punta', pctSel(x.pct, function (v) { upd({ pct: v }); }, 'Comisión ' + name.toLowerCase())));
+      nodes.push(fld('Comisión de esta punta', pctSel(x.pct, function (v) { upd({ pct: v }); }, 'Comisión ' + name.toLowerCase(), cero), ceroTxt));
     } else {
       nodes.push(fld('Inmobiliaria', listSel('inmobiliarias', x.inmob, function (v) { upd({ inmob: v }); }, 'Elegí la inmobiliaria')));
       if (red) nodes.push(fld('Comisión de su punta', pctSel(x.pct, function (v) { upd({ pct: v }); }), 'Red CB: se suma a la nuestra y se divide 50/50'));
       else if (side === 'v') nodes.push(el('p', { class: 'sm', text: 'Esta punta es de ellos: no se carga comisión.' }));
       else {
-        nodes.push(fld('Comisión total de la punta', pctSel(x.pct, function (v) { upd({ pct: v }); })));
+        nodes.push(fld('Comisión total de la punta', pctSel(x.pct, function (v) { upd({ pct: v }); }, null, cero), ceroTxt));
         nodes.push(fld('De esa punta, para ' + (x.inmob || 'la otra inmobiliaria'), pctSel(x.pctOtra, function (v) { upd({ pctOtra: v }); }), 'El resto queda para nuestra oficina'));
       }
     }
