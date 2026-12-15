@@ -20,6 +20,7 @@ jobs:
         run: |
           if [ -z "$CLASPRC_JSON" ] || [ -z "$SCRIPT_ID" ]; then echo "::warning::Faltan los secretos CLASPRC_JSON o SCRIPT_ID: no se publica nada."; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
           printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          python3 -c "import json,os; j=json.load(open(os.path.expanduser('~/.clasprc.json'))); print('Claves:', list(j), list(j.get('token',{})))" || { echo '::error::El secreto CLASPRC_JSON no es un JSON válido (¿se copió cortado o con saltos de línea de más?)'; exit 1; }
           printf '{"scriptId":"%s","rootDir":"apps-script"}' "$SCRIPT_ID" > .clasp.json
           python3 - <<'PY'
           import os
