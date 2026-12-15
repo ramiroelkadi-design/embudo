@@ -61,11 +61,12 @@ function revisarGuardias() {
 /* Las tareas programadas nuevas se crean solas: cuando se publica una versión con una tarea nueva,
    la próxima revisión de 15 minutos la agrega (no hace falta ejecutar nada a mano). */
 var TAREAS_ = [
-  { fn: 'respaldoDiario', crear: function () { ScriptApp.newTrigger('respaldoDiario').timeBased().atHour(4).everyDays(1).inTimezone('America/Argentina/Buenos_Aires').create(); } }
+  { fn: 'respaldoDiario', crear: function () { ScriptApp.newTrigger('respaldoDiario').timeBased().atHour(4).everyDays(1).inTimezone('America/Argentina/Buenos_Aires').create(); } },
+  { fn: 'sincronizarTokko', crear: function () { ScriptApp.newTrigger('sincronizarTokko').timeBased().everyMinutes(10).create(); } }
 ];
 function asegurarTareas_() {
   var hay = {}; ScriptApp.getProjectTriggers().forEach(function (t) { hay[t.getHandlerFunction()] = 1; });
-  TAREAS_.forEach(function (x) { if (!hay[x.fn]) { x.crear(); console.log('Tarea programada creada: ' + x.fn); } });
+  TAREAS_.forEach(function (x) { if (!hay[x.fn]) { x.crear(); console.log('Tarea programada creada: ' + x.fn); if (x.fn === 'sincronizarTokko') { try { sincronizarTokko_(); } catch (e) { console.error(e); } } } });
 }
 function revisarGuardias_() {
   try { revisarCierres(); } catch (e) { console.error(e); }
@@ -346,4 +347,77 @@ function listaCruda_(col) {
   var out = [], tok = '';
   do { var j = pedir_(base_() + col + '?pageSize=300' + (tok ? '&pageToken=' + tok : '')); (j.documents || []).forEach(function (d) { out.push(doc_(d)); }); tok = j.nextPageToken || ''; } while (tok);
   return out;
+}
+
+/* ======================= Captaciones de Tokko (cada 10 minutos) ======================= */
+// Trae todas las propiedades publicadas de Tokko y actualiza la colección "captaciones",
+// igual que lo hacía la página cuando la abría un administrador.
+function enc_(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(enc_) } };
+  if (typeof v === 'object') { var f = {}; Object.keys(v).forEach(function (k) { if (v[k] !== undefined) f[k] = enc_(v[k]); }); return { mapValue: { fields: f } }; }
+  return { stringValue: String(v) };
+}
+function normTxt_(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }
+function tkMon_(c) { c = String(c || '').toUpperCase(); return c === 'ARS' || c === '$' ? '$' : 'U$S'; }
+function tkSlim_(p) {
+  var ops = (p.operations || []).map(function (o) { var pr = (o.prices || [])[0] || {}; return { op: o.operation_type || '', mon: tkMon_(pr.currency), precio: +pr.price || null }; });
+  var fotos = (p.photos || []).slice(), ph = fotos.filter(function (x) { return x.is_front_cover; })[0] || fotos[0] || {}, prod = p.producer || {};
+  return { tid: p.id, ref: p.reference_code || '', titulo: p.publication_title || '', dir: p.address || p.real_address || p.fake_address || '', loc: (p.location && (p.location.name || '')) || '', tipo: (p.type && p.type.name) || '', ops: ops,
+    prod: prod.name || '', pmail: String(prod.email || '').toLowerCase(), suc: (p.branch && p.branch.name) || '', alta: String(p.created_at || '').slice(0, 10), url: p.public_url || '', foto: ph.thumb || ph.image || '',
+    fotos: fotos.sort(function (x, y) { return (y.is_front_cover ? 1 : 0) - (x.is_front_cover ? 1 : 0); }).map(function (x) { return x.image || x.original || x.thumb || ''; }).filter(Boolean).slice(0, 6),
+    antig: p.age != null && p.age !== '' && +p.age >= 0 ? +p.age : null, desc: String(p.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500),
+    lat: +p.geo_lat || null, lng: +p.geo_long || null, sup: +p.total_surface || +p.roofed_surface || null, supCub: +p.roofed_surface || null, supTot: +p.total_surface || null, amb: +p.room_amount || null, st: p.status != null ? p.status : null };
+}
+function sincronizarTokko() {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
+  try { sincronizarTokko_(); } finally { lock.releaseLock(); }
+}
+function sincronizarTokko_() {
+  var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim();
+  if (!key) { console.log('Sin clave de Tokko'); return; }
+  var out = [], off = 0, lim = 50, total = null;
+  for (var g = 0; g < 80; g++) {
+    var r = UrlFetchApp.fetch('https://www.tokkobroker.com/api/v1/property/?format=json&lang=es_ar&key=' + encodeURIComponent(key) + '&limit=' + lim + '&offset=' + off, { muteHttpExceptions: true });
+    if (r.getResponseCode() >= 300) throw new Error('Tokko respondió ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+    var d = JSON.parse(r.getContentText()), objs = d.objects || d.results || [];
+    if (total == null && d.meta && d.meta.total_count != null) total = +d.meta.total_count;
+    objs.forEach(function (p) { out.push(tkSlim_(p)); });
+    off += objs.length;
+    if (!objs.length || (total != null && off >= total) || (!(d.meta && d.meta.next) && objs.length < lim)) break;
+  }
+  // asesores: por nombre de Tokko asignado a mano, por mail o por nombre
+  var mapa = conf.tokkoMap || {}, porMail = {}, porNom = {};
+  lista_('asesores').forEach(function (a) { if (a.mail) porMail[String(a.mail).toLowerCase()] = a.id; var k = normTxt_(a.nombre || a.apodo || ''); if (k && !porNom[k]) porNom[k] = a.id; });
+  function aseDe(p) { return mapa[p.prod] || (p.pmail && porMail[p.pmail]) || (p.prod && porNom[normTxt_(p.prod)]) || ''; }
+  var exist = {}; lista_('captaciones').forEach(function (c) { exist[c.id] = c; });
+  var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd'), visto = {}, writes = [], nNew = 0, nUpd = 0, nBaja = 0;
+  function opsKey(o) { return (o || []).map(function (x) { return x.op + ':' + x.mon + ':' + (x.precio || 0); }).join('|'); }
+  function escribir(id, campos, completo) { var f = {}; Object.keys(campos).forEach(function (k) { f[k] = enc_(campos[k]); }); var w = { update: { name: 'projects/' + PROJECT_ID + '/databases/(default)/documents/captaciones/' + id, fields: f } }; if (!completo) w.updateMask = { fieldPaths: Object.keys(campos).map(function (k) { return '`' + k + '`'; }) }; writes.push(w); }
+  out.forEach(function (p) {
+    if (p.tid == null) return; var id = 'tk' + p.tid, ex = exist[id], aid = aseDe(p); visto[id] = 1;
+    if (!ex) { var n = JSON.parse(JSON.stringify(p)); n.estado = 'activa'; n.primeraVez = hoy; n.ultimaVez = hoy; n.ase = aid; n.precios = [{ f: p.alta || hoy, ops: p.ops }]; escribir(id, n, true); nNew++; return; }
+    var f = {};
+    if (ex.estado === 'baja') { f.estado = 'activa'; f.baja = ''; }
+    if (opsKey(ex.ops) !== opsKey(p.ops)) { f.ops = p.ops; f.precios = (ex.precios || []).concat([{ f: hoy, ops: p.ops }]); }
+    ['ref', 'titulo', 'dir', 'loc', 'tipo', 'prod', 'pmail', 'suc', 'alta', 'url', 'foto', 'fotos', 'antig', 'desc', 'sup', 'supCub', 'supTot', 'amb', 'st', 'lat', 'lng'].forEach(function (k) { if (JSON.stringify(p[k]) !== JSON.stringify(ex[k] === undefined ? null : ex[k]) && !(p[k] == null && ex[k] == null)) f[k] = p[k]; });
+    if (aid && ex.ase !== aid) f.ase = aid;
+    if (ex.ultimaVez !== hoy) f.ultimaVez = hoy;
+    if (Object.keys(f).length) { escribir(id, f); nUpd++; }
+  });
+  var activas = Object.keys(exist).filter(function (id) { return exist[id].estado !== 'baja'; });
+  if (out.length >= Math.max(1, activas.length * 0.5)) activas.forEach(function (id) { if (!visto[id]) { escribir(id, { estado: 'baja', baja: hoy, ase: exist[id].ase || aseDe(exist[id]) }); nBaja++; } });
+  for (var i = 0; i < writes.length; i += 400) pedir_(base_().replace(/\/documents\/$/, '/documents:commit'), { method: 'post', payload: JSON.stringify({ writes: writes.slice(i, i + 400) }) });
+  var t = new Date().toISOString();
+  pedir_(base_() + 'ajustes/gestion?updateMask.fieldPaths=tokkoT&updateMask.fieldPaths=tokkoN', { method: 'patch', payload: JSON.stringify({ fields: { tokkoT: { stringValue: t }, tokkoN: { integerValue: String(out.length) } } }) });
+  console.log('Tokko: ' + out.length + ' propiedades (Tokko informa ' + total + ') · ' + nNew + ' nuevas · ' + nUpd + ' actualizadas · ' + nBaja + ' bajas');
+}
+/** Para revisar a mano: escribí parte de la dirección y mirá el registro de ejecución. */
+function buscarEnTokko() {
+  var texto = 'italia 461';
+  var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim(), off = 0, hall = [];
+  for (var g = 0; g < 80; g++) { var d = JSON.parse(UrlFetchApp.fetch('https://www.tokkobroker.com/api/v1/property/?format=json&lang=es_ar&key=' + encodeURIComponent(key) + '&limit=50&offset=' + off).getContentText()), o = d.objects || []; o.forEach(function (p) { var s = tkSlim_(p); if (normTxt_(s.dir + ' ' + s.titulo).indexOf(texto) >= 0) hall.push(s.tid + ' · ' + s.dir + ' · ' + s.prod + ' · ' + JSON.stringify(s.ops)); }); off += o.length; if (!o.length || !(d.meta && d.meta.next)) break; }
+  console.log(off + ' propiedades revisadas. ' + (hall.length ? 'Encontradas: ' + hall.join(' | ') : 'No aparece "' + texto + '".'));
 }
