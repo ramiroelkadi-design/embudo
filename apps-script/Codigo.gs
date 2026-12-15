@@ -75,6 +75,7 @@ function revisarGuardias_() {
   try { revisarPrelistings(); } catch (e) { console.error(e); }
   try { revisarBusquedas(); } catch (e) { console.error(e); }
   try { revisarContratos(); } catch (e) { console.error(e); }
+  try { avisoGuardias_(); } catch (e) { console.error(e); }
   var cal = cal_(), ahora = new Date(), lista = guardias_(), ids = {};
   var ases = null;
   function asesores_() { if (!ases) { ases = lista_('asesores'); ases.forEach(function (a) { _ases[a.id] = a; }); } return ases; }
@@ -421,3 +422,56 @@ function buscarEnTokko() {
   for (var g = 0; g < 80; g++) { var d = JSON.parse(UrlFetchApp.fetch('https://www.tokkobroker.com/api/v1/property/?format=json&lang=es_ar&key=' + encodeURIComponent(key) + '&limit=50&offset=' + off).getContentText()), o = d.objects || []; o.forEach(function (p) { var s = tkSlim_(p); if (normTxt_(s.dir + ' ' + s.titulo).indexOf(texto) >= 0) hall.push(s.tid + ' · ' + s.dir + ' · ' + s.prod + ' · ' + JSON.stringify(s.ops)); }); off += o.length; if (!o.length || !(d.meta && d.meta.next)) break; }
   console.log(off + ' propiedades revisadas. ' + (hall.length ? 'Encontradas: ' + hall.join(' | ') : 'No aparece "' + texto + '".'));
 }
+
+/* ======================= Aviso de guardias disponibles (días 20 y 5) ======================= */
+// Día 20: guardias libres del 1 al 15 del mes siguiente.  Día 5: guardias libres del 16 a fin de mes.
+var LINK_PLATAFORMA = 'https://ramiroelkadi-design.github.io/embudo/';
+var FER_RESPALDO_ = { '2026-12-08': 'inamovible', '2026-12-25': 'inamovible', '2027-01-01': 'inamovible', '2027-02-08': 'inamovible', '2027-02-09': 'inamovible', '2027-03-24': 'inamovible', '2027-03-25': 'puente', '2027-03-26': 'inamovible', '2027-04-02': 'inamovible', '2027-05-01': 'inamovible', '2027-05-25': 'inamovible', '2027-06-20': 'inamovible', '2027-06-21': 'trasladable', '2027-07-09': 'inamovible', '2027-08-16': 'trasladable', '2027-10-11': 'trasladable', '2027-11-20': 'trasladable', '2027-12-08': 'inamovible', '2027-12-25': 'inamovible' };
+function p2_(n) { return (n < 10 ? '0' : '') + n; }
+function rangoAviso_(hoy) {
+  var y = +hoy.slice(0, 4), m = +hoy.slice(5, 7), d = +hoy.slice(8, 10);
+  if (d === 20) { var ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1; return { desde: ny + '-' + p2_(nm) + '-01', hasta: ny + '-' + p2_(nm) + '-15' }; }
+  if (d === 5) { var ult = new Date(y, m, 0).getDate(); return { desde: y + '-' + p2_(m) + '-16', hasta: y + '-' + p2_(m) + '-' + p2_(ult) }; }
+  return null;
+}
+function guardiasLibres_(desde, hasta) {
+  var conf = doc_(pedir_(base_() + 'ajustes/gestion')), fer = {}, cierres = conf.guaCierres || {};
+  Object.keys(FER_RESPALDO_).forEach(function (f) { fer[f] = FER_RESPALDO_[f]; });
+  var api = conf.feriados || {}; Object.keys(api).forEach(function (y) { var L = api[y] && api[y].L; if (!L) return; Object.keys(fer).forEach(function (f) { if (f.slice(0, 4) === y) delete fer[f]; }); L.forEach(function (x) { fer[x.f] = x.tipo; }); });
+  function cerrado(f, t) { var c = cierres[f], fe = fer[f]; if (c && c.abierta) return false; if (c && (c.todo || c[t])) return true; if (fe && fe !== 'puente') return true; if (fe === 'puente' && c && c.cerrarPuente) return true; return false; }
+  var tomadas = {}; lista_('guardias').forEach(function (g) { if (g.fecha >= desde && g.fecha <= hasta && g.aseId) tomadas[g.fecha + g.turno] = g; });
+  var dias = [], d = new Date(desde + 'T12:00:00-03:00'), fin = new Date(hasta + 'T12:00:00-03:00');
+  for (; d <= fin; d = new Date(d.getTime() + 864e5)) {
+    var f = Utilities.formatDate(d, 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd'), w = +Utilities.formatDate(d, 'America/Argentina/Buenos_Aires', 'u') % 7; // 0 = domingo
+    var turnos = w >= 1 && w <= 5 ? ['m', 't'] : w === 6 ? ['m'] : [];
+    var libres = turnos.filter(function (t) { return !cerrado(f, t) && !tomadas[f + t]; }), reemplazo = turnos.filter(function (t) { var g = tomadas[f + t]; return g && g.busca && !cerrado(f, t); });
+    if (libres.length || reemplazo.length) dias.push({ f: f, libres: libres, reemplazo: reemplazo });
+  }
+  return dias;
+}
+function avisoGuardiasHtml_(r, dias) {
+  var MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function lindo(f) { return (+f.slice(8)) + ' de ' + MES[+f.slice(5, 7) - 1]; }
+  var n = dias.reduce(function (s, x) { return s + x.libres.length; }, 0), td = 'padding:7px 10px;border-bottom:1px solid #e3e7ef;';
+  var filas = dias.map(function (x) { return '<tr><td style="' + td + 'white-space:nowrap"><b>' + esc_(dia_(x.f).replace(/^./, function (c) { return c.toUpperCase(); })) + '</b></td><td style="' + td + '">' +
+    x.libres.map(function (t) { return TURNOS[t].h; }).concat(x.reemplazo.map(function (t) { return TURNOS[t].h + ' <span style="color:#b26a00">(busca reemplazo)</span>'; })).join(' · ') + '</td></tr>'; }).join('');
+  return { n: n, asunto: 'Guardias disponibles del ' + lindo(r.desde) + ' al ' + lindo(r.hasta),
+    html: '<div style="font-family:Arial,sans-serif;color:#14213d;max-width:620px">' +
+      '<h2 style="margin:0 0 6px">Guardias disponibles</h2><p style="margin:0 0 14px;color:#5b6474">Del ' + lindo(r.desde) + ' al ' + lindo(r.hasta) + ' · ' + esc_(OFICINA) + '</p>' +
+      (dias.length ? '<p>Estos turnos todavía están libres (' + n + '). Anotate directamente en la plataforma, en Guardias:</p><table cellspacing="0" style="border-collapse:collapse;width:100%">' + filas + '</table>'
+        : '<p>¡Todas las guardias de esas fechas ya están tomadas! Gracias.</p>') +
+      '<p style="margin:20px 0"><a href="' + LINK_PLATAFORMA + '" style="background:#1f69ff;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;display:inline-block">Anotarme en una guardia</a></p>' +
+      '<p style="color:#5b6474;font-size:12px">Te llega este recordatorio los días 5 y 20 de cada mes.</p></div>' };
+}
+function avisoGuardias_(forzarHoy, soloAMi) {
+  var props = PropertiesService.getScriptProperties(), ahora = new Date(), hoy = forzarHoy || Utilities.formatDate(ahora, 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
+  var hora = +Utilities.formatDate(ahora, 'America/Argentina/Buenos_Aires', 'H'), r = rangoAviso_(hoy);
+  if (!r) return; if (!soloAMi && (hora < 9 || props.getProperty('avisoGuardias') === hoy)) return;
+  var dias = guardiasLibres_(r.desde, r.hasta), m = avisoGuardiasHtml_(r, dias), yo = Session.getEffectiveUser().getEmail();
+  var mails = soloAMi ? [] : lista_('asesores').filter(function (a) { return a.activo !== false; }).map(function (a) { return String(a.mail || a.email || '').trim(); }).filter(function (x) { return /@/.test(x); });
+  MailApp.sendEmail({ to: yo, bcc: mails.join(','), subject: (soloAMi ? '[Prueba] ' : '') + m.asunto, htmlBody: m.html, body: m.asunto + '. Anotate en ' + LINK_PLATAFORMA, name: 'Juntos Gestión' });
+  if (!soloAMi) props.setProperty('avisoGuardias', hoy);
+  console.log('Aviso de guardias ' + r.desde + ' a ' + r.hasta + ': ' + m.n + ' turnos libres, enviado a ' + (soloAMi ? 'vos (prueba)' : mails.length + ' asesores'));
+}
+/** Prueba: te manda solo a vos el aviso que saldría el próximo día 20. */
+function probarAvisoGuardias() { var h = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-'); avisoGuardias_(h + '20', true); }
