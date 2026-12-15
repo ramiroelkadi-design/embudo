@@ -1,0 +1,38 @@
+# Publica las reglas de Firestore cuando cambia firestore.rules (o a mano desde la pestaña Actions).
+# Los mails del equipo no están en el repositorio: salen de los secretos EQUIPO_MAILS y RECEP_MAILS.
+name: Publicar reglas de Firestore
+on:
+  push:
+    branches: [main]
+    paths: [firestore.rules, firebase.json, .github/workflows/reglas-firestore.yml]
+  workflow_dispatch:
+concurrency: reglas-firestore
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Completar los mails del equipo
+        env:
+          EQUIPO_MAILS: ${{ secrets.EQUIPO_MAILS }}
+          RECEP_MAILS: ${{ secrets.RECEP_MAILS }}
+        run: |
+          if [ -z "$EQUIPO_MAILS" ]; then echo "::warning::Todavía no están cargados los secretos: no se publica nada."; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
+          python3 - <<'PY'
+          import os
+          def lista(v):
+              m = [x.strip().lower() for x in v.replace(';', ',').split(',') if x.strip()]
+              return ', '.join("'" + x + "'" for x in m)
+          s = open('firestore.rules').read()
+          s = s.replace('__EQUIPO__', lista(os.environ['EQUIPO_MAILS']))
+          s = s.replace('__RECEP__', lista(os.environ.get('RECEP_MAILS', '')) or "'-'")
+          open('firestore.rules', 'w').write(s)
+          PY
+      - name: Credenciales de Firebase
+        if: env.SKIP != '1'
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Publicar
+        if: env.SKIP != '1'
+        run: npx --yes firebase-tools@13 deploy --only firestore:rules --project embudo-asesores --non-interactive
