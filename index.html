@@ -4891,6 +4891,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     gCols.ajustes = gDb.collection('ajustes');
     gCols.ajustes.onSnapshot(function (sn) {
       sn.docs.forEach(function (d) { if (d.id === 'gestion') { gConf = Object.assign(JSON.parse(JSON.stringify(GCONF_DEF)), d.data() || {}); } });
+      var _im = sn.docs.filter(function (d) { return d.id === 'inmob'; })[0], _imd = _im ? (_im.data() || {}) : null; if (_imd && Array.isArray(_imd.lista)) gConf.inmobiliarias = _imd.lista; else if (gConf.inmobiliarias && gConf.inmobiliarias.length && gDb && !window.ASE_MODE) { try { gCols.ajustes.doc('inmob').set({ lista: JSON.parse(JSON.stringify(gConf.inmobiliarias)), t: new Date().toISOString() }); } catch (e) {} }
       gReady.ajustes = true;
       gRefresh();
     }, function () {});
@@ -4932,6 +4933,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     if (gDb) {
       /* solo se escriben los campos que cambian, sobre lo que hay guardado: así una pestaña vieja o recién abierta no pisa el resto de los ajustes */
       var ref = gCols.ajustes.doc('gestion'), f = JSON.parse(JSON.stringify(fields));
+      if (Array.isArray(f.inmobiliarias)) { try { gCols.ajustes.doc('inmob').set({ lista: f.inmobiliarias, t: new Date().toISOString(), por: meName() || '' }); } catch (e) {} }
       Object.keys(fields).forEach(function (k) { if (fields[k] === undefined) f[k] = null; });
       return gW(Promise.resolve().then(function () { return ref.update(f); }).catch(function (e) {
         if (gReady.ajustes) return ref.set(JSON.parse(JSON.stringify(gConf)));
