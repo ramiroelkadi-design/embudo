@@ -1,0 +1,32 @@
+# Publica el Apps Script (mails, guardias, calendario y respaldo diario) cuando cambia algo en apps-script/.
+# Los datos privados no están en el repositorio: salen de los secretos CLASPRC_JSON, SCRIPT_ID y MAIL_CIERRES.
+name: Publicar Apps Script
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/**', .github/workflows/apps-script.yml]
+  workflow_dispatch:
+concurrency: apps-script
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+          MAIL_CIERRES: ${{ secrets.MAIL_CIERRES }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ] || [ -z "$SCRIPT_ID" ]; then echo "::warning::Faltan los secretos CLASPRC_JSON o SCRIPT_ID: no se publica nada."; echo "SKIP=1" >> "$GITHUB_ENV"; exit 0; fi
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          printf '{"scriptId":"%s","rootDir":"apps-script"}' "$SCRIPT_ID" > .clasp.json
+          python3 - <<'PY'
+          import os
+          p = 'apps-script/Codigo.gs'; s = open(p).read()
+          s = s.replace('__MAIL_CIERRES__', os.environ.get('MAIL_CIERRES', '').strip() or 'COMPLETAR')
+          open(p, 'w').write(s)
+          PY
+      - name: Publicar
+        if: env.SKIP != '1'
+        run: npx --yes @google/clasp@2.4.2 push --force

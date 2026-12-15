@@ -1,0 +1,349 @@
+/**
+ * Juntos Gestión · Guardias (invitación al calendario y recordatorio 48 hs antes)
+ * aviso por mail de cada cierre nuevo y mail de liquidación al asesor.
+ *
+ * Cómo instalarlo (una sola vez, con la cuenta de Google dueña del proyecto de Firebase):
+ *  1. Entrá a https://script.google.com → Nuevo proyecto.
+ *  2. Pegá este código en Código.gs.
+ *  3. En ⚙ Configuración del proyecto, tildá «Mostrar el archivo de manifiesto appsscript.json»
+ *     y reemplazá su contenido por el de appsscript.json.
+ *  4. Completá PROJECT_ID abajo (está en firebase-config.js como projectId).
+ *  5. Elegí la función «instalar» y tocá Ejecutar. Aceptá los permisos.
+ * Desde ahí corre sola cada hora.
+ */
+var PROJECT_ID = 'embudo-asesores';
+var OFICINA = 'Coldwell Banker Juntos · Olivos';
+var MAIL_CIERRES = '__MAIL_CIERRES__';   // a quién avisar cuando se carga un cierre nuevo
+var MENSAJE = 'Recordá no llegar después ni retirarte antes, no superponer otras actividades, cumplir y respetar el horario, y no tener reuniones en el medio de la guardia.';
+var TURNOS = { m: { h: '10 a 14 hs', i: '10:00', f: '14:00' }, t: { h: '14 a 18 hs', i: '14:00', f: '18:00' } };
+
+function instalar() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'revisarGuardias') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('revisarGuardias').timeBased().everyMinutes(15).create();
+  var pr = PropertiesService.getScriptProperties(); if (!pr.getProperty('cierresDesde')) pr.setProperty('cierresDesde', new Date().toISOString());
+  revisarGuardias();
+}
+
+function base_() { return 'https://firestore.googleapis.com/v1/projects/' + PROJECT_ID + '/databases/(default)/documents/'; }
+function pedir_(url, opt) {
+  opt = opt || {}; opt.headers = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }; opt.muteHttpExceptions = true; opt.contentType = 'application/json';
+  var r = UrlFetchApp.fetch(url, opt); if (r.getResponseCode() >= 300) throw new Error(r.getContentText());
+  return JSON.parse(r.getContentText() || '{}');
+}
+function valor_(v) { if (!v) return null; if ('arrayValue' in v) return (v.arrayValue.values || []).map(valor_); if ('mapValue' in v) { var o = {}; Object.keys(v.mapValue.fields || {}).forEach(function (k) { o[k] = valor_(v.mapValue.fields[k]); }); return o; } if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return +v.integerValue; if ('doubleValue' in v) return v.doubleValue; if ('booleanValue' in v) return v.booleanValue; return null; }
+function doc_(d) { var o = { id: d.name.split('/').pop() }; Object.keys(d.fields || {}).forEach(function (k) { o[k] = valor_(d.fields[k]); }); return o; }
+function guardias_() { return lista_('guardias'); }
+function lista_(col) {
+  var out = [], tok = '';
+  do { var j = pedir_(base_() + col + '?pageSize=300' + (tok ? '&pageToken=' + tok : '')); (j.documents || []).forEach(function (d) { out.push(doc_(d)); }); tok = j.nextPageToken || ''; } while (tok);
+  return out;
+}
+function marcar_(id, campos, col) {
+  var f = {}, mask = Object.keys(campos).map(function (k) { f[k] = { stringValue: String(campos[k]) }; return 'updateMask.fieldPaths=' + k; }).join('&');
+  pedir_(base_() + (col || 'guardias') + '/' + id + '?' + mask, { method: 'patch', payload: JSON.stringify({ fields: f }) });
+}
+var _ases = {};
+function asesor_(id) { if (!(id in _ases)) { try { _ases[id] = doc_(pedir_(base_() + 'asesores/' + id)); } catch (e) { _ases[id] = {}; } } return _ases[id]; }
+function fechaHora_(fecha, hhmm) { return new Date(fecha + 'T' + hhmm + ':00-03:00'); }
+function dia_(fecha) { var d = fechaHora_(fecha, '12:00'); return ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d.getUTCDay()] + ' ' + (+fecha.slice(8)) + '/' + (+fecha.slice(5, 7)); }
+
+var CAL_GUARDIAS = 'Guardias · Juntos Gestión';   // calendario aparte, para que no se mezclen con el tuyo
+function cal_() {
+  var c = CalendarApp.getCalendarsByName(CAL_GUARDIAS)[0];
+  if (!c) { c = CalendarApp.createCalendar(CAL_GUARDIAS, { summary: 'Guardias de la oficina (las crea Juntos Gestión)', selected: false, hidden: false }); }
+  return c;
+}
+function revisarGuardias() {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;   // evita que dos ejecuciones a la vez dupliquen eventos
+  try { asegurarTareas_(); } catch (e) { console.error(e); }
+  try { revisarGuardias_(); } finally { lock.releaseLock(); }
+}
+/* Las tareas programadas nuevas se crean solas: cuando se publica una versión con una tarea nueva,
+   la próxima revisión de 15 minutos la agrega (no hace falta ejecutar nada a mano). */
+var TAREAS_ = [
+  { fn: 'respaldoDiario', crear: function () { ScriptApp.newTrigger('respaldoDiario').timeBased().atHour(4).everyDays(1).inTimezone('America/Argentina/Buenos_Aires').create(); } }
+];
+function asegurarTareas_() {
+  var hay = {}; ScriptApp.getProjectTriggers().forEach(function (t) { hay[t.getHandlerFunction()] = 1; });
+  TAREAS_.forEach(function (x) { if (!hay[x.fn]) { x.crear(); console.log('Tarea programada creada: ' + x.fn); } });
+}
+function revisarGuardias_() {
+  try { revisarCierres(); } catch (e) { console.error(e); }
+  try { revisarLiquidaciones(); } catch (e) { console.error(e); }
+  try { informeMensual(); } catch (e) { console.error(e); }
+  try { revisarPrelistings(); } catch (e) { console.error(e); }
+  try { revisarBusquedas(); } catch (e) { console.error(e); }
+  try { revisarContratos(); } catch (e) { console.error(e); }
+  var cal = cal_(), ahora = new Date(), lista = guardias_(), ids = {};
+  var ases = null;
+  function asesores_() { if (!ases) { ases = lista_('asesores'); ases.forEach(function (a) { _ases[a.id] = a; }); } return ases; }
+  lista.forEach(function (g) {
+    ids[g.id] = true;
+    /* 0) si la guardia cambió de asesor, se cancela la invitación anterior */
+    if (g.calBorrar) { try { var old = CalendarApp.getEventById(g.calBorrar); if (old) old.deleteEvent(); } catch (e) { console.error(e); } marcar_(g.id, { calBorrar: '' }); }
+    var t = TURNOS[g.turno]; if (!t || !g.fecha) return;
+    var ini = fechaHora_(g.fecha, t.i), fin = fechaHora_(g.fecha, t.f); if (fin < ahora) return;
+    var a = asesor_(g.aseId), mail = a.mail || a.email || '';
+    /* 1) invitación al calendario del asesor */
+    if (!g.calId && mail) {
+      var ev = cal.createEvent('Guardia en la oficina (' + t.h + ')', ini, fin, { guests: mail, sendInvites: true, location: OFICINA, description: MENSAJE });
+      ev.setTag('guardiaId', g.id); ev.addEmailReminder(2880); ev.addPopupReminder(60);
+      marcar_(g.id, { calId: ev.getId() });
+    }
+    /* 1b) pedido de reemplazo: aviso a los demás asesores activos */
+    if (g.busca && !g.buscaMail) {
+      asesores_().forEach(function (x) {
+        var m2 = x.mail || x.email; if (!m2 || x.id === g.aseId || x.activo === false) return;
+        var p = x.pausa; if (p && p.desde && g.fecha >= p.desde && (!p.hasta || g.fecha <= p.hasta)) return;
+        MailApp.sendEmail(m2, 'Se busca reemplazo · guardia ' + dia_(g.fecha) + ', ' + t.h,
+          'Hola ' + String(x.nombre || '').split(' ')[0] + ':\n\n' + (g.nombre || 'Un asesor') + ' necesita que alguien le cubra la guardia del ' + dia_(g.fecha) + ', de ' + t.h + '.' + (g.busca.motivo ? '\nMotivo: ' + g.busca.motivo : '') +
+          '\n\nSi podés, entrá a la plataforma → Guardias y tocá «Cubrir». La primera persona que la tome se queda con la guardia.\n\n' + OFICINA);
+      });
+      marcar_(g.id, { buscaMail: new Date().toISOString() });
+    }
+    /* 1c) propuesta de cambio: aviso al otro asesor */
+    if (g.cambio && g.cambio.conId && !g.cambioMail) {
+      var o = lista.filter(function (x) { return x.id === g.cambio.conId; })[0];
+      var ao = o ? asesor_(o.aseId) : {}, mo = ao.mail || ao.email;
+      if (o && mo && TURNOS[o.turno]) MailApp.sendEmail(mo, 'Te proponen un cambio de guardia',
+        'Hola ' + String(ao.nombre || o.nombre || '').split(' ')[0] + ':\n\n' + (g.nombre || 'Un asesor') + ' te ofrece su guardia del ' + dia_(g.fecha) + ' (' + t.h + ') a cambio de la tuya del ' + dia_(o.fecha) + ' (' + TURNOS[o.turno].h + ').\n\nPara aceptarla o rechazarla, entrá a la plataforma → Guardias.\n\n' + OFICINA);
+      marcar_(g.id, { cambioMail: new Date().toISOString() });
+    }
+    /* 2) recordatorio por mail 48 hs antes */
+    var hs = (ini - ahora) / 36e5;
+    if (hs <= 48 && hs > 0 && !g.mailEl && mail) {
+      var nom = String(a.nombre || g.nombre || '').split(' ')[0];
+      MailApp.sendEmail(mail, 'Recordatorio de guardia · ' + dia_(g.fecha) + ', ' + t.h,
+        'Hola ' + nom + ':\n\nTe recordamos que tenés guardia en la oficina el ' + dia_(g.fecha) + ', de ' + t.h + '.\n\n' + MENSAJE + '\n\nGracias,\n' + OFICINA);
+      marcar_(g.id, { mailEl: new Date().toISOString() });
+    }
+  });
+  /* 3) si alguien se dio de baja, se borra el evento */
+  [cal, CalendarApp.getDefaultCalendar()].forEach(function (c) { c.getEvents(ahora, new Date(ahora.getTime() + 90 * 864e5)).forEach(function (ev) { var id = ev.getTag('guardiaId'); if (id && !ids[id]) ev.deleteEvent(); }); });
+}
+
+/* ---------- aviso de cierres nuevos ---------- */
+function revisarCierres() {
+  if (!MAIL_CIERRES || /COMPLETAR|__/.test(MAIL_CIERRES)) return;
+  var desde = PropertiesService.getScriptProperties().getProperty('cierresDesde') || new Date().toISOString();
+  lista_('cierres').forEach(function (c) {
+    if (!c.creado || c.creado < desde || c.avisoMail) return;
+    var ases = (c.asesores || []).map(function (a) { var x = asesor_(a && a.id); return x.nombre || x.apodo || ''; }).filter(String).join(' y ') || 'Sin asesor';
+    var mon = c.moneda || 'U$S', valor = c.valor ? mon + ' ' + Number(c.valor).toLocaleString('es-AR') : '-';
+    var f = String(c.fecha || '').split('-').reverse().join('/');
+    var op = { venta: 'Venta', alquiler: 'Alquiler', temporario: 'Alquiler temporario' }[c.operacion] || 'Operación';
+    MailApp.sendEmail(MAIL_CIERRES, 'Nuevo cierre: ' + (c.direccion || 'sin dirección') + ' · ' + f,
+      'Hola Andrea:\n\nSe cargó un cierre nuevo en Juntos Gestión.\n\n' +
+      'Propiedad: ' + (c.direccion || '-') + (c.localidad ? ' (' + c.localidad + ')' : '') + '\n' +
+      'Operación: ' + op + '\nFecha de firma: ' + (f || '-') + '\nValor: ' + valor + '\nAsesor: ' + ases + '\n' +
+      (c.creadoPor ? 'Lo cargó: ' + c.creadoPor + '\n' : '') +
+      '\nCuando lo cargues en BlueSoft, marcalo en el cierre para que quede en azul.\n\n' + OFICINA);
+    marcar_(c.id, { avisoMail: new Date().toISOString() }, 'cierres');
+  });
+}
+
+/* ---------- mail de liquidación al asesor ---------- */
+function fmt_(n) {
+  var v = Math.round(Math.abs(+n || 0) * 100) / 100, p = v.toFixed(2).split('.');
+  return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + p[1];
+}
+function esc_(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function liqHtml_(it) {
+  var nom = String(it.nombre || '').split(' ')[0], f = String(it.fecha || '').split('-').reverse().join('/');
+  var filas = (it.lineas || []).map(function (l) {
+    var neg = +l.m < 0;
+    return '<tr><td style="padding:10px 0;border-bottom:1px solid #e6e8ef;color:' + (neg ? '#5b6275' : '#1b2140') + '">' + esc_(l.c) + '</td>' +
+      '<td style="padding:10px 0;border-bottom:1px solid #e6e8ef;text-align:right;white-space:nowrap;color:' + (neg ? '#b4231f' : '#1b2140') + '">' + (neg ? '− ' : '') + esc_(it.mon) + ' ' + fmt_(l.m) + '</td></tr>';
+  }).join('');
+  var iva = (it.iva || []).length ? '<p style="margin:18px 0 0;font-size:13px;color:#5b6275"><b>IVA de los clientes</b><br>' + it.iva.map(esc_).join('<br>') + '</p>' : '';
+  return '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;color:#1b2140">' +
+    '<div style="background:#012169;color:#fff;padding:18px 22px;border-radius:10px 10px 0 0"><div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.8">' + esc_(OFICINA) + '</div><div style="font-size:20px;font-weight:bold;margin-top:4px">Liquidación de tu operación</div></div>' +
+    '<div style="border:1px solid #e6e8ef;border-top:0;padding:22px;border-radius:0 0 10px 10px">' +
+    '<p style="margin:0 0 6px">Hola ' + esc_(nom) + ':</p><p style="margin:0 0 18px">Te liquidamos la comisión de <b>' + esc_(it.prop) + '</b>' + (f ? ' (firma ' + f + ')' : '') + '. Este es el detalle:</p>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:14px">' + filas +
+    '<tr><td style="padding:12px 0;font-weight:bold;border-top:2px solid #1b2140">Total a cobrar</td><td style="padding:12px 0;text-align:right;font-weight:bold;font-size:16px;border-top:2px solid #1b2140;white-space:nowrap">' + esc_(it.mon) + ' ' + fmt_(it.total) + '</td></tr></table>' +
+    iva + '<p style="margin:20px 0 0;font-size:13px;color:#5b6275">Cualquier duda sobre la liquidación, consultá con la oficina.</p></div></div>';
+}
+function revisarLiquidaciones() {
+  lista_('cierres').forEach(function (c) {
+    if (!c.liqMail || !c.liqMail.items || c.liqMailEnviado) return;
+    c.liqMail.items.forEach(function (it) {
+      if (!it.mail) return;
+      MailApp.sendEmail({ to: it.mail, subject: 'Liquidación · ' + (it.prop || 'operación'), htmlBody: liqHtml_(it),
+        body: 'Hola ' + String(it.nombre || '').split(' ')[0] + ':\n\nTe liquidamos la comisión de ' + it.prop + '.\n\n' + (it.lineas || []).map(function (l) { return l.c + ': ' + (+l.m < 0 ? '- ' : '') + it.mon + ' ' + fmt_(l.m); }).join('\n') + '\n\nTotal a cobrar: ' + it.mon + ' ' + fmt_(it.total) + '\n' + ((it.iva || []).length ? '\n' + it.iva.join('\n') + '\n' : '') + '\n' + OFICINA });
+    });
+    marcar_(c.id, { liqMailEnviado: new Date().toISOString() }, 'cierres');
+  });
+}
+
+/* ---------- limpieza: borra eventos de guardia repetidos (ejecutar una vez si hace falta) ---------- */
+function limpiarDuplicados() {
+  var ahora = new Date(), hasta = new Date(ahora.getTime() + 90 * 864e5), calIds = {};
+  guardias_().forEach(function (g) { if (g.calId) calIds[g.id] = g.calId; });
+  var vistos = {}, borrados = 0;
+  [cal_(), CalendarApp.getDefaultCalendar()].forEach(function (c) {
+    c.getEvents(ahora, hasta).forEach(function (ev) {
+      var id = ev.getTag('guardiaId'); if (!id) return;
+      var bueno = calIds[id] === ev.getId();
+      if (bueno) { vistos[id] = true; return; }
+      ev.deleteEvent(); borrados++;
+    });
+  });
+  console.log('Eventos repetidos borrados: ' + borrados);
+}
+
+/* ---------- mover al calendario aparte las guardias que quedaron en el calendario principal ----------
+   Requiere el servicio avanzado «Google Calendar API» (en Apps Script: Servicios → + → Google Calendar API → Agregar).
+   Mover un evento no le manda nada a los invitados: siguen teniendo la misma invitación. */
+function moverGuardias() {
+  var dest = cal_().getId(), ahora = new Date(), hasta = new Date(ahora.getTime() + 120 * 864e5), movidos = 0;
+  CalendarApp.getDefaultCalendar().getEvents(ahora, hasta).forEach(function (ev) {
+    if (!ev.getTag('guardiaId')) return;
+    try { Calendar.Events.move('primary', ev.getId().replace(/@google\.com$/, ''), dest); movidos++; } catch (e) { console.error(ev.getTitle() + ': ' + e); }
+  });
+  console.log('Guardias movidas al calendario «' + CAL_GUARDIAS + '»: ' + movidos);
+}
+
+
+/* ---------- informe mensual (se manda solo el día 1, a la cuenta dueña de este script) ---------- */
+function informeMensual(forzar) {
+  var props = PropertiesService.getScriptProperties(), hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
+  var hora = +Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'H');
+  if (!forzar && (hoy.slice(8) !== '01' || hora < 8 || props.getProperty('informeMes') === hoy.slice(0, 7))) return;
+  var y = +hoy.slice(0, 4), m = +hoy.slice(5, 7) - 1; if (!m) { m = 12; y--; }
+  var mes = y + '-' + (m < 10 ? '0' : '') + m, MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][m - 1];
+  function en(d) { return String(d || '').slice(0, 7) === mes; }
+  function nom(id) { var a = asesor_(id); return a.nombre || a.apodo || 'Sin asesor'; }
+  var cie = lista_('cierres').filter(function (c) { return en(c.fecha); });
+  var res = lista_('reservas'), resN = res.filter(function (r) { return en(r.fecha); });
+  var caidas = res.filter(function (r) { return (r.estado === 'caida' || r.estado === 'rechazada') && en(r.estadoEl || r.fecha); });
+  var caps = lista_('captaciones').filter(function (p) { return en(p.alta || p.primeraVez); });
+  var tas = lista_('prelistings').filter(function (t) { return en(t.fecha); }), cac = lista_('actividad').filter(function (x) { return x.tipo === 'cac' && en(x.fecha); });
+  var gua = lista_('guardias').filter(function (g) { return en(g.fecha); });
+  var sinLiq = lista_('cierres').filter(function (c) { return String(c.fecha || '').slice(0, 4) === String(y) && !c.liquidado && !c.sinFirma; });
+  var porMon = {}; cie.forEach(function (c) { if (c.operacion !== 'venta') return; var k = c.moneda || 'U$S'; porMon[k] = (porMon[k] || 0) + (+c.valor || 0); });
+  var A = {};
+  function sum(id, k) { if (!id) return; A[id] = A[id] || { cac: 0, tas: 0, cap: 0, res: 0, cie: 0 }; A[id][k]++; }
+  tas.forEach(function (t) { sum(t.ase, 'tas'); }); cac.forEach(function (x) { sum(x.ase, 'cac'); }); caps.forEach(function (p) { sum(p.ase, 'cap'); });
+  resN.forEach(function (r) { (r.asesorIds || []).forEach(function (id) { sum(id, 'res'); }); });
+  cie.forEach(function (c) { (c.asesores || []).forEach(function (a) { sum(a && a.id, 'cie'); }); });
+  var filas = Object.keys(A).map(function (id) { return { n: nom(id), v: A[id] }; }).sort(function (a, b) { return b.v.cie - a.v.cie || b.v.res - a.v.res || b.v.cap - a.v.cap; });
+  var td = 'padding:6px 10px;border-bottom:1px solid #e3e7ef;', th = td + 'text-align:left;color:#5b6474;font-size:12px;';
+  function kpi(l, v) { return '<td style="padding:12px 14px;border:1px solid #e3e7ef;border-radius:10px;"><div style="font-size:12px;color:#5b6474">' + l + '</div><div style="font-size:22px;font-weight:700">' + v + '</div></td>'; }
+  var html = '<div style="font-family:Arial,sans-serif;color:#14213d;max-width:680px">' +
+    '<h2 style="margin:0 0 4px">Informe de ' + MES + ' ' + y + '</h2><p style="margin:0 0 16px;color:#5b6474">' + esc_(OFICINA) + '</p>' +
+    '<table cellspacing="8" style="margin:0 -8px 12px"><tr>' + kpi('Cara a cara', cac.length) + kpi('Cierres', cie.length) + kpi('Reservas nuevas', resN.length) + kpi('Caídas', caidas.length) + kpi('Captaciones', caps.length) + kpi('Prelistings', tas.length) + '</tr></table>' +
+    (Object.keys(porMon).length ? '<p>Volumen vendido: ' + Object.keys(porMon).map(function (k) { return k + ' ' + fmt_(porMon[k]).replace(/,00$/, ''); }).join(' · ') + '</p>' : '') +
+    '<h3 style="margin:20px 0 6px">Embudo por asesor</h3><table cellspacing="0" style="border-collapse:collapse;width:100%"><tr><th style="' + th + '">Asesor</th><th style="' + th + '">Cara a cara</th><th style="' + th + '">Prelistings</th><th style="' + th + '">Captaciones</th><th style="' + th + '">Reservas</th><th style="' + th + '">Cierres</th></tr>' +
+    (filas.length ? filas.map(function (f) { return '<tr><td style="' + td + '">' + esc_(f.n) + '</td><td style="' + td + '">' + f.v.cac + '</td><td style="' + td + '">' + f.v.tas + '</td><td style="' + td + '">' + f.v.cap + '</td><td style="' + td + '">' + f.v.res + '</td><td style="' + td + '"><b>' + f.v.cie + '</b></td></tr>'; }).join('') : '<tr><td colspan="6" style="' + td + '">Sin actividad cargada.</td></tr>') + '</table>' +
+    '<h3 style="margin:20px 0 6px">Para revisar</h3><ul style="margin:0;padding-left:18px">' +
+    '<li>' + sinLiq.length + ' cierres de ' + y + ' sin liquidar al asesor.</li>' +
+    '<li>' + gua.length + ' turnos de guardia tomados en el mes.</li>' +
+    (caidas.length ? '<li>Caídas: ' + caidas.map(function (r) { return esc_(r.propiedad || 'sin dirección'); }).join(', ') + '.</li>' : '') +
+    '</ul><p style="margin-top:20px;color:#5b6474;font-size:12px">Lo genera Juntos Gestión el día 1 de cada mes.</p></div>';
+  MailApp.sendEmail({ to: Session.getEffectiveUser().getEmail(), subject: 'Informe de ' + MES + ' ' + y + ' · Juntos Gestión', htmlBody: html, body: 'Informe de ' + MES + ' ' + y + ': ' + cie.length + ' cierres, ' + resN.length + ' reservas nuevas, ' + caps.length + ' captaciones, ' + tas.length + ' prelistings.' });
+  if (!forzar) props.setProperty('informeMes', hoy.slice(0, 7));
+}
+function probarInforme() { informeMensual(true); }
+
+
+/* ---------- recordatorio de prelistings: el día que toca volver a contactar al propietario ---------- */
+var MOTIVOS_ = { precio: 'no aceptó el valor de la tasación', comision: 'no aceptó la comisión', exclusiva: 'no quiso exclusividad', papeles: 'los papeles no estaban listos', tiempo: 'todavía no había decidido vender', otra: 'eligió otra inmobiliaria', otro: 'otro motivo' };
+function revisarPrelistings() {
+  var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
+  var hora = +Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'H'); if (hora < 9) return;
+  lista_('prelistings').forEach(function (p) {
+    if (!p.proximo || p.proximo > hoy || p.resultado === 'cap' || p.resultado === 'baja' || p.recMail === p.proximo) return;
+    var a = asesor_(p.ase), mail = a.mail || a.email || ''; if (!mail || a.activo === false) return;
+    var ult = (p.hist || []).slice(-1)[0];
+    var txt = 'Hola ' + String(a.nombre || a.apodo || '').split(' ')[0] + ':\n\nHoy toca volver a contactar al propietario de ' + (p.dir || 'la propiedad') + (p.loc ? ' (' + p.loc + ')' : '') + '.\n\n' +
+      (p.propietario ? 'Propietario: ' + p.propietario + (p.tel ? ' · ' + p.tel : '') + '\n' : '') +
+      'Primera reunión: ' + String(p.fecha || '').split('-').reverse().join('/') + '\n' +
+      (p.resultado === 'no' && p.motivo ? 'En ese momento ' + (MOTIVOS_[p.motivo] || 'no avanzó') + (p.motivoTx ? ' (' + p.motivoTx + ')' : '') + '.\n' : '') +
+      (p.pide ? 'Pretendía: ' + (p.pideMon || 'U$S') + ' ' + fmt_(p.pide).replace(/,00$/, '') + '\n' : '') +
+      (p.valor ? 'Tasación: ' + (p.valMon || 'U$S') + ' ' + fmt_(p.valor).replace(/,00$/, '') + '\n' : '') +
+      (ult ? 'Último contacto (' + String(ult.f).split('-').reverse().join('/') + '): ' + ult.txt + '\n' : '') +
+      '\nCuando lo llames, registrá cómo te fue en Juntos Gestión → Prelistings.\n\n' + OFICINA;
+    MailApp.sendEmail(mail, 'Recontactar propietario: ' + (p.dir || 'prelisting'), txt);
+    marcar_(p.id, { recMail: p.proximo }, 'prelistings');
+  });
+}
+
+
+/* ---------- recordatorio de búsquedas de clientes (Oportunidades) ---------- */
+function revisarBusquedas() {
+  var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
+  var hora = +Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'H'); if (hora < 9) return;
+  var cerr = { reservo: 1, afuera: 1, baja: 1 };
+  lista_('actividad').forEach(function (b) {
+    if (b.tipo !== 'busqueda' || !b.proximo || b.proximo > hoy || b.recMail === b.proximo || cerr[b.etapa] || /comp|afuera|baja/.test(b.estado || '')) return;
+    var a = asesor_(b.ase), mail = a.mail || a.email || ''; if (!mail || a.activo === false) return;
+    var ult = (b.hist || []).slice(-1)[0];
+    var txt = 'Hola ' + String(a.nombre || a.apodo || '').split(' ')[0] + ':\n\nHoy toca volver a contactar a ' + (b.quien || 'tu cliente') + (b.tel ? ' (' + b.tel + ')' : '') + '.\n\n' +
+      'Busca: ' + [b.op === 'alquiler' ? 'alquiler' : 'compra', b.tprop, b.zona, b.amb, b.pres ? 'hasta ' + (b.presMon || 'U$S') + ' ' + fmt_(b.pres).replace(/,00$/, '') : ''].filter(Boolean).join(' · ') + '\n' +
+      (ult ? 'Último contacto (' + String(ult.f).split('-').reverse().join('/') + '): ' + ult.txt + '\n' : '') +
+      '\nCuando hables, tocá «Contacté» en Juntos Gestión → Oportunidades.\n\n' + OFICINA;
+    MailApp.sendEmail(mail, 'Recontactar cliente: ' + (b.quien || 'búsqueda'), txt);
+    marcar_(b.id, { recMail: b.proximo }, 'actividad');
+  });
+}
+
+
+/* ---------- aniversario del último contrato del asesor (aviso a la oficina) ---------- */
+function revisarContratos() {
+  var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
+  var hora = +Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'H'); if (hora < 9) return;
+  lista_('asesores').forEach(function (a) {
+    var c = String(a.contrato || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(c) || a.activo === false) return;
+    var aniv = String(+c.slice(0, 4) + 1) + c.slice(4);
+    if (aniv > hoy || a.contratoAviso === aniv) return;
+    if (aniv < Utilities.formatDate(new Date(Date.now() - 30 * 864e5), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd')) return;
+    var nom = String((a.nombre || '') + ' ' + (a.apellido || '')).trim();
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Renovar contrato: ' + nom,
+      'Hoy se cumple un año del último contrato de ' + nom + ' (firmado el ' + c.split('-').reverse().join('/') + ').\n\nCuando lo renueven, actualizá la fecha en Juntos Gestión → Asesores → ' + nom + ' → Datos.\n\n' + OFICINA);
+    marcar_(a.id, { contratoAviso: aniv }, 'asesores');
+  });
+}
+
+/* ======================= Respaldo diario en Google Drive ======================= */
+var CARPETA_RESPALDOS = 'Respaldos Juntos Gestión';
+var RESPALDOS_A_GUARDAR = 60;   // se borran (a la papelera) los más viejos
+
+/** Ejecutala una sola vez: programa el respaldo todos los días a la madrugada y hace el primero. */
+function instalarRespaldo() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'respaldoDiario') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('respaldoDiario').timeBased().atHour(4).everyDays(1).inTimezone('America/Argentina/Buenos_Aires').create();
+  respaldoDiario();
+}
+
+function respaldoDiario() {
+  var t0 = Date.now(), raiz = base_().replace(/\/$/, ''), datos = {}, n = 0;
+  var cols = (pedir_(raiz + ':listCollectionIds', { method: 'post', payload: JSON.stringify({ pageSize: 300 }) }).collectionIds || []);
+  var subs = {};
+  cols.forEach(function (c) {
+    var docs = listaCruda_(c); datos[c] = docs; n += docs.length;
+    docs.slice(0, 25).forEach(function (d) {
+      try { (pedir_(base_() + c + '/' + d.id + ':listCollectionIds', { method: 'post', payload: JSON.stringify({ pageSize: 100 }) }).collectionIds || []).forEach(function (s) { subs[s] = 1; }); } catch (e) {}
+    });
+  });
+  Object.keys(subs).forEach(function (s) {
+    var r = pedir_(raiz + ':runQuery', { method: 'post', payload: JSON.stringify({ structuredQuery: { from: [{ collectionId: s, allDescendants: true }] } }) });
+    var L = (Array.isArray(r) ? r : []).filter(function (x) { return x.document; }).map(function (x) { var o = doc_(x.document); o._ruta = x.document.name.split('/documents/')[1]; return o; });
+    datos['*/' + s] = L; n += L.length;
+  });
+  var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
+  var json = JSON.stringify({ app: 'Juntos Gestión', proyecto: PROJECT_ID, exportado: new Date().toISOString(), documentos: n, colecciones: datos });
+  var it = DriveApp.getFoldersByName(CARPETA_RESPALDOS), carpeta = it.hasNext() ? it.next() : DriveApp.createFolder(CARPETA_RESPALDOS);
+  var nombre = 'respaldo-juntos-gestion-' + hoy + '.json';
+  var previos = carpeta.getFilesByName(nombre); while (previos.hasNext()) previos.next().setTrashed(true);
+  carpeta.createFile(nombre, json, 'application/json');
+  var todos = [], f = carpeta.getFiles(); while (f.hasNext()) { var x = f.next(); if (/^respaldo-juntos-gestion-/.test(x.getName())) todos.push(x); }
+  todos.sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; }).slice(RESPALDOS_A_GUARDAR).forEach(function (x) { x.setTrashed(true); });
+  try { marcar_('gestion', { ultimoRespaldo: hoy, ultimoRespaldoPor: 'automático (Drive)' }, 'ajustes'); } catch (e) {}
+  console.log('Respaldo ' + nombre + ': ' + n + ' documentos en ' + Math.round((Date.now() - t0) / 1000) + ' s');
+}
+function listaCruda_(col) {
+  var out = [], tok = '';
+  do { var j = pedir_(base_() + col + '?pageSize=300' + (tok ? '&pageToken=' + tok : '')); (j.documents || []).forEach(function (d) { out.push(doc_(d)); }); tok = j.nextPageToken || ''; } while (tok);
+  return out;
+}
