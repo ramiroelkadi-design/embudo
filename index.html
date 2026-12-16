@@ -10297,6 +10297,46 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     var b = await (await fetch(d)).blob(), u = URL.createObjectURL(b), w = window.open(u, '_blank'); if (!w) saveFile(ref.nombre || 'factura', b);
   }
   async function leerFactura(file) {
+    var loc = null, err = null;
+    if (/pdf/.test(file.type) || /\.pdf$/i.test(file.name || '')) { try { loc = factParse(await factPdfTexto(file)); } catch (e) { err = e; } }
+    var locN = loc ? factNorm(loc) : null;
+    if (locN && locN.cliente && locN.neto && locN.numero) return locN;
+    var ai = null; try { ai = await leerFacturaIA(file); } catch (e) { err = e; }
+    if (!locN && !ai) { if (err) throw err; return null; }
+    var r = Object.assign({}, ai || {}); if (locN) Object.keys(locN).forEach(function (k) { if (locN[k] != null && locN[k] !== '' && locN[k] !== 0) r[k] = locN[k]; });
+    return r;
+  }
+  /* lectura directa del PDF de ARCA (sin IA): toma el texto de la primera página */
+  async function factPdfTexto(file) {
+    var L = await loadPdfJs(), pdf = await L.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, page = await pdf.getPage(1), tc = await page.getTextContent();
+    var it = tc.items.filter(function (x) { return x.str && x.str.trim(); }).map(function (x) { return { s: x.str, x: x.transform[4], y: Math.round(x.transform[5]) }; });
+    it.sort(function (a, b) { return (b.y - a.y) || (a.x - b.x); });
+    var lines = [], cur = null; it.forEach(function (x) { if (!cur || Math.abs(cur.y - x.y) > 2) { cur = { y: x.y, t: [] }; lines.push(cur); } cur.t.push(x.s); });
+    return lines.map(function (l) { return l.t.join(' '); }).join('\n');
+  }
+  function factParse(t) {
+    if (!t || !/Raz[óo]n Social|Comp\.?\s*Nro|Importe Total/i.test(t)) return null;
+    var T = t.replace(/[ \t]+/g, ' '), r = {}, m;
+    function g(re) { var x = re.exec(T); return x ? x[1].trim() : ''; }
+    var cod = g(/C[ÓO]D\.?\s*(\d{2,3})/i); r.tipo = { '1': 'A', '01': 'A', '001': 'A', '6': 'B', '06': 'B', '006': 'B', '11': 'C', '011': 'C', '51': 'M', '051': 'M' }[cod] || g(/^\s*([ABC])\s*$/m) || '';
+    if ((m = /Punto de Venta:?\s*(\d+)[\s\S]{0,40}?Comp\.?\s*Nro:?\s*(\d+)/i.exec(T))) r.numero = m[1] + '-' + m[2];
+    if ((m = /Fecha de Emisi[óo]n:?\s*(\d{2})\/(\d{2})\/(\d{4})/i.exec(T))) r.fecha = m[3] + '-' + m[2] + '-' + m[1];
+    r.cliente = g(/Apellido y Nombre\s*\/\s*Raz[óo]n Social:?\s*([^\n]+?)\s*(?:\n|Domicilio|Condici[óo]n|$)/i);
+    var rec = T.split(/Per[íi]odo Facturado|Fecha de Vto\. para el pago/i).slice(1).join(' ') || T;
+    if ((m = /\b(CUIT|CUIL|DNI)\s*:?\s*([\d-]{7,13})/i.exec(rec))) r.cuit = m[2];
+    r.moneda = /Moneda:?\s*USD|\(USD\)|D[óo]lar Estadounidense/i.test(T) ? 'U$S' : '$';
+    var num = '(?:\\$|USD|U\\$S)?\\s*([\\d.,]+)';
+    r.total = g(new RegExp('Importe Total:?\\s*' + num, 'i'));
+    r.neto = g(new RegExp('Importe Neto Gravado:?\\s*' + num, 'i'));
+    r.iva = g(new RegExp('IVA 21%:?\\s*' + num, 'i')) || g(new RegExp('IVA Contenido:?\\s*' + num, 'i'));
+    if (!r.neto && r.tipo === 'C') r.neto = g(new RegExp('Subtotal:?\\s*' + num, 'i')) || r.total;
+    r.cotizacion = g(/tipo de cambio\s+consignado de\s*([\d.,]+)/i);
+    var pes = g(/asciende a:?\s*\$?\s*([\d.,]+)/i);
+    if (!r.cotizacion && pes && r.total) { var nP = factNorm({ total: pes }).total, nT = factNorm({ total: r.total }).total; if (nP && nT) r.cotizacion = String(Math.round(nP / nT * 100) / 100); }
+    return r;
+  }
+
+  async function leerFacturaIA(file) {
     if (!aiOK()) return null;
     var b64 = await fileB64(file), part = /pdf/.test(file.type) ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 } } : { type: 'image', source: { type: 'base64', media_type: file.type || 'image/jpeg', data: b64 } };
     var txt = await aiRun([part, { type: 'text', text: 'Es una factura electrónica argentina (AFIP/ARCA). Devolvé SOLO un JSON, sin texto antes ni después: {"cliente":"","cuit":"","numero":"","fecha":"AAAA-MM-DD","tipo":"A, B o C","neto":0,"iva":0,"total":0,"moneda":"$ o U$S","cotizacion":0}. "cliente" y "cuit" son del RECEPTOR (el bloque «Apellido y Nombre / Razón Social» y «CUIT»/«DNI» del cliente, no los del emisor de arriba). "numero": punto de venta y número, como 00002-00000233. "neto": en factura A, el «Importe Neto Gravado»; en factura B, el total SIN IVA (Importe Total menos el «IVA Contenido»; el Subtotal de la B incluye IVA, no lo uses como neto); en factura C, el total. "iva": en A, el «IVA 21%»; en B, el «IVA Contenido» (Régimen de Transparencia Fiscal); en C, 0. "total": el «Importe Total». "moneda": U$S si dice «Moneda: USD» o los importes están en USD; si no, $. Montos como números con punto decimal y sin separadores de miles (ej.: 988000.00), en la moneda de la factura. "cotizacion": el tipo de cambio en pesos por dólar si la factura lo indica; si no, 0.' }], null);
@@ -10368,14 +10408,13 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
         var done0 = tasBusy('Leyendo la factura…'), file = null;
         try { var dd = null; if (gDb) { var sn = await gDb.collection('adjuntos').doc(ref.id).get(); dd = (sn.data && sn.data() || {}).d; } else dd = localStorage.getItem('juntos-adj-' + ref.id); if (dd) { var bl = await (await fetch(dd)).blob(); file = new File([bl], ref.nombre || 'factura', { type: bl.type || 'application/pdf' }); } } catch (e) {}
         done0(); if (!file) { toast('No encontré el archivo de la factura.', { kind: 'error' }); return; }
-        if (!aiOK()) { toast('Para leer facturas hace falta la IA activada (Tasaciones → Textos del informe).', { kind: 'error' }); return; }
         procesar(file, ref);
       };
       async function procesar(file, ref0) {
         var done = tasBusy(ref0 ? 'Leyendo los datos de la factura…' : 'Guardando la factura' + (aiOK() ? ' y leyendo sus datos…' : '…'));
         try {
           var ref = ref0 || await adjSave(file), o = { adj: ref }, j = null;
-          try { j = await leerFactura(file); } catch (e) {}
+          var errL = null; try { j = await leerFactura(file); } catch (e) { errL = e; }
           var inv = JSON.parse(JSON.stringify(f.inv || {})), cur = inv[x.p] = inv[x.p] || {}, top = {}, cotTxt = '';
           if (j) {
             if (j.cliente) o.cliente = j.cliente; if (j.cuit) o.cuit = String(j.cuit); if (j.numero) o.numero = String(j.numero); if (/^\d{4}-\d{2}-\d{2}$/.test(j.fecha || '')) o.fecha = j.fecha; if (j.tipo) o.tipo = String(j.tipo).toUpperCase();
@@ -10395,7 +10434,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
           if (aseId) { cur.ase = cur.ase || {}; cur.ase[aseId] = Object.assign({}, cur.ase[aseId] || {}, o); } else Object.assign(cur, o);
           done(); upd(Object.assign({ inv: inv }, top));
           var falt = j ? ['cliente', 'cuit', 'numero', 'neto'].filter(function (k) { return aseId ? (k === 'numero' || k === 'neto') && !o[k] : !o[k]; }) : [];
-          toast((j ? (falt.length ? 'Leí la factura, pero no encontré: ' + falt.join(', ') + '. Completalo a mano.' : 'Leí la factura y completé los datos. Revisalos.') : 'Factura adjuntada. Completá los datos a mano.') + cotTxt, falt.length ? { kind: 'error' } : undefined);
+          toast((!j && errL ? 'No pude leer la factura (' + ((errL && errL.message) || 'error') + '). Completá los datos a mano.' : j ? (falt.length ? 'Leí la factura, pero no encontré: ' + falt.join(', ') + '. Completalo a mano.' : 'Leí la factura y completé los datos. Revisalos.') : 'Factura adjuntada. Completá los datos a mano.') + cotTxt, falt.length || (!j && errL) ? { kind: 'error' } : undefined);
         } catch (e) { done(); toast('No se pudo adjuntar: ' + ((e && e.message) || 'error'), { kind: 'error' }); }
       }
       return fi;
