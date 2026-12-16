@@ -1571,7 +1571,7 @@ body.side-open #sideScrim { touch-action: none; }
 .tas-bm .bm-btn { padding: 8px 14px; box-shadow: 0 2px 0 rgba(0,0,0,.15); }
 .tas-bm kbd { font: 600 12px/1 var(--f-body); padding: 3px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--surface); }
 .tas-bm-acts { padding-left: 38px; gap: 14px; }
-.tas-bm-movil { margin: 0 0 0 38px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); }
+.tas-bm-movil { margin: 0 0 0 38px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px; } .tas-bs-l .sm { max-width: 46ch; } @media (max-width: 640px) { .tas-step { margin: 12px; padding: 14px; } .tas-bm-movil, .tas-bm-acts { margin-left: 0; padding-left: 0; } .tas-bm-pasos { padding-left: 22px; } .tas-step-h p { font-size: 13.5px; } }
 .tas-bm.done { padding: 10px 14px; background: var(--surface); border-color: var(--line); }
 .tas-bm-min { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .tas-bm-min > span:nth-child(2) { flex: 1 1 260px; }
@@ -13403,7 +13403,7 @@ function tasBmCard() {
   function compacto() {
     box.className = 'tas-step tas-bm done';
     box.replaceChildren(el('div', { class: 'tas-bm-min' }, el('span', { class: 'tas-ok-dot', 'aria-hidden': 'true', text: '✓' }),
-      el('span', {}, el('b', { text: 'Botón «★ Enviar a Juntos» instalado. ' }), el('span', { class: 'sm', text: 'Abrí un aviso en cualquier portal y tocalo: se suma solo a esta tasación.' })),
+      el('span', {}, el('b', { text: 'Botón «★ Enviar a Juntos» instalado. ' }), el('span', { class: 'sm', text: 'Abrí un aviso en cualquier portal o una vendida de BlueSoft y tocalo: se suma solo a esta tasación.' })),
       el('button', { type: 'button', class: 'linkish', text: 'Ver cómo se instala', onclick: function () { lsSet(BM_OK_KEY, ''); completo(); } })));
   }
   function completo() {
@@ -13411,12 +13411,12 @@ function tasBmCard() {
     var slot = el('span', { class: 'tas-bm-slot' }, el('span', { class: 'sm', text: 'Cargando botón…' }));
     bmAnchor().then(function (r) { slot.replaceChildren(r.a); if (!r.B) slot.append(el('span', { class: 'sm', text: ' (en esta versión copia el aviso y después lo pegás con «Pegar comparable copiado»)' })); });
     box.replaceChildren(
-      el('div', { class: 'tas-step-h' }, el('span', { class: 'tas-num', text: '1' }), el('div', {}, el('h3', { text: 'Instalá el botón para traer comparables' }), el('p', { class: 'sm', text: 'Se hace una sola vez en cada computadora. Después, desde cualquier aviso de Zonaprop, Argenprop, Mercado Libre o Tokko, un clic lo suma a la tasación con datos y fotos.' }))),
+      el('div', { class: 'tas-step-h' }, el('span', { class: 'tas-num', text: '1' }), el('div', {}, el('h3', { text: 'Instalá el botón para traer comparables' }), el('p', { class: 'sm', text: 'Se hace una sola vez en cada computadora. Después, un clic suma a la tasación, con datos y fotos, cualquier aviso de Zonaprop, Argenprop, Mercado Libre o Tokko, y también las propiedades vendidas de BlueSoft.' }))),
       movil ? el('p', { class: 'tas-bm-movil' }, 'Se instala desde una computadora con Chrome. En el celular podés sumar avisos con «Pegar un link».') :
       el('ol', { class: 'tas-bm-pasos' },
         el('li', {}, el('b', { text: 'Mostrá la barra de favoritos' }), el('span', {}, ' con ', el('kbd', { text: navigator.platform && /mac/i.test(navigator.platform) ? '⌘ + Shift + B' : 'Ctrl + Shift + B' }), '.')),
         el('li', {}, el('b', { text: 'Arrastrá este botón' }), ' hasta la barra: ', slot),
-        el('li', {}, el('b', { text: 'Usalo' }), ': abrí un aviso en otra pestaña y tocá el favorito. El aviso aparece abajo, en «Comparables elegidos».')),
+        el('li', {}, el('b', { text: 'Usalo' }), ': abrí un aviso o una vendida de BlueSoft en otra pestaña y tocá el favorito. Aparece abajo, en «Comparables elegidos».')),
       el('div', { class: 'row-wrap tas-bm-acts' },
         movil ? null : el('button', { type: 'button', class: 'btn', text: 'Ya lo instalé', onclick: function () { lsSet(BM_OK_KEY, '1'); compacto(); } }),
         el('button', { type: 'button', class: 'linkish', text: 'Más detalles', onclick: bookmarkletModal })));
@@ -13432,7 +13432,7 @@ function credChip(label, val) {
 function bsBlock() {
   var u = bluesoftUrl(), c = bsCreds(), adm = !window.ASE_MODE && canGestion();
   return el('div', { class: 'tas-bs' },
-    el('div', { class: 'tas-bs-l' }, el('b', { text: 'BlueSoft' }), el('span', { class: 'sm', text: 'Vendidas y publicadas de la red Coldwell' })),
+    el('div', { class: 'tas-bs-l' }, el('b', { text: 'BlueSoft' }), el('span', { class: 'sm', text: 'Vendidas de la red Coldwell. Abrí la ficha de la vendida y tocá «★ Enviar a Juntos» para sumarla.' })),
     el('div', { class: 'row-wrap tas-bs-r' },
       c.u ? credChip('Usuario', c.u) : null, c.p ? credChip('Contraseña', c.p) : null,
       !c.u && !c.p && adm ? el('button', { type: 'button', class: 'linkish', text: 'Agregar usuario y contraseña', onclick: bluesoftCfg }) : null,
@@ -13456,7 +13456,7 @@ tasComp = (function (o) { return function (t) {
     if (pt) {
       var old = pt.querySelector('.bs-btn'); if (old) old.remove();
       var h = pt.querySelector('.tas-pt-h'); if (h) { var b = h.querySelector('b'); if (b) b.replaceWith(el('span', { class: 'tas-step-h tas-step-h-in' }, el('span', { class: 'tas-num', text: '2' }), el('h3', { text: 'Buscá en los portales' }))); }
-      var hint = pt.querySelector('.hint'); if (hint) { hint.replaceChildren(el('details', {}, el('summary', { text: 'Abrí los avisos que te sirvan y tocá «★ Enviar a Juntos» en cada uno. ¿Por qué el mapa no siempre filtra la zona?' }), el('span', { text: ' Mercado Libre abre el mapa en el área del inmueble o de la zona dibujada. Zonaprop, Argenprop y Roomix no permiten pasarles un área por link: abren su mapa con los barrios de la zona y ahí podés ajustar con su herramienta «Dibujar».' }))); }
+      var hint = pt.querySelector('.hint'); if (hint) { hint.replaceChildren(el('details', {}, el('summary', { text: 'Abrí los avisos (y las vendidas de BlueSoft) que te sirvan y tocá «★ Enviar a Juntos» en cada uno. ¿Por qué el mapa no siempre filtra la zona?' }), el('span', { text: ' Mercado Libre abre el mapa en el área del inmueble o de la zona dibujada. Zonaprop, Argenprop y Roomix no permiten pasarles un área por link: abren su mapa con los barrios de la zona y ahí podés ajustar con su herramienta «Dibujar».' }))); }
       pt.classList.add('tas-step');
       pt.append(bsBlock());
       pt.parentNode.insertBefore(bm, pt);
