@@ -1588,7 +1588,7 @@ body.side-open #sideScrim { touch-action: none; }
 .tas-ajuste { margin: 2px 0 4px; }
 .tas-ajuste summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
 :root[data-theme="dark"] .cred-chip code { color: var(--ink); }
-.g-fquien { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); margin: 4px 0 8px; } .g-fquien .row-wrap { gap: 6px 18px; } .g-fquien p { margin: 0; } .ret-list { display: grid; gap: 10px; } .ret-vacio { margin: 0 0 12px; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 12px; } .ret-link { display: block; margin-top: 6px; font-size: 13px; } .cie-precargas { margin: 0 0 14px; } .cie-precargas .g-table { margin-top: 8px; } #modal .row-wrap > label.check { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 8px; width: auto; } #modal .row-wrap > label.check span { white-space: nowrap; }
+.g-fquien { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); margin: 4px 0 8px; } .g-fquien .row-wrap { gap: 6px 18px; } .g-fquien p { margin: 0; } .ret-list { display: grid; gap: 10px; } .ret-cell { display: grid; gap: 4px; justify-items: start; min-width: 150px; } .ret-vacio { margin: 0 0 12px; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 12px; } .ret-link { display: block; margin-top: 6px; font-size: 13px; } .cie-precargas { margin: 0 0 14px; } .cie-precargas .g-table { margin-top: 8px; } #modal .row-wrap > label.check { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 8px; width: auto; } #modal .row-wrap > label.check span { white-space: nowrap; }
 .ret-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); display: grid; gap: 6px; }
 .ret-card.ret-pendiente { border-left: 4px solid #e0a400; }
 .ret-card.ret-reprogramado { border-left: 4px solid #1f69ff; }
@@ -12558,7 +12558,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
   }
   function segTabla(L, conAse) {
     return el('div', { class: 'mx-wrap' }, el('table', { class: 'g-rank seg-t' },
-      el('thead', {}, el('tr', {}, ['Operación', 'Firma'].concat(SEG_COLS.map(function (c) { return c[1]; })).concat(['Notas']).map(function (h) { return el('th', { scope: 'col', text: h }); }))),
+      el('thead', {}, el('tr', {}, ['Operación', 'Firma', 'Dinero de la reserva'].concat(SEG_COLS.map(function (c) { return c[1]; })).concat(['Notas']).map(function (h) { return el('th', { scope: 'col', text: h }); }))),
       el('tbody', {}, L.map(function (r) {
         var nota = el('input', { type: 'text', class: 'seg-nota', value: segGet(r, 'nota'), placeholder: 'Pendientes, novedades…' });
         nota.addEventListener('change', function () { segSet(r, 'nota', nota.value.trim()); });
@@ -12566,8 +12566,9 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
         return el('tr', {},
           el('th', { scope: 'row', 'data-l': 'Operación' }, el('div', { class: 'opo-mc' }, el('b', { text: r.propiedad || 'Sin dirección' }), el('span', { class: 'sm', text: [r.localidad, r.estado === 'aceptada' ? 'Aceptada' : 'Pendiente de aceptación', conAse ? aseNames(r.asesorIds) : ''].filter(Boolean).join(' · ') }))),
           el('td', { 'data-l': 'Firma' }, r.fechaFirma ? el('span', { class: dd != null && dd <= 7 ? 'seg-firma soon' : 'seg-firma', text: dmy(r.fechaFirma) }) : el('span', { class: 'sm', text: 'Sin fecha' })),
+          el('td', { 'data-l': 'Dinero de la reserva' }, typeof retCell === 'function' ? retCell(r) : null),
           SEG_COLS.map(function (c) { return el('td', { 'data-l': c[1] }, segSelect(r, c)); }),
-          el('td', { 'data-l': 'Notas' }, nota, window.ASE_MODE ? el('button', { type: 'button', class: 'linkish ret-link', text: 'Pedir retiro o cambio', onclick: function () { if (window.ASE_MODE.preview) { toast('Es la vista previa: el asesor lo usa desde su portal.'); return; } retForm(r.id); } }) : null));
+          el('td', { 'data-l': 'Notas' }, nota));
       }))));
   }
   aseOps = (function (o) { return function (a) {
@@ -13679,7 +13680,7 @@ function retAbiertos(x) { return x.estado === 'pendiente' || x.estado === 'repro
 function retCuando(x) { var f = x.estado === 'reprogramado' && x.prop2 ? x.prop2 : x; return (f.fecha ? dmy(f.fecha) : 'sin día') + (f.hora ? ' · ' + f.hora + ' hs' : ''); }
 function retQue(x) { return (x.tipo === 'cambio' ? 'Cambio: ' : 'Retiro: ') + (RET_QUE[x.que] || 'dinero') + (x.monto ? ' (' + x.monto + ')' : ''); }
 function retForm(resId, prev) {
-  var M = window.ASE_MODE, mine = G.reservas.filter(function (r) { return (!M || (r.asesorIds || []).indexOf(M.asesorId) >= 0) && rActive(r); });
+  var M = window.ASE_MODE, mine = G.reservas.filter(function (r) { if (!(!M || (r.asesorIds || []).indexOf(M.asesorId) >= 0) || !rActive(r)) return false; if (!M) return true; var i = retInfo(r); return i.nuestra && RET_OK_CUST[i.cust]; }); if (resId && !mine.some(function (r) { return r.id === resId; })) { var rr = gGet('reservas', resId); if (rr) mine.unshift(rr); }
   var d = Object.assign({ res: resId || (mine[0] && mine[0].id) || '', tipo: 'retiro', que: 'reserva', para: 'firma', fecha: '', hora: '', cambio: false, cambioDet: '', monto: '', nota: '' }, prev || {});
   var sR = el('select', {}, mine.map(function (r) { return el('option', { value: r.id, text: (r.propiedad || 'Sin dirección') + (r.fechaFirma ? ' · firma ' + dmy(r.fechaFirma) : '') }); })); sR.value = d.res;
   function sel(o, v) { var s = el('select', {}, Object.keys(o).map(function (k) { return el('option', { value: k, text: o[k] }); })); s.value = v; return s; }
@@ -13690,7 +13691,7 @@ function retForm(resId, prev) {
   var wC = fld('¿Qué cambio necesitás?', iC); wC.hidden = !cC.checked && d.tipo !== 'cambio';
   cC.addEventListener('change', function () { wC.hidden = !cC.checked && sT.value !== 'cambio'; });
   sT.addEventListener('change', function () { wC.hidden = !cC.checked && sT.value !== 'cambio'; });
-  if (!mine.length) { showModal('Pedir retiro', el('p', { text: 'No tenés reservas activas para pedir el dinero.' }), [el('button', { type: 'button', class: 'btn primary', text: 'Entendido', onclick: function () { closeModal(null); } })]); return; }
+  if (!mine.length) { showModal('Pedir retiro', el('p', { text: 'No tenés reservas con el dinero en la oficina. El retiro se pide en las captaciones nuestras, una vez que el dinero se entregó en la oficina.' }), [el('button', { type: 'button', class: 'btn primary', text: 'Entendido', onclick: function () { closeModal(null); } })]); return; }
   showModal(prev ? 'Editar pedido a la oficina' : 'Pedir retiro o cambio', el('div', { class: 'pre-form' },
     el('p', { class: 'sm', text: 'La oficina recibe el pedido y te confirma si el dinero va a estar disponible ese día y horario, o te propone otro.' }),
     fld('Reserva', sR), el('div', { class: 'grid' }, fld('¿Qué necesitás?', sT), fld('¿Qué dinero?', sQ)),
@@ -13743,8 +13744,9 @@ aseOps = (function (o) { return function (a) {
     var pane = $('#gpBody .g-pane'); if (!pane || pane.querySelector('.ret-sec')) return r;
     var M = window.ASE_MODE, L = G.retiros.filter(function (x) { return x.ase === a.id && (retAbiertos(x) || dayDiff(x.fecha || todayStr()) >= -15); }).sort(retOrden);
     var sec = el('section', { class: 'g-sec ret-sec' }, el('div', { class: 'g-card-h' }, el('h3', { class: 'g-sec-h', text: 'Pedidos a la oficina (retiro o cambio)' }),
-      M ? el('button', { type: 'button', class: 'btn primary sm-btn', onclick: function () { if (M.preview) { toast('Es la vista previa: el asesor lo usa desde su portal.'); return; } retForm(); } }, icon('plus', 14), 'Pedir retiro o cambio') : null),
+      null),
       L.length ? el('div', { class: 'ret-list' }, L.map(function (x) { return retCard(x, !M); })) : el('p', { class: 'sm', text: 'Pedile a la oficina que tenga el dinero de una reserva (o el refuerzo) disponible para un día y horario, para llevarlo a la firma o hacer una devolución. También si necesitás cambio.' }));
+    if (!L.length) return r;
     var first = pane.querySelector('.g-sec'); if (first && first.nextSibling) pane.insertBefore(sec, first.nextSibling); else pane.append(sec);
   } catch (e) { console.error(e); }
   return r;
@@ -13803,8 +13805,8 @@ var AYU = [
     p: ['Entrá a «Mis operaciones» y bajá hasta «Seguimiento de reservas activas».', 'En cada reserva elegí el estado de cada ítem (por ejemplo, Informes: Pedidos → Presentados).', 'Verde es listo; naranja, pendiente.', 'Usá «Notas» para lo que falte o cualquier novedad.'],
     tips: ['La oficina ve lo mismo dentro de la reserva: no hace falta avisar por WhatsApp cada avance.'] },
   { id: 'ase-retiro', a: 'ase', tema: 'Mis operaciones', t: '¿Cómo pido el dinero de una reserva, el refuerzo o cambio?', ver: 'ops', img: 'ase-retiro-form',
-    r: 'Desde Mis operaciones → «Pedir retiro o cambio». La oficina te confirma, te propone otro horario o te dice que no, y te llega un mail.',
-    p: ['Entrá a «Mis operaciones» y tocá «Pedir retiro o cambio».', 'Elegí la reserva, qué dinero (reserva, refuerzo, ambos o una parte), para qué (firma, devolución, propietario) y el día y la hora.', 'Si necesitás cambio (billetes chicos, pasar a pesos), tildá «También necesito cambio» y contá cuál.', 'Tocá «Enviar pedido». Queda «Esperando respuesta» y lo podés editar o cancelar.', 'Si la oficina te propone otro horario, tocá «Me sirve ese horario» o cancelá el pedido.'],
+    r: 'En Mis operaciones, en el seguimiento de cada reserva, columna «Dinero de la reserva» → «Pedir retiro o cambio». La oficina te confirma, te propone otro horario o te dice que no, y te llega un mail.',
+    p: ['Entrá a «Mis operaciones» y, en «Seguimiento de reservas activas», buscá la reserva. En la columna «Dinero de la reserva» tocá «Pedir retiro o cambio».', 'El botón aparece en las captaciones nuestras con el dinero en la oficina. Si dice «Lo tenés vos», primero entregalo en la oficina.', 'Elegí la reserva, qué dinero (reserva, refuerzo, ambos o una parte), para qué (firma, devolución, propietario) y el día y la hora.', 'Si necesitás cambio (billetes chicos, pasar a pesos), tildá «También necesito cambio» y contá cuál.', 'Tocá «Enviar pedido». Queda «Esperando respuesta» y lo podés editar o cancelar.', 'Si la oficina te propone otro horario, tocá «Me sirve ese horario» o cancelá el pedido.'],
     tips: ['Pedilo con unos días de anticipación, sobre todo si hay refuerzo o cambio de por medio.'] },
   { id: 'ase-cc', a: 'ase', tema: 'Mis operaciones', t: '¿Cómo leo mi cuenta corriente?', ver: 'cc', img: 'ase-cc',
     r: 'El saldo en dólares y en pesos con la oficina, las operaciones que te liquidaron y cada movimiento.',
@@ -14022,6 +14024,31 @@ gFill = (function (o) { return function () {
   try { if (!window.ASE_MODE && gOpen && (gOpen.t === 'res' || gOpen.t === 'cie')) { var t = $('#gpTitle'); if (t && !t.querySelector('.ayu-q-btn')) t.append(ayuBtn(AYU_VISTA[gOpen.t], gOpen.t === 'res' ? 'una reserva' : 'un cierre')); } } catch (e) {}
   return r;
 }; })(gFill);
+ /* ===================== Pedido de retiro: en cada reserva del seguimiento ===================== */
+var RET_OK_CUST = { oficina: 1, banco: 1, retirado: 1 };
+function retMonto(r) { var t = {}; rPagos(r).forEach(function (p) { if (+p.monto && RET_OK_CUST[p.estado]) { var m = p.moneda || 'U$S'; t[m] = (t[m] || 0) + (+p.monto); } }); return Object.keys(t).map(function (m) { return money(t[m], m); }).join(' + '); }
+function retInfo(r) {
+  if (!r) return { nuestra: false, cust: 'sin', monto: '' };
+  if (r.pagos || r.lados) { var L = null; try { L = rLados(r); } catch (e) {} return { nuestra: !!(L && L.v && L.v.nos), cust: rCust(r), monto: retMonto(r) }; }
+  return { nuestra: !!r.retNuestra, cust: r.retCust || 'sin', monto: r.retMonto || '' };
+}
+buildPortal = (function (o) { return function (a) {
+  var P = o.apply(this, arguments);
+  try { (P.reservas || []).forEach(function (x) { var r = gGet('reservas', x.id); if (!r) return; var i = retInfo(r); x.retNuestra = i.nuestra; x.retCust = i.cust; x.retMonto = i.monto; }); } catch (e) {}
+  return P;
+}; })(buildPortal);
+function retCell(r) {
+  var i = retInfo(r), M = window.ASE_MODE;
+  if (!i.nuestra) return el('span', { class: 'sm', text: '—', title: 'La reserva la tiene la otra parte' });
+  var ab = G.retiros.filter(function (x) { return x.res === r.id && retAbiertos(x); })[0];
+  if (ab) { var e = RET_EST[ab.estado] || ['muted', ab.estado]; return el('div', { class: 'ret-cell' }, tag(e[0], e[1]), el('span', { class: 'sm', text: retCuando(ab) })); }
+  if (i.cust === 'asesor') return el('div', { class: 'ret-cell' }, tag('late', 'Lo tenés vos'), el('span', { class: 'sm', text: 'Entregalo en la oficina para poder pedirlo.' }));
+  if (i.cust === 'sin') return el('span', { class: 'sm', text: 'La oficina todavía no registró el dinero.' });
+  if (i.cust === 'entregado') return el('span', { class: 'sm', text: 'Ya retirado.' });
+  return el('div', { class: 'ret-cell' },
+    el('button', { type: 'button', class: 'btn primary sm-btn', text: 'Pedir retiro o cambio', onclick: function () { if (M && M.preview) { toast('Es la vista previa: el asesor lo usa desde su portal.'); return; } retForm(r.id); } }),
+    i.monto ? el('span', { class: 'sm', text: i.monto + ' en la oficina' }) : null);
+}
  if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
