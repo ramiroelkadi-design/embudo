@@ -1715,6 +1715,25 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
   .g-tr[data-focus^="res:"] > :nth-child(5) { justify-content: flex-start !important; justify-self: start; margin-top: 0 !important; }
   .onb-tools { grid-template-columns: minmax(0, 1fr); }
 }
+.g-av { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-start; padding: 8px 12px; border-radius: 10px; background: var(--late-bg); color: var(--late); border: 1px solid currentColor; }
+.g-av.flat { padding: 6px 10px; }
+.g-av.res { margin-bottom: 12px; }
+.g-av-h { flex-basis: 100%; }
+.g-av-ic { flex: none; padding-top: 2px; }
+.g-av-l { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.g-av-it { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.g-av-t { color: var(--ink, inherit); font-weight: 600; white-space: normal; }
+.g-av-it .sm { color: var(--late); opacity: .85; }
+.g-av-dot { color: var(--late); margin-right: 4px; vertical-align: -2px; }
+.g-cap.con-av { border-color: var(--late); }
+.g-av-add { grid-column: 1 / -1; }
+.g-av-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin: 6px 0; }
+.g-av-form input { flex: 0 1 260px; }
+.g-av-form textarea { flex: 1 1 320px; min-height: 56px; }
+.g-av-card { border-color: var(--late); }
+.g-av-rows { display: flex; flex-direction: column; gap: 8px; }
+.g-av-row { display: flex; flex-direction: column; gap: 4px; }
+.g-av-card .g-sec-h .n { margin-left: 4px; }
 </style>
 <style>
 .login { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
@@ -14099,6 +14118,95 @@ function retCell(r) {
     });
   }
 
+  /* ===================== Advertencias por captación (se cargan con el número de Tokko, aunque la propiedad todavía no se haya sincronizado) ===================== */
+  G.avisos = G.avisos || [];
+  function avTid(v) { var m = String(v == null ? '' : v).match(/(\d{5,})/); return m ? m[1] : ''; }
+  function avAbiertos(tid) { tid = avTid(tid); if (!tid) return []; return (G.avisos || []).filter(function (x) { return !x.resuelto && avTid(x.tid) === tid; }).sort(function (a, b) { return String(a.fecha) < String(b.fecha) ? -1 : 1; }); }
+  function avDe(p) { if (window.ASE_MODE && p && Array.isArray(p.avisos)) return p.avisos; return p ? avAbiertos(p.tid) : []; }
+  function avNuevo(tid, txt, dir) {
+    tid = avTid(tid); txt = String(txt || '').trim(); if (!tid || !txt) return Promise.resolve(false);
+    var cp = G.captaciones.filter(function (x) { return avTid(x.tid) === tid; })[0];
+    return gSet('avisos', gNewId('avisos'), { tid: tid, txt: txt, dir: dir || (cp && (cp.dir || cp.titulo)) || '', fecha: new Date().toISOString(), autor: meName() || '', resuelto: false }).then(function () { return true; });
+  }
+  function avResolver(x) { return gUpd('avisos', x.id, { resuelto: true, resF: new Date().toISOString(), resPor: meName() || '' }); }
+  function avCaja(list, opt) {
+    opt = opt || {};
+    if (!list.length) return null;
+    var ro = !!window.ASE_MODE || !canGestion();
+    return el('div', { class: 'g-av' + (opt.cls ? ' ' + opt.cls : ''), role: 'note' },
+      el('span', { class: 'g-av-ic' }, icon('alert', 16)),
+      el('div', { class: 'g-av-l' }, list.map(function (x) {
+        return el('div', { class: 'g-av-it' },
+          el('span', { class: 'g-av-t', text: x.txt }),
+          el('span', { class: 'sm', text: [x.autor, x.fecha ? dmy(String(x.fecha).slice(0, 10)) : ''].filter(Boolean).join(' · ') }),
+          ro ? null : el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Resuelto', onclick: function (ev) { ev.stopPropagation(); avResolver(x).then(function () { toast('Advertencia resuelta.'); gRenderView(); if (gOpen && !$('#gp').hidden) gFill(); }); } }));
+      })));
+  }
+  function avForm(tidFijo, onDone) {
+    var tidIn = tidFijo ? null : el('input', { type: 'text', inputmode: 'numeric', placeholder: 'N.º o código de Tokko (ej.: 14535272)', 'aria-label': 'Número de la propiedad en Tokko' });
+    var tx = el('textarea', { rows: 2, placeholder: 'Ej.: los cónyuges no firmaron la autorización; confirmar si siguen casados antes de reservar', 'aria-label': 'Advertencia' });
+    var b = el('button', { type: 'button', class: 'btn primary sm-btn', text: 'Guardar advertencia', onclick: function () {
+      var t = tidFijo || (tidIn && tidIn.value);
+      if (!avTid(t)) { toast('Poné el número de la propiedad en Tokko.', { kind: 'error' }); return; }
+      if (!tx.value.trim()) { toast('Escribí la advertencia.', { kind: 'error' }); return; }
+      avNuevo(t, tx.value).then(function (ok) { if (ok) { toast('Advertencia guardada. La ve también el asesor.'); if (onDone) onDone(); gRenderView(); } });
+    } });
+    return el('div', { class: 'g-av-form' }, tidIn, tx, b);
+  }
+  /* en cada fila de captación (la ve la oficina y el asesor en su perfil) */
+  capRow = (function (o) { return function (p) {
+    var n = o(p);
+    try {
+      var av = avDe(p);
+      if (av.length) { n.classList.add('con-av'); var bx = avCaja(av); if (bx) n.append(bx); var mn = n.querySelector('.g-cap-main b'); if (mn) mn.prepend(el('span', { class: 'g-av-dot', title: av.length === 1 ? '1 advertencia' : av.length + ' advertencias' }, icon('alert', 14))); }
+      if (!window.ASE_MODE && canGestion() && p.estado !== 'baja') {
+        var slot = el('div', { class: 'g-av-add' });
+        var add = el('button', { type: 'button', class: 'g-link sm', text: '+ Advertencia', onclick: function (ev) { ev.stopPropagation(); slot.replaceChildren(avForm(p.tid, function () {})); } });
+        slot.append(add); n.append(slot);
+      }
+    } catch (e) {}
+    return n;
+  }; })(capRow);
+  /* panel de advertencias en Captaciones: todas las abiertas, también las de propiedades que todavía no llegaron de Tokko */
+  renderCap = (function (o) { return function (box) {
+    o.apply(this, arguments);
+    try {
+      if (window.ASE_MODE || !canGestion()) return;
+      var abiertas = (G.avisos || []).filter(function (x) { return !x.resuelto; });
+      var sinc = {}; G.captaciones.forEach(function (c) { sinc[avTid(c.tid)] = c; });
+      var open = !!gF.avOpen;
+      var lista = abiertas.slice().sort(function (a, b) { return String(b.fecha) < String(a.fecha) ? -1 : 1; }).map(function (x) {
+        var c = sinc[avTid(x.tid)];
+        return el('div', { class: 'g-av-row' },
+          el('div', {}, el('b', { text: (c && (c.dir || c.titulo)) || x.dir || 'Tokko ' + x.tid }), el('span', { class: 'sm', text: ' · ' + (c ? (aseName(capAse(c)) || c.prod || '') : 'todavía no sincronizada (aparece cuando quede Disponible en Tokko)') })),
+          avCaja([x], { cls: 'flat' }));
+      });
+      var card = el('section', { class: 'g-sec g-card g-av-card' },
+        el('div', { class: 'g-card-h' }, el('h3', { class: 'g-sec-h' }, icon('alert', 16), ' Advertencias ', el('span', { class: 'n', text: String(abiertas.length) })),
+          el('button', { type: 'button', class: 'btn ghost sm-btn', text: open ? 'Cerrar' : '+ Nueva advertencia', onclick: function () { gF.avOpen = !open; gRenderView(); } })),
+        el('p', { class: 'sm', text: 'Avisos sobre la documentación de una captación. Se cargan con el número de Tokko, aunque la propiedad todavía no esté sincronizada, y los ve también el asesor en su perfil.' }),
+        open ? avForm(null, function () { gF.avOpen = false; }) : null,
+        lista.length ? el('div', { class: 'g-av-rows' }, lista) : el('p', { class: 'hint', text: 'No hay advertencias abiertas.' }));
+      var tabs = box.querySelector('.onb-chips'); if (tabs) tabs.before(card); else box.append(card);
+    } catch (e) {}
+  }; })(renderCap);
+  /* el asesor las recibe en su perfil con cada captación */
+  buildPortal = (function (o) { return function (a) {
+    var P = o.apply(this, arguments);
+    try { (P.cap || []).forEach(function (c) { var av = avAbiertos(c.tid).map(function (x) { return { id: x.id, txt: x.txt, fecha: x.fecha || '', autor: x.autor || '' }; }); if (av.length) c.avisos = av; else delete c.avisos; }); } catch (e) {}
+    return P;
+  }; })(buildPortal);
+  /* en la reserva de una propiedad con advertencias, vuelven a aparecer arriba */
+  fillRes = (function (o) { return function () {
+    var res = o.apply(this, arguments);
+    try {
+      var d = gRec() || (gOpen && gOpen.draft); if (!d || !d.tokko || d.tokko.id == null) return res;
+      var av = avAbiertos(d.tokko.id); if (!av.length) return res;
+      var pane = $('#gpBody .g-pane') || $('#gpBody'); if (!pane || pane.querySelector('.g-av')) return res;
+      var bx = avCaja(av, { cls: 'res' }); if (bx) { bx.prepend(el('b', { class: 'g-av-h', text: 'Advertencias de la captación' })); pane.prepend(bx); }
+    } catch (e) {}
+    return res;
+  }; })(fillRes);
   document.querySelectorAll('[data-icon]').forEach(function (n) { n.replaceWith(icon(n.getAttribute('data-icon'), +n.getAttribute('data-size') || 18)); });
   collapsed = loadCols();
   loadTeam();
