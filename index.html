@@ -1635,6 +1635,11 @@ body.side-open #sideScrim { touch-action: none; }
 .ayu-mini-it p { margin: 0; }
 .ayu-mini-it .linkish { justify-self: start; }
 .ayu-pane { padding: 14px; }
+.ts-grid > * { min-width: 0; }
+.ts-grid > .g-card { overflow-x: auto; }
+.ts-grid .g-mini { font-size: 13.5px; }
+.ts-grid .g-mini th, .ts-grid .g-mini td { padding-left: 3px; padding-right: 3px; }
+@media (min-width: 1680px) { .ts-grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, .9fr); } }
 .upd-bar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--ink); color: var(--surface); box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 14px; }
 .inm-no-comp { color: #C62828 !important; }
 .g-rank tr:has(.inm-no-comp) { background: #FDF0F0; }
@@ -6816,7 +6821,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     cands.forEach(function (c) { var k = c.origen || 'Sin especificar'; var o = orig[k] || (orig[k] = { n: 0, e: 0, i: 0 }); o.n++; if (wasInterviewed(c)) o.e++; if (c.estado === 'se-suma') o.i++; });
     var ok = Object.keys(orig).sort(function (a, b) { return orig[b].i - orig[a].i || orig[b].n - orig[a].n; });
     var origen = el('section', { class: 'g-card' }, el('h3', { class: 'g-h3', text: 'Efectividad por origen' }),
-      el('table', { class: 'g-mini' }, el('thead', {}, el('tr', {}, el('th', { text: '' }), el('th', { text: 'Cargados' }), el('th', { text: 'Entrev.' }), el('th', { text: 'Ingresos' }), el('th', { text: 'Efectividad' }))),
+      el('table', { class: 'g-mini' }, el('thead', {}, el('tr', {}, el('th', { text: '' }), el('th', { text: 'Cargados' }), el('th', { text: 'Entrev.' }), el('th', { text: 'Ingresos' }), el('th', { text: 'Efectiv.', title: 'Efectividad: incorporados sobre cargados' }))),
         el('tbody', {}, ok.map(function (k) { var o = orig[k]; var ef = o.n ? o.i / o.n : 0; return el('tr', {}, el('td', {}, k, el('span', { class: 'minibar', style: 'width:' + Math.round(ef * 100) + '%;background:var(--c-se-suma);opacity:1' })), el('td', { text: String(o.n) }), el('td', { text: String(o.e) }), el('td', { text: String(o.i) }), el('td', { text: o.n ? pctTxt(ef, 0) : '–' })); }))),
       el('p', { class: 'sm', text: 'Efectividad: incorporados sobre cargados.' }));
     // referidos por asesor de la oficina
