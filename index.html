@@ -1733,6 +1733,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
 .g-av-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin: 6px 0; }
 .g-av-form input { flex: 0 1 260px; }
 .g-av-form textarea { flex: 1 1 320px; min-height: 56px; }
+.g-av-it > .g-av-form { flex: 1 1 100%; color: var(--ink, inherit); }
 .g-av-card { border-color: var(--late); }
 .g-av-rows { display: flex; flex-direction: column; gap: 8px; }
 .g-av-row { display: flex; flex-direction: column; gap: 4px; }
@@ -14131,6 +14132,7 @@ function retCell(r) {
     var cp = G.captaciones.filter(function (x) { return avTid(x.tid) === tid; })[0];
     return gSet('avisos', gNewId('avisos'), { tid: tid, txt: txt, dir: dir || (cp && (cp.dir || cp.titulo)) || '', fecha: new Date().toISOString(), autor: meName() || '', resuelto: false }).then(function () { return true; });
   }
+  function avEditar(x, txt) { return gUpd('avisos', x.id, { txt: txt, editado: new Date().toISOString(), editadoPor: meName() || '', previo: (x.previo || []).concat([{ txt: x.txt, f: x.editado || x.fecha || '' }]).slice(-10) }); }
   function avResolver(x) { return gUpd('avisos', x.id, { resuelto: true, resF: new Date().toISOString(), resPor: meName() || '' }); }
   function avCaja(list, opt) {
     opt = opt || {};
@@ -14139,10 +14141,24 @@ function retCell(r) {
     return el('div', { class: 'g-av' + (opt.cls ? ' ' + opt.cls : ''), role: 'note' },
       el('span', { class: 'g-av-ic' }, icon('alert', 16)),
       el('div', { class: 'g-av-l' }, list.map(function (x) {
-        return el('div', { class: 'g-av-it' },
-          el('span', { class: 'g-av-t', text: x.txt }),
-          el('span', { class: 'sm', text: [x.autor, x.fecha ? dmy(String(x.fecha).slice(0, 10)) : ''].filter(Boolean).join(' · ') }),
-          ro ? null : el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Resuelto', onclick: function (ev) { ev.stopPropagation(); avResolver(x).then(function () { toast('Advertencia resuelta.'); gRenderView(); if (gOpen && !$('#gp').hidden) gFill(); }); } }));
+        var it = el('div', { class: 'g-av-it' });
+        function verTxt() {
+          it.replaceChildren(
+            el('span', { class: 'g-av-t', text: x.txt }),
+            el('span', { class: 'sm', text: [x.autor, x.fecha ? dmy(String(x.fecha).slice(0, 10)) : '', x.editado ? 'editada por ' + (x.editadoPor || '') + ' el ' + dmy(String(x.editado).slice(0, 10)) : ''].filter(Boolean).join(' · ') }),
+            ro ? null : el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Editar', onclick: function (ev) { ev.stopPropagation(); editar(); } }),
+            ro ? null : el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Resuelto', onclick: function (ev) { ev.stopPropagation(); avResolver(x).then(function () { toast('Advertencia resuelta.'); gRenderView(); if (gOpen && !$('#gp').hidden) gFill(); }); } }));
+        }
+        function editar() {
+          var tx = el('textarea', { rows: 3, 'aria-label': 'Editar advertencia' }); tx.value = x.txt || '';
+          it.replaceChildren(el('div', { class: 'g-av-form' }, tx,
+            el('button', { type: 'button', class: 'btn primary sm-btn', text: 'Guardar', onclick: function (ev) { ev.stopPropagation(); var v = tx.value.trim(); if (!v) { toast('La advertencia no puede quedar vacía. Si ya no hace falta, usá «Resuelto».', { kind: 'error' }); return; } avEditar(x, v).then(function () { toast('Advertencia actualizada.'); gRenderView(); if (gOpen && !$('#gp').hidden) gFill(); }); } }),
+            el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Cancelar', onclick: function (ev) { ev.stopPropagation(); verTxt(); } })));
+          tx.addEventListener('click', function (ev) { ev.stopPropagation(); });
+          setTimeout(function () { try { tx.focus(); } catch (e) {} }, 0);
+        }
+        verTxt();
+        return it;
       })));
   }
   function avForm(tidFijo, onDone) {
