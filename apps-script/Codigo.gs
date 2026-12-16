@@ -57,6 +57,7 @@ function revisarGuardias() {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;   // evita que dos ejecuciones a la vez dupliquen eventos
   try { asegurarTareas_(); } catch (e) { console.error(e); }
   try { revisarGuardias_(); } finally { lock.releaseLock(); }
+  try { respaldoPendiente_(); } catch (e) { console.error(e); }
 }
 /* Las tareas programadas nuevas se crean solas: cuando se publica una versión con una tarea nueva,
    la próxima revisión de 15 minutos la agrega (no hace falta ejecutar nada a mano). */
@@ -320,6 +321,21 @@ function instalarRespaldo() {
 }
 
 function respaldoDiario() {
+  var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
+  try { respaldoDiario_(); }
+  catch (e) { console.error(e); try { marcar_('respaldo', { error: String(e && e.message || e).slice(0, 300), errorFecha: hoy }, 'ajustes'); } catch (x) { console.error(x); } throw e; }
+}
+/* si el respaldo de anoche no quedó registrado, lo corre una vez en el día (desde revisarGuardias) */
+function respaldoPendiente_() {
+  var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd'), pr = PropertiesService.getScriptProperties();
+  if (pr.getProperty('respaldoIntento') === hoy) return;
+  var r = {}; try { r = doc_(pedir_(base_() + 'ajustes/respaldo')); } catch (e) {}
+  var ayer = Utilities.formatDate(new Date(Date.now() - 864e5), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
+  if (r.fecha && r.fecha >= ayer) return;
+  pr.setProperty('respaldoIntento', hoy);
+  try { respaldoDiario(); } catch (e) { console.error(e); }
+}
+function respaldoDiario_() {
   var t0 = Date.now(), raiz = base_().replace(/\/$/, ''), datos = {}, n = 0;
   var cols = (pedir_(raiz + ':listCollectionIds', { method: 'post', payload: JSON.stringify({ pageSize: 300 }) }).collectionIds || []);
   var subs = {};
@@ -342,7 +358,8 @@ function respaldoDiario() {
   carpeta.createFile(nombre, json, 'application/json');
   var todos = [], f = carpeta.getFiles(); while (f.hasNext()) { var x = f.next(); if (/^respaldo-juntos-gestion-/.test(x.getName())) todos.push(x); }
   todos.sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; }).slice(RESPALDOS_A_GUARDAR).forEach(function (x) { x.setTrashed(true); });
-  try { marcar_('gestion', { ultimoRespaldo: hoy, ultimoRespaldoPor: 'automático (Drive)' }, 'ajustes'); } catch (e) {}
+  marcar_('respaldo', { fecha: hoy, hora: Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'HH:mm'), archivo: nombre, documentos: n, error: '', errorFecha: '' }, 'ajustes');
+  try { marcar_('gestion', { ultimoRespaldo: hoy, ultimoRespaldoPor: 'automático (Drive)' }, 'ajustes'); } catch (e) { console.error(e); }
   console.log('Respaldo ' + nombre + ': ' + n + ' documentos en ' + Math.round((Date.now() - t0) / 1000) + ' s');
 }
 function listaCruda_(col) {
