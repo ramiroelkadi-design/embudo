@@ -10319,9 +10319,9 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     var T = t.replace(/[ \t]+/g, ' '), r = {}, m;
     function g(re) { var x = re.exec(T); return x ? x[1].trim() : ''; }
     var cod = g(/C[ÓO]D\.?\s*(\d{2,3})/i); r.tipo = { '1': 'A', '01': 'A', '001': 'A', '6': 'B', '06': 'B', '006': 'B', '11': 'C', '011': 'C', '51': 'M', '051': 'M' }[cod] || g(/^\s*([ABC])\s*$/m) || '';
-    if ((m = /Punto de Venta:?\s*(\d+)[\s\S]{0,40}?Comp\.?\s*Nro:?\s*(\d+)/i.exec(T))) r.numero = m[1] + '-' + m[2];
+    if ((m = /Punto de Venta:?\s*(?:Comp\.?\s*Nro:?\s*)?(\d{1,5})\s*(?:Comp\.?\s*Nro:?\s*)?(\d{4,8})/i.exec(T))) r.numero = m[1] + '-' + m[2];
     if ((m = /Fecha de Emisi[óo]n:?\s*(\d{2})\/(\d{2})\/(\d{4})/i.exec(T))) r.fecha = m[3] + '-' + m[2] + '-' + m[1];
-    r.cliente = g(/Apellido y Nombre\s*\/\s*Raz[óo]n Social:?\s*([^\n]+?)\s*(?:\n|Domicilio|Condici[óo]n|$)/i);
+    r.cliente = g(/Apellido y Nombre\s*\/\s*Raz[óo]n Social:?\s*([^\n]+?)\s*(?:\n|Domicilio|Condici[óo]n|DNI|CUIT|CUIL|$)/i);
     var rec = T.split(/Per[íi]odo Facturado|Fecha de Vto\. para el pago/i).slice(1).join(' ') || T;
     if ((m = /\b(CUIT|CUIL|DNI)\s*:?\s*([\d-]{7,13})/i.exec(rec))) r.cuit = m[2];
     r.moneda = /Moneda:?\s*USD|\(USD\)|D[óo]lar Estadounidense/i.test(T) ? 'U$S' : '$';
@@ -10455,6 +10455,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
           el('span', {}, 'Neto ', el('b', { text: ars2(x.neto) }), el('span', { class: 'sm', text: ' (' + usd2(x.netoUSD) + ')' })),
           el('span', {}, 'IVA 21% ', el('b', { text: ars2(x.iva) }), el('span', { class: 'sm', text: ' (' + usd2(x.ivaUSD) + ')' })),
           el('span', {}, 'Total ', el('b', { text: ars2(x.neto + x.iva) }), el('span', { class: 'sm', text: ' (' + usd2(x.netoUSD + x.ivaUSD) + ')' }))),
+        fx.tipo || fx.fecha ? el('p', { class: 'sm', text: 'Factura ' + (fx.tipo || '') + (fx.numero ? ' Nº ' + fx.numero : '') + (fx.fecha ? ' · emitida el ' + dmy(fx.fecha) : '') + (fx.tipo === 'C' ? ' — ⚠ el martillero factura A o B: ¿es la del asesor?' : '') }) : null,
         el('div', { class: 'row-wrap' }, vf(x.chk, fx.neto, x.sug) || (fx.adj && x.sug ? el('span', { class: 'g-vf', text: 'Cargá el neto de la factura (o «Volver a leer los datos») para compararlo con lo que correspondía.' }) : null), x.chkIva && !x.chkIva.ok ? el('span', { class: 'g-vf bad', text: '⚠ El IVA de la factura (' + ars(fx.ivaFact) + ') no es el 21% del neto' }) : null),
         el('div', { class: 'row-wrap' },
           el('button', { type: 'button', class: 'btn sm-btn', text: fx.adj ? 'Reemplazar factura' : 'Adjuntar factura del martillero', onclick: function () { fi.click(); } }),
