@@ -1727,6 +1727,9 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
 .g-av-dot { color: var(--late); margin-right: 4px; vertical-align: -2px; }
 .g-cap.con-av { border-color: var(--late); }
 .g-av-add { grid-column: 1 / -1; }
+.g-av-add:empty { display: none; }
+.g-av-addb { display: inline-flex; gap: 4px; align-items: center; border: 0; background: none; padding: 2px 0; font: inherit; font-size: 12px; color: var(--muted, #667); cursor: pointer; opacity: .55; align-self: flex-end; }
+.g-av-addb:hover, .g-av-addb:focus-visible { opacity: 1; color: var(--late); }
 .g-av-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin: 6px 0; }
 .g-av-form input { flex: 0 1 260px; }
 .g-av-form textarea { flex: 1 1 320px; min-height: 56px; }
@@ -14160,9 +14163,10 @@ function retCell(r) {
       var av = avDe(p);
       if (av.length) { n.classList.add('con-av'); var bx = avCaja(av); if (bx) n.append(bx); var mn = n.querySelector('.g-cap-main b'); if (mn) mn.prepend(el('span', { class: 'g-av-dot', title: av.length === 1 ? '1 advertencia' : av.length + ' advertencias' }, icon('alert', 14))); }
       if (!window.ASE_MODE && canGestion() && p.estado !== 'baja') {
-        var slot = el('div', { class: 'g-av-add' });
-        var add = el('button', { type: 'button', class: 'g-link sm', text: '+ Advertencia', onclick: function (ev) { ev.stopPropagation(); slot.replaceChildren(avForm(p.tid, function () {})); } });
-        slot.append(add); n.append(slot);
+        var slot = el('div', { class: 'g-av-add' }), dcol = n.querySelector('.g-cap-d') || n;
+        var add = el('button', { type: 'button', class: 'g-av-addb', title: 'Agregar una advertencia sobre esta captación', 'aria-label': 'Agregar advertencia' }, icon('alert', 13), 'Advertencia');
+        add.addEventListener('click', function (ev) { ev.stopPropagation(); if (slot.firstChild) { slot.replaceChildren(); return; } slot.append(avForm(p.tid, function () {})); n.append(slot); });
+        dcol.append(add);
       }
     } catch (e) {}
     return n;
@@ -14181,7 +14185,7 @@ function retCell(r) {
           el('div', {}, el('b', { text: (c && (c.dir || c.titulo)) || x.dir || 'Tokko ' + x.tid }), el('span', { class: 'sm', text: ' · ' + (c ? (aseName(capAse(c)) || c.prod || '') : 'todavía no sincronizada (aparece cuando quede Disponible en Tokko)') })),
           avCaja([x], { cls: 'flat' }));
       });
-      var card = el('section', { class: 'g-sec g-card g-av-card' },
+      var card = el('section', { class: 'g-sec g-card' + (abiertas.length ? ' g-av-card' : '') },
         el('div', { class: 'g-card-h' }, el('h3', { class: 'g-sec-h' }, icon('alert', 16), ' Advertencias ', el('span', { class: 'n', text: String(abiertas.length) })),
           el('button', { type: 'button', class: 'btn ghost sm-btn', text: open ? 'Cerrar' : '+ Nueva advertencia', onclick: function () { gF.avOpen = !open; gRenderView(); } })),
         el('p', { class: 'sm', text: 'Avisos sobre la documentación de una captación. Se cargan con el número de Tokko, aunque la propiedad todavía no esté sincronizada, y los ve también el asesor en su perfil.' }),
