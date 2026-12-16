@@ -16,7 +16,7 @@ service cloud.firestore {
     // 1b) RECEPCIÓN: datos de asesores, guardias y onboarding (sin reservas, cierres, cuentas ni captaciones).
     function esRecep() {
       return request.auth != null && request.auth.token.email.lower() in [
-        __RECEP__
+        __RECEP__, 'juntos@coldwellbanker.com.ar'
       ];
     }
     match /asesores/{id} { allow read, write: if esRecep(); }
