@@ -1640,7 +1640,7 @@ body.side-open #sideScrim { touch-action: none; }
 .ts-grid .g-mini { font-size: 13.5px; }
 .ts-grid .g-mini th, .ts-grid .g-mini td { padding-left: 3px; padding-right: 3px; }
 @media (min-width: 1680px) { .ts-grid { grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, .9fr); } }
-.upd-bar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--ink); color: var(--surface); box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 14px; }
+.mot-list { display: grid; gap: 4px; } .mot-opt { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; } .mot-opt:hover { background: var(--surface-2); } .mot-opt:has(input:checked) { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 6%, var(--surface)); font-weight: 600; } .upd-bar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--ink); color: var(--surface); box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 14px; }
 .inm-no-comp { color: #C62828 !important; }
 .g-rank tr:has(.inm-no-comp) { background: #FDF0F0; }
 :root[data-theme="dark"] .g-rank tr:has(.inm-no-comp) { background: #3a1818; }
@@ -2704,7 +2704,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     if (r) r(v);
   }
   $('#modal').addEventListener('close', function () { if ($('#modal').open) return; var r = modalResolve; modalResolve = null; if (r) r(null); });
-  $('#modal').addEventListener('click', function (e) { if (e.target === $('#modal')) closeModal(null); });
+  $('#modal').addEventListener('click', function (e) { if (e.target !== $('#modal')) return; var ae = document.activeElement; if (ae && ae.tagName === 'SELECT' && $('#modal').contains(ae)) return; var b = $('#modal').getBoundingClientRect(); if (e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom) return; closeModal(null); });
 
   function confirmBox(title, text, okLabel, danger) {
     return showModal(title, el('p', { text: text, class: 'hint' }), [
@@ -2730,11 +2730,15 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     ]);
   }
   function askMotivo(prefill) {
-    var sel = el('select', { 'aria-label': 'Motivo' }, el('option', { value: '', text: 'Sin especificar' }), MOTIVOS.map(function (m) { return el('option', { value: m, text: m }); }));
-    sel.value = prefill || '';
-    return showModal('¿Por qué no avanza?', el('div', { class: 'field' }, sel), [
+    var val = prefill || '', nm = 'mot' + Date.now();
+    var list = el('div', { class: 'mot-list', role: 'radiogroup', 'aria-label': 'Motivo' }, [''].concat(MOTIVOS).map(function (m) {
+      var r = el('input', { type: 'radio', name: nm, value: m }); r.checked = m === val;
+      r.addEventListener('change', function () { if (r.checked) val = m; });
+      return el('label', { class: 'mot-opt' }, r, el('span', { text: m || 'Sin especificar' }));
+    }));
+    return showModal('¿Por qué no avanza?', list, [
       el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
-      el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () { closeModal(sel.value); } })
+      el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () { closeModal(val); } })
     ]);
   }
 
