@@ -91,6 +91,13 @@ service cloud.firestore {
       allow read: if esAsesor();
     }
 
+    // PEDIDOS DE RETIRO O CAMBIO: cada asesor crea y ve solo los suyos.
+    match /retiros/{id} {
+      allow read: if esAsesor() && resource.data.ase == miAsesorId();
+      allow create: if esAsesor() && request.resource.data.ase == miAsesorId();
+      allow update: if esAsesor() && resource.data.ase == miAsesorId() && request.resource.data.ase == miAsesorId();
+    }
+
     // GUARDIAS: los asesores ven todas y se anotan o se dan de baja solo a sí mismos.
     match /guardias/{id} {
       allow read: if esAsesor();

@@ -76,6 +76,7 @@ function revisarGuardias_() {
   try { revisarBusquedas(); } catch (e) { console.error(e); }
   try { revisarContratos(); } catch (e) { console.error(e); }
   try { avisoGuardias_(); } catch (e) { console.error(e); }
+  try { revisarRetiros(); } catch (e) { console.error(e); }
   var cal = cal_(), ahora = new Date(), lista = guardias_(), ids = {};
   var ases = null;
   function asesores_() { if (!ases) { ases = lista_('asesores'); ases.forEach(function (a) { _ases[a.id] = a; }); } return ases; }
@@ -475,3 +476,32 @@ function avisoGuardias_(forzarHoy, soloAMi) {
 }
 /** Prueba: te manda solo a vos el aviso que saldría el próximo día 20. */
 function probarAvisoGuardias() { var h = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-'); avisoGuardias_(h + '20', true); }
+
+/* ======================= Pedidos de retiro o cambio de dinero ======================= */
+// Avisa a la oficina cuando un asesor pide retirar dinero de una reserva, y al asesor cuando la oficina responde.
+var RET_QUE_ = { reserva: 'la reserva', refuerzo: 'el refuerzo', ambos: 'la reserva y el refuerzo', parte: 'una parte', otro: 'dinero' };
+var RET_PARA_ = { firma: 'llevarlo a la firma', devolucion: 'una devolución', propietario: 'entregarlo al propietario', otro: 'otro motivo' };
+function revisarRetiros() {
+  var yo = Session.getEffectiveUser().getEmail();
+  lista_('retiros').forEach(function (x) {
+    var f = x.fecha ? String(x.fecha).split('-').reverse().join('/') : '-', cuando = f + (x.hora ? ' desde las ' + x.hora + ' hs' : '');
+    var que = (x.tipo === 'cambio' ? 'cambio de ' : 'retirar ') + (RET_QUE_[x.que] || 'dinero') + (x.monto ? ' (' + x.monto + ')' : '');
+    var nom = x.aseNom || (asesor_(x.ase).nombre || 'Un asesor');
+    if ((x.estado === 'pendiente' || x.estado === 'cancelado') && x.avisoOfi !== x.estado) {
+      if (x.estado === 'pendiente') MailApp.sendEmail({ to: yo, name: 'Juntos Gestión', subject: 'Pedido de retiro: ' + (x.prop || 'reserva') + ' · ' + cuando,
+        body: nom + ' pide ' + que + ' de ' + (x.prop || 'una reserva') + ', para ' + (RET_PARA_[x.para] || '-') + '.\n\nCuándo: ' + cuando + (x.cambio ? '\nNecesita cambio: ' + (x.cambioDet || 'sí') : '') + (x.nota ? '\nNota: ' + x.nota : '') + '\n\nConfirmalo o proponé otro horario en Juntos Gestión → Reservas:\n' + LINK_PLATAFORMA });
+      else MailApp.sendEmail({ to: yo, name: 'Juntos Gestión', subject: 'Pedido de retiro cancelado: ' + (x.prop || 'reserva'), body: nom + ' canceló el pedido de ' + que + ' de ' + (x.prop || 'una reserva') + ' (' + cuando + ').\n\n' + LINK_PLATAFORMA });
+      marcar_(x.id, { avisoOfi: x.estado }, 'retiros');
+    }
+    if ((x.estado === 'confirmado' || x.estado === 'reprogramado' || x.estado === 'rechazado') && x.avisoAse !== x.estado && x.respPor) {
+      var a = asesor_(x.ase), mail = a.mail || a.email || ''; if (!mail) { marcar_(x.id, { avisoAse: x.estado }, 'retiros'); return; }
+      var p2 = x.prop2 || {}, cuando2 = (p2.fecha ? String(p2.fecha).split('-').reverse().join('/') : '') + (p2.hora ? ' desde las ' + p2.hora + ' hs' : '');
+      var txt = x.estado === 'confirmado' ? 'La oficina confirmó tu pedido: vas a poder ' + que + ' de ' + (x.prop || 'tu reserva') + ' el ' + cuando + '.'
+        : x.estado === 'reprogramado' ? 'La oficina no llega para el ' + cuando + ' y te propone otro horario: ' + cuando2 + '. Entrá a Mis operaciones para aceptarlo o cancelar el pedido.'
+        : 'La oficina no puede con tu pedido de ' + que + ' de ' + (x.prop || 'tu reserva') + ' (' + cuando + ').';
+      MailApp.sendEmail({ to: mail, name: 'Juntos Gestión', subject: { confirmado: 'Confirmado: ', reprogramado: 'Otro horario para tu retiro: ', rechazado: 'No se puede: ' }[x.estado] + (x.prop || 'tu reserva'),
+        body: 'Hola' + (a.nombre ? ' ' + String(a.nombre).split(' ')[0] : '') + ':\n\n' + txt + (x.resp ? '\n\nMensaje de la oficina: ' + x.resp : '') + '\n\n' + LINK_PLATAFORMA + '\n\n' + OFICINA });
+      marcar_(x.id, { avisoAse: x.estado }, 'retiros');
+    }
+  });
+}
