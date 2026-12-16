@@ -6160,7 +6160,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     if (ent) {
       var aEnt = p.entregadoAse ? aseName(p.entregadoAse) : ases;
       var para = p.entregaMotivo === 'devolucion' ? 'su devolución al ' + (r.estado === 'rechazada' ? 'oferente, por no haber sido aceptada la reserva' : 'comprador, por haberse caído la operación') : p.entregaMotivo === 'punitorio' ? 'su entrega al vendedor en concepto de punitorio, por haberse caído la operación' : 'ser presentada en el acto de firma de la operación';
-      txt = 'Entregamos a ' + aEnt + ', asesor/a de la oficina, la suma de ' + sum + ' correspondiente a la ' + concepto + ' sobre el inmueble ubicado en ' + inm + ', para ' + para + '.';
+      txt = 'Entregamos a ' + aEnt + ', asesor/a de la oficina, la suma de ' + sum + ' correspondiente ' + (p.tipo === 'refuerzo' ? 'al ' : 'a la ') + concepto + ' sobre el inmueble ubicado en ' + inm + ', para ' + para + '.';
     } else {
       txt = 'Recibimos de ' + ases + ', asesor/a de la oficina, la suma de ' + sum + ' en concepto de ' + (p.tipo === 'refuerzo' ? 'refuerzo de la reserva' : 'reserva') + ' sobre el inmueble ubicado en ' + inm + ', para su ' + (r.operacion === 'venta' ? 'compra' : 'alquiler') + '.';
     }
@@ -6217,7 +6217,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     var subj = el('input', { type: 'text', value: 'Comprobante de ' + (ent ? 'entrega' : 'recepción') + ' de ' + concepto + ' · ' + (r.propiedad || '') });
     var body = el('textarea', { rows: 6 });
     var nom = ids.map(function (id) { return aseName(id).split(' ')[0]; }).join(' y ');
-    body.value = 'Hola' + (nom ? ' ' + nom : '') + ':\n\n' + (ent ? 'Te adjuntamos el comprobante de entrega de ' + money(p.monto, p.moneda) + ' de la ' + concepto + ' sobre ' + (r.propiedad || 'la propiedad') + ', ' + (ENTREGA_SHORT[p.entregaMotivo] || 'según lo conversado') + '.' : 'Te adjuntamos el comprobante de recepción en la oficina de ' + money(p.monto, p.moneda) + ' en concepto de ' + concepto + ' sobre ' + (r.propiedad || 'la propiedad') + (r.localidad ? ', ' + r.localidad : '') + '.') + '\n\nSaludos,\n' + (gConf.razon || '');
+    body.value = 'Hola' + (nom ? ' ' + nom : '') + ':\n\n' + (ent ? 'Te adjuntamos el comprobante de entrega de ' + money(p.monto, p.moneda) + (p.tipo === 'refuerzo' ? ' del ' : ' de la ') + concepto + ' sobre ' + (r.propiedad || 'la propiedad') + ', ' + (ENTREGA_SHORT[p.entregaMotivo] || 'según lo conversado') + '.' : 'Te adjuntamos el comprobante de recepción en la oficina de ' + money(p.monto, p.moneda) + ' en concepto de ' + concepto + ' sobre ' + (r.propiedad || 'la propiedad') + (r.localidad ? ', ' + r.localidad : '') + '.') + '\n\nSaludos,\n' + (gConf.razon || '');
     var canShare = false;
     try { canShare = !!(navigator.canShare && navigator.canShare({ files: [new File([new Blob(['x'])], 'x.pdf', { type: 'application/pdf' })] })); } catch (e) {}
     function mailUrl(gmail) {
