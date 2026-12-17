@@ -14205,8 +14205,8 @@ gFill = (function (o) { return function () {
   try { var lk = document.querySelector('link[rel="icon"]'); if (lk) { lk.href = 'icon-xmas-192.png'; lk.type = 'image/png'; } } catch (e) {}
 })();
  /* ===================== Uso de la plataforma por los asesores (solo lo ve el dueño) ===================== */
-var USO_DUENO = 'zcfQpUFPjeXXCUdWtLufzer5em33';
-function usoEsDueno() { try { return window.__usoUid && window.__usoUid() === USO_DUENO; } catch (e) { return false; } }
+var USO_DUENO = ['zcfQpUFPjeXXCUdWtLufzer5em33', 'a3poPcaHXuW4GlM18eCQeAQ9Us53'];
+function usoEsDueno() { try { return !!window.__usoUid && USO_DUENO.indexOf(window.__usoUid()) >= 0; } catch (e) { return false; } }
 (function () {
   /* --- registro: solo cuando entra un asesor de verdad (no la vista previa) --- */
   var ACC = { tasaciones: 'Tasaciones', guardias: 'Guardias', retiros: 'Pedidos de retiro', actividad: 'Mi negocio: actividad', negocio: 'Mi negocio: metas', prelistings: 'Prelistings', resseg: 'Seguimiento de reservas', tasfotos: 'Tasaciones: fotos', avisos: 'Avisos', captaciones: 'Captaciones' };
