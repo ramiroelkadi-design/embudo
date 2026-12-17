@@ -2041,7 +2041,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
   var dbApi = { collection: function (name) { return mkColl(name); } };
   window.__usoPut = function (id, d) { return fb.setDoc(fb.doc(dbi, 'uso', id), d, { merge: true }); };
   window.__usoInc = function (n) { return fb && fb.increment ? fb.increment(n) : n; };
-  window.__usoUid = function () { return curUser && curUser.uid; };
+  window.__usoUid = function () { var u = (auth && auth.currentUser) || curUser; return u && u.uid; };
   window.__usoLeer = function (desde) { return fb.getDocs(fb.query(fb.collection(dbi, 'uso'), fb.where('fecha', '>=', desde))); };
 
   var userApi = {
