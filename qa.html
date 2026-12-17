@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba · Juntos Gestión</title>
+<style>
+  html, body { margin: 0; height: 100%; font: 14px system-ui, sans-serif; background: #e9ecf2; }
+  #qaBar { background: #b00020; color: #fff; font-weight: 600; padding: 6px 12px; display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+  #qaBox { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  #qaFrame { flex: 1; border: 0; width: 100%; margin: 0 auto; background: #fff; }
+  #qaEmpty { padding: 40px; max-width: 560px; margin: auto; line-height: 1.5; }
+</style>
+</head>
+<body>
+<!-- Página de pruebas: carga la plataforma con una copia de los datos EN MEMORIA.
+     Nada de lo que se haga acá se guarda en la base real. Los datos no están en este archivo:
+     se pasan desde la pestaña de la plataforma (localStorage 'qa-dump') y se borran al cerrar. -->
+<div id="qaEmpty">
+  <h2>Modo prueba</h2>
+  <p>Esta página sirve para probar la plataforma sin tocar los datos reales. Si no se cargó una copia de prueba, no hay nada para mostrar.</p>
+  <p><a href="./">Ir a la plataforma</a></p>
+</div>
+<script>
+(function () {
+  var dump = null; try { dump = localStorage.getItem('qa-dump'); } catch (e) {}
+  if (!dump) return;
+  window.__qaDump = dump;
+  function MOCK() {
+    var P = window.parent, src = JSON.parse(P.__qaDump), store = {}, subs = [], n = 0;
+    Object.keys(src).forEach(function (c) { if (!Array.isArray(src[c])) return; src[c].forEach(function (d) { var id = d.__id, o = Object.assign({}, d); delete o.__id; store[c + '/' + id] = o; }); });
+    window.__store = store; window.__qaLog = [];
+    var of = window.fetch; window.fetch = function (u) { var s = String(u && u.url || u); if (/firestore\.googleapis|anthropic\.com|script\.google/.test(s)) { window.__qaLog.push('fetch bloqueado ' + s.slice(0, 80)); return Promise.reject(new Error('Modo prueba: bloqueado')); } return of.apply(this, arguments); };
+    window.open = function (u) { window.__qaLog.push('open ' + String(u).slice(0, 80)); return null; };
+    document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && /^(mailto:|https:\/\/wa\.me|https:\/\/api\.whatsapp|whatsapp:|https:\/\/mail\.google)/.test(a.getAttribute('href'))) { e.preventDefault(); window.__qaLog.push('link ' + a.getAttribute('href').slice(0, 60)); } }, true);
+    function cl(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+    function snap(q) { var pre = q.__c + '/'; var docs = Object.keys(store).filter(function (k) { return k.indexOf(pre) === 0 && k.slice(pre.length).indexOf('/') < 0; }).map(function (k) { return { id: k.slice(pre.length), data: function () { return cl(store[k]); }, exists: function () { return true; } }; }); return { docs: docs, forEach: function (f) { docs.forEach(f); }, size: docs.length, empty: !docs.length, docChanges: function () { return []; } }; }
+    function dsnap(r) { return { id: r.id, exists: function () { return r.path in store; }, data: function () { return cl(store[r.path]); } }; }
+    function fire() { subs.forEach(function (s) { s.cb(s.doc ? dsnap(s.doc) : snap(s.q)); }); }
+    window.__FB_MOCK = {
+      initializeApp: function () { return {}; }, getApp: function () { return {}; }, getAuth: function () { return {}; }, initializeFirestore: function () { return {}; },
+      onAuthStateChanged: function (a, cb) { setTimeout(function () { cb({ uid: 'qa', email: 'qa@prueba.local', displayName: P.__qaUser || 'Ramiro El Kadi' }); }, 10); },
+      signOut: function () { return Promise.resolve(); }, isSignInWithEmailLink: function () { return false; },
+      collection: function (db, a, b, c) { return { __c: [a, b, c].filter(Boolean).join('/') }; },
+      doc: function (a, b, c) { if (a && a.__c && b === undefined) { n++; var id = 'qa' + Date.now().toString(36) + n; return { path: a.__c + '/' + id, id: id }; } var p = c !== undefined ? b + '/' + c : (a && a.__c ? a.__c + '/' + b : b); return { path: p, id: p.split('/').pop() }; },
+      setDoc: function (r, d, o) { store[r.path] = o && o.merge ? Object.assign(store[r.path] || {}, cl(d)) : cl(d); window.__qaLog.push('set ' + r.path); setTimeout(fire, 0); return Promise.resolve(); },
+      updateDoc: function (r, d) { var cur = store[r.path] || {}; Object.keys(d).forEach(function (k) { var v = cl(d[k]); if (k.indexOf('.') > 0) { var ps = k.split('.'), o = cur; ps.slice(0, -1).forEach(function (p) { o = o[p] = o[p] || {}; }); o[ps[ps.length - 1]] = v; } else cur[k] = v; }); store[r.path] = cur; window.__qaLog.push('upd ' + r.path); setTimeout(fire, 0); return Promise.resolve(); },
+      deleteDoc: function (r) { delete store[r.path]; window.__qaLog.push('del ' + r.path); setTimeout(fire, 0); return Promise.resolve(); },
+      getDoc: function (r) { return Promise.resolve(dsnap(r)); },
+      getDocs: function (q) { return Promise.resolve(snap(q.__c ? q : q.q || q)); },
+      query: function (c) { return c; }, orderBy: function () { return null; }, where: function () { return null; },
+      onSnapshot: function (q, cb) { var s = q.__c ? { q: q, cb: cb } : { doc: q, cb: cb }; subs.push(s); setTimeout(function () { cb(s.doc ? dsnap(q) : snap(q)); }, 0); return function () {}; }
+    };
+  }
+  window.__qaBuild = function () {
+    return fetch('./?qa=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (html) {
+      html = html.replace(/<head([^>]*)>/i, '<head$1><base href="' + location.href.replace(/[^\/]*$/, '') + '"><script>(' + MOCK.toString() + ')();</' + 'script>');
+      document.body.innerHTML = '';
+      var box = document.createElement('div'); box.id = 'qaBox';
+      box.innerHTML = '<div id="qaBar"><span>MODO PRUEBA: copia en memoria de los datos. Nada de lo que hagas acá se guarda en la base real.</span><button id="qaOut" type="button">Cerrar la prueba y borrar la copia</button></div>';
+      var f = document.createElement('iframe'); f.id = 'qaFrame'; box.appendChild(f); document.body.appendChild(box);
+      document.getElementById('qaOut').onclick = function () { try { localStorage.removeItem('qa-dump'); } catch (e) {} location.href = './'; };
+      f.srcdoc = html;
+    });
+  };
+  window.__qaBuild();
+})();
+</script>
+</body>
+</html>
