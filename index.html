@@ -787,7 +787,7 @@ button.hbar:hover .hbar-l { text-decoration: underline; }
 .th-sort i { font-style: normal; font-size: 10px; opacity: 0.45; }
 .th-sort.on { color: var(--ink); }
 .th-sort.on i { opacity: 1; }
-.finder { display: flex; flex-direction: column; gap: 10px; min-width: min(560px, 80vw); }
+.finder { display: flex; flex-direction: column; gap: 10px; min-width: 0; width: 100%; }
 .finder-in { width: 100%; padding: 12px 14px; font-size: 17px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .finder-res { display: flex; flex-direction: column; gap: 4px; max-height: 55vh; overflow: auto; }
 .finder-g { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); padding: 8px 4px 2px; }
@@ -1313,6 +1313,7 @@ body.ase-mode #gp.page .panel-head { padding-left: max(24px, calc((100% - 1180px
   body.ase-mode table.t-cards tr > *:empty { display: none !important; }
   body.ase-mode table.t-cards .tag { justify-self: start; }
   body.ase-mode table.t-cards tr > *:nth-child(-n+2) { grid-column: 1 / -1; }
+  body.ase-mode table.g-plan.t-cards tr > *:nth-child(-n+2)::before { display: none; } body.ase-mode table.g-plan.t-cards tr > th:nth-child(2) { font-size: 15px; font-weight: 700; }
   body.ase-mode table.t-cards tr.g-plan-ok { box-shadow: inset 4px 0 0 var(--ok); }
   body.ase-mode .mx-wrap { overflow: visible; border: 0; }
 }
@@ -1489,6 +1490,7 @@ body.panel-open .g-table.cie .g-tr { min-width: 860px; }
   table.t-cards tr > *[data-l]::before { content: attr(data-l); font-size: 11px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; }
   table.t-cards tr > *:empty { display: none !important; }
   table.t-cards tr > *:nth-child(-n+2) { grid-column: 1 / -1; }
+  table.g-plan.t-cards tr > *:nth-child(-n+2)::before { display: none; } table.g-plan.t-cards tr > th:nth-child(2) { font-size: 15px; font-weight: 700; }
   .ase-prev-bar, .preview-bar { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-width: 899px) { body.ase-mode #gpBody > .g-pane > p, body.ase-mode #gpBody > .g-pane > .banner-lite, body.ase-mode #gpBody > .g-pane > .gua-nav, body.ase-mode #gpBody > .g-pane > .gua-lista { margin-left: 14px; margin-right: 14px; } }
@@ -6531,7 +6533,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
       if (r.cierreId && gGet('cierres', r.cierreId)) return;
       if (r.estado === 'cerrada') return;
       var yy = yearOf(r.fecha); if (yy && yy < y - 1) return;
-      var sh = 1 / ((r.asesorIds || []).length || 1), b = (rComEst(r) || 0) * sh;
+      var sh = 1 / ((r.asesorIds || []).length || 1), b = window.ASE_MODE && r.comEst != null ? +r.comEst : (rComEst(r) || 0) * sh;
       rows.push({ k: 'r', o: r, est: rActive(r) ? 'En proceso' : 'Caída', cls: rActive(r) ? 'soon' : 'late', dir: r.propiedad, juris: r.juris || jurisDe(r.localidad), puntas: r.punta, pct: r.pctCom, valor: r.precio, mon: r.precioMon || 'U$S', bruto: b, ase: b * (splitAt(a, r.fechaFirma) || 0), pago: r.pago || '', fr: r.fecha, ff: r.fechaFirma, docs: rActive(r) ? docsPend(r) : null });
     });
     s.list.forEach(function (c) {
@@ -11555,7 +11557,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     if (!M.preview && gOpen && gOpen.t === 'ase' && tab === 'resumen') { var tt = $('#gpTitle'); if (tt) tt.textContent = 'Hola, ' + String(a.apodo || a.nombre || '').split(' ')[0]; }
     var logo = document.querySelector('#side .side-logo');
     sd.replaceChildren(
-      el('div', { class: 'side-brand' }, logo ? logo.cloneNode(true) : null, el('span', { class: 'side-name' }, el('b', { text: 'Juntos Gestión' }), el('span', { text: 'Coldwell Banker · Olivos' }))),
+      el('div', { class: 'side-brand' }, logo ? logo.cloneNode(true) : null, el('span', { class: 'side-name' }, el('span', {}, el('b', { text: 'Juntos' }), ' Gestión'), el('small', { text: 'Coldwell Banker · Olivos' }))),
       el('div', { class: 'ase-side-me' }, aseAv(a.id), el('span', {}, el('b', { text: aseFull(a) }), el('span', { class: 'sm', text: M.preview ? 'Vista previa' : 'Asesor' }))),
       el('nav', { class: 'side-nav', 'aria-label': 'Secciones' }, aseSideItems(a).map(function (x) {
         return el('button', { type: 'button', class: 'vbtn', 'aria-pressed': String(tab === x[0]), onclick: function () {
@@ -13947,7 +13949,7 @@ var AYU = [
     p: ['Entrá a «Onboarding» para ver a todos los que están en sus primeros 90 días.', 'Abrí a un asesor para ver su avance por etapa y los objetivos vencidos.', 'Marcá los objetivos que cumple o ajustá las fechas si hace falta.', 'En Inicio aparece «Onboarding atrasado» cuando alguien se queda atrás.'] },
   { id: 'adm-res', a: 'adm', tema: 'Reservas', t: '¿Cómo cargo una reserva y qué significan sus estados?', vista: 'res', img: 'adm-res-panel',
     r: 'Con «+ Reserva». Pasa por Esperando aceptación → Aceptada → Cerrada (cuando se carga el cierre), o Caída si no prospera.',
-    p: ['Tocá «+ Reserva» y cargá la propiedad, el asesor, la operación, el precio y las puntas.', 'Indicá dónde está el dinero (en la oficina, el banco o con el asesor) y la firma prevista, que es obligatoria: sin ella no se guarda.', 'Cuando el propietario acepta, pasala a «Aceptada».', 'Desde la reserva aceptada podés precargar o cargar el cierre.'],
+    p: ['Tocá «+ Reserva» y cargá la propiedad, el asesor, la operación, el precio y las puntas.', 'Cargá la fecha de la reserva (viene con la de hoy) y la firma prevista, que es obligatoria: sin ella no se guarda.', 'Indicá dónde está el dinero: en la oficina, en el banco o con el asesor.', 'Cuando el propietario acepta, pasala a «Aceptada».', 'Desde la reserva aceptada podés precargar o cargar el cierre.'],
     tips: ['«Para resolver», arriba de la lista, muestra lo que falta: comprobantes sin enviar, pedidos de retiro, etc.', 'Una reserva nunca se cierra sola por la fecha.', 'Las importadas del Excel con la marca «Revisar» se ven con «Ver cuáles» en el aviso de arriba de la lista.'] },
   { id: 'adm-res-firma', a: 'adm', tema: 'Reservas', t: 'La firma prevista ya pasó y no se firmó: ¿qué hago?', vista: 'res',
     r: 'En Inicio te aparece «Firma prevista vencida». Abrí la reserva y actualizá la fecha, o cargá el cierre si se firmó.',
