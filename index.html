@@ -3503,7 +3503,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     if (!wl.length) { td.append(el('span', { class: 'mx mx-empty', text: '·', 'aria-label': 'Sin objetivos esta semana' })); return td; }
     var dn = wl.filter(function (t) { return t.done; }).length, lt = wl.filter(function (t) { return t.late; }).length;
     var cls = dn === wl.length ? 'mx-done' : lt ? 'mx-late' : w === o.cur ? 'mx-cur' : w < o.cur ? 'mx-late' : 'mx-fut';
-    var st = dn === wl.length ? 'completa' : lt ? lt + ' vencidos' : w === o.cur ? 'semana actual' : 'futura';
+    var st = dn === wl.length ? 'completa' : lt ? lt + (lt === 1 ? ' vencido' : ' vencidos') : w === o.cur ? 'semana actual' : 'futura';
     td.append(el('button', { type: 'button', class: 'mx ' + cls + (w === o.cur ? ' now' : ''), 'aria-label': c.nombre + ', semana ' + w + ': ' + dn + ' de ' + wl.length + ' hechos, ' + st, title: 'Semana ' + w + ' · ' + fmtRange(obRange(o.g, w)), onclick: function () { openOnb(c.id, { week: w }); } },
       dn === wl.length ? icon('check', 14) : el('span', { text: dn + '/' + wl.length })));
     return td;
@@ -6863,7 +6863,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     cands.forEach(function (c) { if (!c.refAse) return; var o = refs[c.refAse] || (refs[c.refAse] = { n: 0, e: 0, i: 0, y: 0 }); o.n++; if (wasInterviewed(c)) o.e++; if (c.estado === 'se-suma') o.i++; if (yearOf(c.creado) === y) o.y++; });
     var sinAse = cands.filter(function (c) { return c.origen === 'Referido Asesores' && !c.refAse; }).length;
     var rk = Object.keys(refs).sort(function (a, b) { return refs[b].i - refs[a].i || refs[b].n - refs[a].n; });
-    var referidos = el('section', { class: 'g-card' }, el('h3', { class: 'g-h3', text: 'Referidos por asesor' }),
+    var referidos = el('section', { class: 'g-card ts-wide' }, el('h3', { class: 'g-h3', text: 'Referidos por asesor' }),
       rk.length ? el('table', { class: 'g-mini' }, el('thead', {}, el('tr', {}, el('th', { text: '' }), el('th', { text: 'Referidos' }), el('th', { text: y }), el('th', { text: 'Entrev.' }), el('th', { text: 'Ingresaron' }))),
         el('tbody', {}, rk.map(function (k) { var o = refs[k], a = gGet('asesores', k); return el('tr', {}, el('td', { text: a ? aseFull(a) : 'Asesor eliminado' }), el('td', { text: String(o.n) }), el('td', { text: String(o.y) }), el('td', { text: String(o.e) }), el('td', { text: String(o.i) })); })))
         : el('p', { class: 'sm', text: 'Cuando un candidato llega recomendado por alguien de la oficina, elegí el origen "Referido Asesores" y el asesor que lo refirió.' }),
@@ -6985,7 +6985,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
       tipo !== 'pago' ? el('p', { class: 'sm', text: 'Los precios de fotografías y destacados se guardan en ⋯ → Ajustes de gestión.' }) : null);
     var ok = await showModal(tipo === 'pago' ? 'Registrar pago' : 'Cargar en cuenta corriente', body, [
       el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }),
-      el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () { if (!ids.length) { toast('Elegí al menos un asesor.', { kind: 'error' }); return; } if (!numIn(unit.value)) { unit.focus(); unit.setAttribute('aria-invalid', 'true'); return; } closeModal(true); } })]);
+      el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () { if (!ids.length) { toast('Elegí al menos un asesor.', { kind: 'error' }); return; } if (!numIn(unit.value)) { unit.focus(); unit.setAttribute('aria-invalid', 'true'); toast('Cargá el monto.', { kind: 'error' }); return; } closeModal(true); } })]);
     if (!ok) return;
     var q = tipo === 'pago' ? 1 : (numIn(cant.value) || 1), u = numIn(unit.value), made = [];
     ids.forEach(function (aid) {
@@ -7241,7 +7241,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     var cards = [
       card('Entrevistas hoy y mañana', it.ivs, function (x) { return lk(x.c.nombre || 'Sin nombre', (x.d === todayStr() ? 'Hoy' : 'Mañana') + ' ' + String(x.iv.fecha).slice(11, 16) + ' · entrevista ' + x.n + (x.iv.modalidad ? ' · ' + MODOS[x.iv.modalidad] : ''), function () { openSheet(x.c.id); }); }, 'No hay entrevistas agendadas.', function () { setView('cal'); }),
       card('Contactos para hoy o vencidos', it.contactos, function (c) { var d = relDue(c.proximoContacto); return lk(c.nombre || 'Sin nombre', stageName(c.estado) + ' · ' + (d.d === 0 ? 'hoy' : d.text), function () { openSheet(c.id); }, d.d < 0 ? 'alert' : ''); }, 'Nada pendiente.', function () { setView('tablero'); }),
-      card('Onboarding atrasado', it.onb, function (c) { var o = obInfo(c); return lk(c.nombre || '', o.late + ' objetivos vencidos · semana ' + Math.min(o.cur, 13), function () { openOnb(c.id); }); }, 'Todos en ritmo.', function () { setView('onb'); })];
+      card('Onboarding atrasado', it.onb, function (c) { var o = obInfo(c); return lk(c.nombre || '', o.late + (o.late === 1 ? ' objetivo vencido' : ' objetivos vencidos') + ' · semana ' + Math.min(o.cur, 13), function () { openOnb(c.id); }); }, 'Todos en ritmo.', function () { setView('onb'); })];
     if (gest) cards = cards.concat([
       card('Plata en poder de asesores', it.plata, function (r) { var dd = Math.max.apply(null, rPagos(r).filter(function (p) { return p.estado === 'asesor' && +p.monto; }).map(function (p) { return Math.max(0, -dayDiff(p.fecha || todayStr())); }).concat([0])); return lk(r.propiedad || 'Sin dirección', aseNames(r.asesorIds) + ' · ' + totTxt(rTotals(r, true)) + (dd ? ' · hace ' + dd + (dd === 1 ? ' día' : ' días') : ' · desde hoy'), function () { openRes(r.id); }, 'alert'); }, 'Todo el dinero está en la oficina o el banco.'),
       card('Reservas por vencer o a devolver', it.vence.concat(it.devolver), function (r) { return lk(r.propiedad || 'Sin dirección', r.estado === 'pendiente' ? 'Vence ' + relDue(r.vence).text : 'Devolver ' + totTxt(rTotals(r, true)), function () { openRes(r.id); }); }, 'Nada pendiente.'),
@@ -10850,7 +10850,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     try {
       var kp = box.querySelector('.kpis'); if (!kp) return;
       var act = capAct(), n = act.filter(capVenta).length;
-      kp.prepend(kpi('Valor del listing', usd(listingUSD(act)), 'Suma de los precios de venta de las ' + n + ' propiedades publicadas'));
+      kp.prepend(kpi('Valor del listing', usdK(listingUSD(act)), 'Suma de los precios de venta de las ' + n + ' propiedades publicadas'));
       box.querySelectorAll('.hbar').forEach(function (b) {
         var nm = b.querySelector('.hbar-l'); if (!nm) return;
         var a = G.asesores.filter(function (x) { return aseName(x.id) === nm.textContent; })[0]; if (!a) return;
@@ -11007,7 +11007,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     try {
       var kp = document.querySelector('#gpBody .kpis'); if (!kp) return;
       var ps = capUnicas(aseCapList(a)), n = ps.filter(function (p) { return p.estado !== 'baja' && capVenta(p); }).length;
-      kp.prepend(kpi('Valor del listing', usd(listingUSD(ps)), 'Suma de los precios de venta de sus ' + n + ' propiedades publicadas'));
+      kp.prepend(kpi('Valor del listing', usdK(listingUSD(ps)), 'Suma de los precios de venta de sus ' + n + ' propiedades publicadas'));
     } catch (e) {}
   }; })(aseCapTab);
   /* ===================== Guardias de la oficina ===================== */
@@ -14137,6 +14137,17 @@ gFill = (function (o) { return function () {
   try { if (window.ASE_MODE || !gOpen || gOpen.t !== 'res' || !gOpen.id) return r; var rec = gGet('reservas', gOpen.id), b = $('#gpBody'); if (!rec || !b || b.querySelector('.res-falta') || !rActive(rec)) return r; var f = []; if (!rec.fecha) f.push('la fecha de la reserva'); if (!rec.fechaFirma) f.push('la firma prevista'); if (f.length) b.prepend(el('p', { class: 'res-falta', text: '⚠ Falta ' + f.join(' y ') + '. Es obligatoria: cargala para que la reserva entre en el proyectado de cierres.' })); } catch (e) {}
   return r;
 }; })(gFill);
+ /* ===================== Singular cuando la cantidad es 1 ("1 reservas" → "1 reserva") ===================== */
+(function () {
+  var SG = { reservas: 'reserva', operaciones: 'operación', cierres: 'cierre', candidatos: 'candidato', asesores: 'asesor', 'días': 'día', propiedades: 'propiedad', comparables: 'comparable', pedidos: 'pedido', tasaciones: 'tasación', captaciones: 'captación', objetivos: 'objetivo', entrevistas: 'entrevista', guardias: 'guardia', movimientos: 'movimiento', vencidos: 'vencido', ventas: 'venta', alquileres: 'alquiler', puntas: 'punta', semanas: 'semana', meses: 'mes', comprobantes: 'comprobante', avisos: 'aviso', inmobiliarias: 'inmobiliaria', turnos: 'turno', libres: 'libre', agentes: 'agente', publicadas: 'publicada', cumplidos: 'cumplido', cargados: 'cargado', marcados: 'marcado', activos: 'activo', activas: 'activa', vinculadas: 'vinculada', pendientes: 'pendiente', importadas: 'importada', referidos: 'referido', notas: 'nota', fotos: 'foto', mensajes: 'mensaje', horas: 'hora', minutos: 'minuto', 'años': 'año', ingresos: 'ingreso', bajas: 'baja', compartidas: 'compartida', sin: 'sin' };
+  var RX = /(^|[^\d.,\/])1 ([a-záéíóúñ]+)(?: ([a-záéíóúñ]+))?/g, TEST = /(^|[^\d.,\/])1 [a-záéíóúñ]/;
+  function fix(t) { return t.replace(RX, function (m, pre, a, b) { if (!SG[a] || a === 'sin') return m; return pre + '1 ' + SG[a] + (b ? ' ' + (SG[b] && b !== 'sin' ? SG[b] : b) : ''); }); }
+  function walk(n) { if (!n) return; if (n.nodeType === 3) { var v = n.nodeValue; if (v && TEST.test(v)) { var f = fix(v); if (f !== v) n.nodeValue = f; } return; } if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA|INPUT|PRE)$/.test(n.nodeName) || n.isContentEditable) return; for (var c = n.firstChild; c; c = c.nextSibling) walk(c); }
+  var q = [], t = null;
+  function flush() { t = null; var l = q; q = []; l.forEach(walk); }
+  try { new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'characterData') q.push(m.target); else m.addedNodes.forEach(function (n) { q.push(n); }); }); if (!t) t = setTimeout(flush, 0); }).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+  window.__sing = fix;
+})();
  if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */
