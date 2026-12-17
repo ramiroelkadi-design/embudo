@@ -10753,7 +10753,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     var opSec = secs.filter(function (s) { var h = s.querySelector('.g-sec-h'); return h && /^Operación/.test(h.textContent); })[0];
     if (opSec) {
       var fr = opSec.querySelector('input[type=date]') && Array.prototype.slice.call(opSec.querySelectorAll('.field')).filter(function (f) { return /Fecha de reserva/.test(f.textContent); })[0];
-      if (fr && d.reservaId) { var inp = fr.querySelector('input'); if (inp) { inp.disabled = true; inp.title = 'Se toma de la reserva vinculada'; } }
+      if (fr && d.reservaId && gGet('reservas', d.reservaId)) { var inp = fr.querySelector('input[type=date]'); if (inp) { var rid0 = d.reservaId; inp.addEventListener('change', function () { var v = validDate(inp.value); if (v && gGet('reservas', rid0) && gGet('reservas', rid0).fecha !== v) gUpd('reservas', rid0, { fecha: v }); }); if (!fr.querySelector('.fr-sync')) fr.append(el('span', { class: 'hint fr-sync', text: 'Si la cambiás, también se corrige en la reserva vinculada.' })); } }
       var extra = el('div', { class: 'grid' }, resLinkField(d, function (f) { gSetter('cierres', function () {})(f); }), null);
       opSec.append(extra);
       var hh = opSec.querySelector('.g-sec-h'); if (hh) hh.after(cieCapBlock(d)); else opSec.prepend(cieCapBlock(d));
