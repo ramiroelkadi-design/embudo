@@ -1668,7 +1668,9 @@ body.side-open #sideScrim { touch-action: none; }
 @media (max-width: 899px) { #gp.page #gpBody.g-pbody { padding: 0 0 48px !important; } }
 .form-steps.many .fs-n { display: none; } .form-steps.many .fs-b { padding: 5px 11px; font-size: 12.5px; }
 .fs-b.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); } .fs-b.on .fs-n { background: var(--accent); color: var(--accent-ink, #fff); }
-.kpi-s.cus-by { display: grid; gap: 3px; margin-top: 4px; } .cus-r { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; } .cus-r b { font-weight: 600; color: var(--ink); text-align: right; }
+.kpi-s.cus-by { display: grid; gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); } .cus-r { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; } .cus-l { color: var(--ink-2); } .cus-r b { font-weight: 600; color: var(--ink); display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 6px; margin-left: auto; } .cus-v { white-space: nowrap; }
+.kpi:has(.cus-by) { grid-column: span 2; }
+@media (max-width: 899px) { .kpi:has(.cus-by) { grid-column: 1 / -1; } }
 .upd-bar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--ink); color: var(--surface); box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 14px; }
 .inm-no-comp { color: #C62828 !important; }
 .g-rank tr:has(.inm-no-comp) { background: #FDF0F0; }
@@ -5512,7 +5514,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
         all.forEach(function (r) { rPagos(r).forEach(function (p) { if (!+p.monto || p.estado === 'entregado') return; var g = p.estado === 'banco' ? 'banco' : p.estado === 'asesor' ? 'asesor' : 'oficina', k = p.moneda || 'U$S'; by[g][k] = (by[g][k] || 0) + (+p.monto); }); });
         var rows = [['oficina', 'Oficina'], ['banco', 'Banco'], ['asesor', 'Asesores']].filter(function (x) { return Object.keys(by[x[0]]).length; });
         if (!rows.length) return 'Oficina, banco o asesor';
-        return el('span', { class: 'kpi-s cus-by' }, rows.map(function (x) { return el('span', { class: 'cus-r' }, el('span', { text: x[1] }), el('b', { text: totTxt(by[x[0]]) })); }));
+        return el('span', { class: 'kpi-s cus-by' }, rows.map(function (x) { return el('span', { class: 'cus-r' }, el('span', { class: 'cus-l', text: x[1] }), el('b', {}, totTxt(by[x[0]]).split(' + ').map(function (v, i) { return el('span', { class: 'cus-v', text: (i ? '+ ' : '') + v }); }))); }));
       })(), { onclick: function () { gF.res = 'custodia'; gKeepF(); renderRes(box); } }),
       kpi('Esperando aceptación', String(all.filter(function (r) { return r.estado === 'pendiente'; }).length), null, { onclick: function () { gF.res = 'pendiente'; gKeepF(); renderRes(box); } }),
       kpi('Aceptadas a firmar', String(acep.length), pipe ? 'Comisión estimada ' + usdK(pipe) : 'Cargá el precio para estimar la comisión', { onclick: function () { gF.res = 'aceptada'; gKeepF(); renderRes(box); } }));
