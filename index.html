@@ -5885,7 +5885,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
         fld(venta ? 'Precio ofrecido' : 'Valor del contrato', el('span', { class: 'g-money-in' }, inSel(d.precioMon || 'U$S', [['U$S', 'U$S'], ['$', '$']], set, 'precioMon', { 'aria-label': 'Moneda del precio' }), fmtMiles(inNum(d.precio, set, 'precio', { 'aria-label': 'Precio' }))), venta ? null : 'Total del contrato: la comisión se calcula como % de este valor. Se completa solo con el mensual y los meses.'),
         d.precioMon === '$' ? cotFld(d, set, 'Cotización del dólar', 'Para pasar la comisión a dólares. Vacío: usa la de Ajustes.', gConf.cot ? fmtN(+gConf.cot) : '') : null),
       venta ? null : alqGrid(d, set, 'precio', d.precioMon || 'U$S'),
-      isNew ? el('div', { class: 'grid' }, fld('Firma prevista (obligatoria)', inDate(d.fechaFirma, set, 'fechaFirma'), 'Fecha probable de boleto, escritura o contrato. Se usa para el proyectado.')) : null, el('div', { class: 'g-lados' }, ladoCard(d, L, 'v', setL), ladoCard(d, L, 'c', setL)),
+      isNew ? el('div', { class: 'grid' }, fld('Fecha de la reserva', (function () { if (!d.fecha) d.fecha = todayStr(); return inDate(d.fecha, function (f) { set(f); if (d.pago_ && f.fecha) d.pago_.fecha = f.fecha; }, 'fecha'); })(), 'Cuándo se firmó la reserva.'), fld('Firma prevista (obligatoria)', inDate(d.fechaFirma, set, 'fechaFirma'), 'Fecha probable de boleto, escritura o contrato. Se usa para el proyectado.')) : null, el('div', { class: 'g-lados' }, ladoCard(d, L, 'v', setL), ladoCard(d, L, 'c', setL)),
       comBox(d)]);
     var dinero;
     var sinPlata = !L.v.nos && !rPagos(d).length && !d.plataIgual;
@@ -5962,7 +5962,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     if (+p.monto) {
       o.pagos.push({ id: uid(), tipo: 'reserva', monto: +p.monto, moneda: p.moneda || 'U$S', fecha: p.fecha || todayStr(), medio: p.medio || 'efectivo', estado: p.estado || 'oficina', recibio: p.estado === 'oficina' ? (p.recibio || '') : '', fechaOficina: p.estado === 'oficina' ? (p.fecha || todayStr()) : '', cuenta: p.estado === 'banco' ? (p.cuenta || '') : '', fechaBanco: p.estado === 'banco' ? (p.fecha || todayStr()) : '', log: [{ paso: p.estado || 'oficina', t: new Date().toISOString(), por: meName(), det: p.estado === 'asesor' ? 'Cargado: lo tiene el asesor' : p.estado === 'banco' ? 'Cargado: depositado' + (p.cuenta ? ' en ' + p.cuenta : '') : 'Recibido en la oficina' + (p.recibio ? ' por ' + p.recibio : '') }] });
     }
-    o.fecha = (o.pagos[0] && o.pagos[0].fecha) || todayStr();
+    o.fecha = d.fecha || (o.pagos[0] && o.pagos[0].fecha) || todayStr();
     o.historial = gLog({}, 'Reserva cargada' + (o.pagos.length ? ' con ' + money(o.pagos[0].monto, o.pagos[0].moneda) : ''));
     var id = gNewId('reservas');
     gSet('reservas', id, o);
