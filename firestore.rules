@@ -9,8 +9,17 @@ service cloud.firestore {
       ];
     }
 
-    match /{document=**} {
-      allow read, write: if esEquipo();
+    match /{col}/{document=**} {
+      allow read, write: if esEquipo() && col != 'uso';
+    }
+
+    // USO DE LA PLATAFORMA: privado. Solo lo lee Ramiro; cada asesor solo suma su propio registro.
+    function esDueno() {
+      return request.auth != null && request.auth.uid == 'zcfQpUFPjeXXCUdWtLufzer5em33';
+    }
+    match /uso/{id} {
+      allow read: if esDueno();
+      allow create, update: if esAsesor() && request.resource.data.asesorId == miAsesorId() && id == miAsesorId() + '_' + request.resource.data.fecha;
     }
 
     // 1b) RECEPCIÓN: datos de asesores, guardias y onboarding (sin reservas, cierres, cuentas ni captaciones).

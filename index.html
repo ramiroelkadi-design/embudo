@@ -1692,6 +1692,7 @@ body.xmas .login-brand.login-logo::after { content: ''; position: absolute; left
 :root[data-theme="dark"] .xmas-hola { color: #ff8a95; }
 @media (max-width: 899px) { body.ase-mode #aseSide .xmas-lights, body.ase-mode #aseSide .xmas-snow { display: none; } }
 @media (prefers-reduced-motion: reduce) { .xmas-snow { display: none; } .xmas-lights i { animation: none; } }
+.uso-bars { display: grid; gap: 8px; } .uso-bar { display: grid; grid-template-columns: minmax(110px, 180px) 1fr auto; gap: 10px; align-items: center; font-size: 13.5px; } .uso-track { height: 8px; border-radius: 6px; background: var(--line); overflow: hidden; } .uso-track i { display: block; height: 100%; background: var(--accent); border-radius: 6px; } .uso-n { display: inline-flex; align-items: center; gap: 8px; } tr.uso-nunca td, tr.uso-nunca th { color: var(--ink-3, #8a93a6); } .uso-body { display: grid; gap: 14px; margin-top: 12px; }
 .upd-bar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--ink); color: var(--surface); box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 14px; }
 .inm-no-comp { color: #C62828 !important; }
 .g-rank tr:has(.inm-no-comp) { background: #FDF0F0; }
@@ -2013,8 +2014,8 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
   function mkDoc(r) {
     return {
       id: r.id,
-      set: function (d) { return fb.setDoc(r, d); },
-      update: function (d) { return fb.updateDoc(r, d); },
+      set: function (d) { try { if (window.__usoAcc) window.__usoAcc(r.path); } catch (e) {} return fb.setDoc(r, d); },
+      update: function (d) { try { if (window.__usoAcc) window.__usoAcc(r.path); } catch (e) {} return fb.updateDoc(r, d); },
       delete: function () { return fb.deleteDoc(r); },
       get: function () { return fb.getDoc(r); },
       onSnapshot: function (cb, err) { return fb.onSnapshot(r, cb, err); },
@@ -2038,6 +2039,10 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     };
   }
   var dbApi = { collection: function (name) { return mkColl(name); } };
+  window.__usoPut = function (id, d) { return fb.setDoc(fb.doc(dbi, 'uso', id), d, { merge: true }); };
+  window.__usoInc = function (n) { return fb && fb.increment ? fb.increment(n) : n; };
+  window.__usoUid = function () { return curUser && curUser.uid; };
+  window.__usoLeer = function (desde) { return fb.getDocs(fb.query(fb.collection(dbi, 'uso'), fb.where('fecha', '>=', desde))); };
 
   var userApi = {
     me: function () { return Promise.resolve({ id: curUser.uid, name: curUser.displayName || curUser.email || '' }); },
@@ -3206,7 +3211,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     var oldBoard = document.querySelector('.board');
     var sl = oldBoard ? oldBoard.scrollLeft : 0;
     $('#stats').textContent = statsText();
-    var PT = { hoy: 'Inicio', tablero: 'Reclutamiento', cal: 'Calendario', onb: 'Onboarding', res: 'Reservas', cie: 'Cierres', ase: 'Asesores', cc: 'Cuentas corrientes', cap: 'Captaciones', tas: 'Tasaciones', gua: 'Guardias', inm: 'Inmobiliarias', ayu: 'Ayuda' };
+    var PT = { hoy: 'Inicio', tablero: 'Reclutamiento', cal: 'Calendario', onb: 'Onboarding', res: 'Reservas', cie: 'Cierres', ase: 'Asesores', cc: 'Cuentas corrientes', cap: 'Captaciones', tas: 'Tasaciones', gua: 'Guardias', inm: 'Inmobiliarias', ayu: 'Ayuda', uso: 'Uso de la plataforma' };
     $('#pageTitle').textContent = PT[view] || 'Inicio'; document.title = (PT[view] ? PT[view] + ' · ' : '') + 'Juntos Gestión';
     var su = $('#sideUser'); if (su) su.textContent = me.name ? me.name : '';
     document.body.classList.toggle('v-cal', view === 'cal');
@@ -14198,6 +14203,104 @@ gFill = (function (o) { return function () {
     document.querySelectorAll('.g-head .sm, .head-sub').forEach(function (n) { if (/· Hola, /.test(n.textContent) && !n.querySelector('.xmas-hola')) n.append(el('span', { class: 'xmas-hola', text: ' · ¡Felices fiestas! 🎄' })); }); }
   todo(); setInterval(todo, 3000);
   try { var lk = document.querySelector('link[rel="icon"]'); if (lk) { lk.href = 'icon-xmas-192.png'; lk.type = 'image/png'; } } catch (e) {}
+})();
+ /* ===================== Uso de la plataforma por los asesores (solo lo ve el dueño) ===================== */
+var USO_DUENO = 'zcfQpUFPjeXXCUdWtLufzer5em33';
+function usoEsDueno() { try { return window.__usoUid && window.__usoUid() === USO_DUENO; } catch (e) { return false; } }
+(function () {
+  /* --- registro: solo cuando entra un asesor de verdad (no la vista previa) --- */
+  var ACC = { tasaciones: 'Tasaciones', guardias: 'Guardias', retiros: 'Pedidos de retiro', actividad: 'Mi negocio: actividad', negocio: 'Mi negocio: metas', prelistings: 'Prelistings', resseg: 'Seguimiento de reservas', tasfotos: 'Tasaciones: fotos', avisos: 'Avisos', captaciones: 'Captaciones' };
+  var st = null;
+  function hoyAR() { var d = new Date(Date.now() - 3 * 3600e3); return d.toISOString().slice(0, 10); }
+  function seccion() {
+    try { if (gOpen && gOpen.t === 'tas') return 'Tasaciones'; var M = window.ASE_MODE, a = gGet('asesores', M.asesorId), t = (gOpen && gOpen.tab) || 'resumen'; var it = aseSideItems(a).filter(function (x) { return x[0] === t; })[0]; return it ? it[1] : (t === 'resumen' ? 'Inicio' : t); } catch (e) { return 'Otra'; }
+  }
+  function flush(fin) {
+    if (!st || !window.__usoPut) return;
+    var secs = st.pend, acc = st.acc, tot = 0, d = { asesorId: st.aid, fecha: st.dia, ultima: new Date().toISOString(), disp: matchMedia('(max-width: 899px)').matches ? 'celular' : 'compu' };
+    Object.keys(secs).forEach(function (k) { tot += secs[k]; });
+    if (tot) { d.segundos = window.__usoInc(tot); d.vistas = {}; Object.keys(secs).forEach(function (k) { d.vistas[k] = window.__usoInc(secs[k]); }); }
+    if (Object.keys(acc).length) { d.acciones = {}; Object.keys(acc).forEach(function (k) { d.acciones[k] = window.__usoInc(acc[k]); }); }
+    if (st.nueva) { d.sesiones = window.__usoInc(1); st.nueva = false; }
+    if (!st.primeraOk) { try { var kp = 'juntos-uso-primera-' + st.aid + '-' + st.dia; if (!localStorage.getItem(kp)) { d.primeraLocal = d.ultima; localStorage.setItem(kp, '1'); } } catch (e) {} st.primeraOk = true; }
+    if (!tot && !Object.keys(acc).length && !d.sesiones && !d.primeraLocal && !fin) return;
+    st.pend = {}; st.acc = {};
+    window.__usoPut(st.aid + '_' + st.dia, d).catch(function () {});
+  }
+  function arrancar() {
+    var M = window.ASE_MODE; if (!M || M.preview || !M.asesorId || !window.__usoPut || window.__FB_MOCK) return false;
+    st = { aid: M.asesorId, dia: hoyAR(), pend: {}, acc: {}, nueva: true, last: Date.now() };
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, function () { if (st) st.last = Date.now(); }, { passive: true, capture: true }); });
+    window.__usoAcc = function (path) { if (!st) return; var c = String(path || '').split('/')[0]; if (/^(uso|notiflect|perfiles|portal)$/.test(c)) return; var k = ACC[c] || c; st.acc[k] = (st.acc[k] || 0) + 1; };
+    setInterval(function () {
+      if (!st) return; var d = hoyAR(); if (d !== st.dia) { flush(); st.dia = d; st.nueva = true; st.primeraOk = false; }
+      if (document.visibilityState === 'visible' && Date.now() - st.last < 120e3) { var k = seccion(); st.pend[k] = (st.pend[k] || 0) + 15; }
+    }, 15e3);
+    setInterval(function () { flush(); }, 90e3);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(true); else if (st) { st.last = Date.now(); } });
+    window.addEventListener('pagehide', function () { flush(true); });
+    setTimeout(function () { flush(true); }, 3000);
+    return true;
+  }
+  var tries = 0, tm = setInterval(function () { if (arrancar() || ++tries > 120) clearInterval(tm); }, 5000);
+})();
+
+G_VIEWS.uso = 'uso';
+function usoFmtMin(seg) { var m = Math.round((seg || 0) / 60); if (m < 60) return m + ' min'; var h = Math.floor(m / 60); return h + ' h ' + (m % 60 ? (m % 60) + ' min' : ''); }
+function usoHace(iso) { if (!iso) return 'Nunca'; var d = (Date.now() - new Date(iso).getTime()) / 864e5; if (d < 1 / 24) return 'Hace un rato'; if (d < 1) return 'Hoy, ' + new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }); if (d < 2) return 'Ayer'; return 'Hace ' + Math.floor(d) + ' días'; }
+function renderUso(box) {
+  box.replaceChildren();
+  if (!usoEsDueno()) { box.append(gHead('Uso de la plataforma', 'Solo lo ve Ramiro.')); return; }
+  var dias = window.__usoDias || 30, desde = new Date(Date.now() - 3 * 3600e3 - (dias - 1) * 864e5).toISOString().slice(0, 10);
+  var chips = el('div', { class: 'views mini', role: 'group', 'aria-label': 'Período', style: 'margin-top:8px' }, [7, 30, 90].map(function (n) { return el('button', { type: 'button', class: 'vbtn', 'aria-pressed': String(n === dias), text: 'Últimos ' + n + ' días', onclick: function () { window.__usoDias = n; renderUso(box); } }); }));
+  box.append(gHead('Uso de la plataforma', 'Privado: solo lo ves vos. Cuenta el tiempo con la app abierta y en uso (se pausa a los 2 minutos sin tocar nada).'), chips);
+  var cuerpo = el('div', { class: 'uso-body' }, el('p', { class: 'sm', text: 'Cargando…' })); box.append(cuerpo);
+  if (!window.__usoLeer) { cuerpo.replaceChildren(el('p', { class: 'sm', text: 'No disponible en esta copia.' })); return; }
+  window.__usoLeer(desde).then(function (sn) {
+    var docs = []; sn.forEach(function (d) { docs.push(d.data()); });
+    var act = (G.asesores || []).filter(function (a) { return a.activo !== false && !a.baja; });
+    var accesos = {}; act.forEach(function (a) { accesos[a.id] = !!(a.acceso || a.accesoMail || a.mail); });
+    var por = {}; act.forEach(function (a) { por[a.id] = { a: a, seg: 0, ses: 0, dias: {}, ult: null, vistas: {}, acc: {}, disp: {} }; });
+    docs.forEach(function (u) { var p = por[u.asesorId]; if (!p) return; p.seg += +u.segundos || 0; p.ses += +u.sesiones || 0; if ((+u.segundos || 0) > 0 || u.sesiones) p.dias[u.fecha] = (p.dias[u.fecha] || 0) + (+u.segundos || 0); if (!p.ult || String(u.ultima) > p.ult) p.ult = u.ultima; Object.keys(u.vistas || {}).forEach(function (k) { p.vistas[k] = (p.vistas[k] || 0) + (+u.vistas[k] || 0); }); Object.keys(u.acciones || {}).forEach(function (k) { p.acc[k] = (p.acc[k] || 0) + (+u.acciones[k] || 0); }); if (u.disp) p.disp[u.disp] = 1; });
+    var L = Object.keys(por).map(function (k) { return por[k]; });
+    var usan = L.filter(function (p) { return p.ses || p.seg; }), nunca = L.filter(function (p) { return !p.ses && !p.seg; });
+    var totSeg = L.reduce(function (s, p) { return s + p.seg; }, 0);
+    var vis = {}; L.forEach(function (p) { Object.keys(p.vistas).forEach(function (k) { vis[k] = (vis[k] || 0) + p.vistas[k]; }); });
+    var vtop = Object.keys(vis).sort(function (a, b) { return vis[b] - vis[a]; });
+    var kp = el('div', { class: 'kpis' },
+      kpi('Asesores que entraron', usan.length + ' de ' + L.length, 'En los últimos ' + dias + ' días'),
+      kpi('Tiempo de uso total', usoFmtMin(totSeg), usan.length ? 'Promedio ' + usoFmtMin(totSeg / usan.length) + ' por asesor que entró' : 'Todavía sin datos'),
+      kpi('Sección más usada', vtop[0] || '–', vtop[0] ? usoFmtMin(vis[vtop[0]]) + ' en total' : 'Todavía sin datos'));
+    var maxV = vtop.length ? vis[vtop[0]] : 1;
+    var secs = el('section', { class: 'g-card' }, el('h3', { class: 'g-h3', text: 'Qué secciones usan' }), vtop.length ? el('div', { class: 'uso-bars' }, vtop.map(function (k) { return el('div', { class: 'uso-bar' }, el('span', { text: k }), el('span', { class: 'uso-track' }, el('i', { style: 'width:' + Math.max(3, Math.round(vis[k] / maxV * 100)) + '%' })), el('b', { text: usoFmtMin(vis[k]) })); })) : el('p', { class: 'sm', text: 'Todavía no hay datos: se empiezan a juntar desde hoy, cada vez que un asesor entra a su portal.' }));
+    L.sort(function (x, y) { return (y.seg - x.seg) || String(y.ult || '').localeCompare(String(x.ult || '')); });
+    var tbl = el('table', { class: 'g-rank uso-t' }, el('thead', {}, el('tr', {}, ['Asesor', 'Último ingreso', 'Días que entró', 'Sesiones', 'Tiempo', 'Más usa', 'Acciones'].map(function (h) { return el('th', { text: h }); }))),
+      el('tbody', {}, L.map(function (p) {
+        var vt = Object.keys(p.vistas).sort(function (a, b) { return p.vistas[b] - p.vistas[a]; }).slice(0, 2).join(', ');
+        var ac = Object.keys(p.acc).sort(function (a, b) { return p.acc[b] - p.acc[a]; }).map(function (k) { return k + ' (' + p.acc[k] + ')'; }).slice(0, 3).join(', ');
+        var nd = Object.keys(p.dias).length;
+        return el('tr', { class: !p.ses && !p.seg ? 'uso-nunca' : '' },
+          el('th', { scope: 'row', 'data-l': 'Asesor' }, el('span', { class: 'uso-n' }, aseAv ? aseAv(p.a.id) : null, el('span', { text: aseFull ? aseFull(p.a) : p.a.nombre }))),
+          el('td', { 'data-l': 'Último ingreso' }, p.ult ? usoHace(p.ult) : (accesos[p.a.id] ? 'No entró en este período' : 'Sin acceso al portal')),
+          el('td', { 'data-l': 'Días que entró', text: nd ? nd + ' de ' + dias : '–' }),
+          el('td', { 'data-l': 'Sesiones', text: p.ses ? String(p.ses) : '–' }),
+          el('td', { 'data-l': 'Tiempo', text: p.seg ? usoFmtMin(p.seg) : '–' }),
+          el('td', { 'data-l': 'Más usa', text: vt || '–' }),
+          el('td', { 'data-l': 'Acciones', text: ac || '–' }));
+      })));
+    cuerpo.replaceChildren(kp, el('section', { class: 'g-card' }, el('h3', { class: 'g-h3', text: 'Por asesor' }), el('div', { class: 'tbl-wrap' }, tbl), el('p', { class: 'sm', text: '«Acciones» cuenta lo que guardaron: tasaciones, guardias, pedidos de retiro, actividad de Mi negocio, etc. Los datos se juntan desde el 17/12/2026.' })), secs);
+    try { if (typeof tCards === 'function') tCards(tbl); else tbl.classList.add('t-cards'); } catch (e) {}
+  }, function (e) { cuerpo.replaceChildren(el('p', { class: 'err', text: 'No se pudo leer el uso: ' + (e && (e.code || e.message) || e) + '. Si dice permiso, falta publicar las reglas nuevas.' })); });
+}
+gRenderView = (function (o) { return function () { if (view === 'uso') { renderUso($('#gview')); return; } return o.apply(this, arguments); }; })(gRenderView);
+(function () {
+  function poner() {
+    if (!usoEsDueno() || document.querySelector('.side .vbtn[data-v=uso]')) return;
+    var ref = document.querySelector('#side .vbtn[data-v=ayu]'); if (!ref) return;
+    var b = el('button', { type: 'button', class: 'vbtn', 'data-v': 'uso', 'aria-pressed': 'false', title: 'Solo lo ves vos' }, icon('eye', 20), el('span', { class: 'vl', text: 'Uso de la plataforma' }));
+    ref.parentNode.insertBefore(b, ref.nextSibling); b.addEventListener('click', function () { setView('uso'); });
+  }
+  var n = 0, t = setInterval(function () { poner(); if (++n > 40) clearInterval(t); }, 1500);
 })();
  if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
