@@ -927,6 +927,7 @@ body.gp-page, body.gp-page.docked, body.gp-page.docked.g-wide { padding-right: m
 .g-proj-v { font: 800 24px/1.1 var(--f-display); color: var(--ink); }
 .g-proj-bar { display: flex; width: 100%; height: 10px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
 .g-proj-bar i, .g-proj-leg i { display: block; height: 100%; }
+.g-proj-bar i.c, .g-proj-leg i.c { background: var(--ok, #1f8a55); }
 .g-proj-bar i.a, .g-proj-leg i.a { background: var(--accent); }
 .g-proj-bar i.p, .g-proj-leg i.p { background: repeating-linear-gradient(45deg, #8FA9E0 0 4px, #C9D6F2 4px 8px); }
 .g-proj-leg { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 8px; }
@@ -7644,26 +7645,31 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
   /* ----- proyectado de cierres: próximos 3 meses ----- */
   function resProjection() {
     var d0 = new Date(), ms = [];
-    for (var i = 0; i < 3; i++) { var d = new Date(d0.getFullYear(), d0.getMonth() + i, 1); ms.push({ k: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), name: cap(MESES[d.getMonth()]), a: 0, p: 0, na: 0, np: 0, list: [] }); }
+    for (var i = 0; i < 3; i++) { var d = new Date(d0.getFullYear(), d0.getMonth() + i, 1); ms.push({ k: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), name: cap(MESES[d.getMonth()]), a: 0, p: 0, na: 0, np: 0, c: 0, nc: 0, list: [] }); }
     var sinF = { a: 0, n: 0 }, late = { a: 0, n: 0 };
+    var usadas = {}, preByRes = {}; G.cierres.forEach(function (c) { if (c.borrador && c.reservaId) preByRes[c.reservaId] = c; });
+    G.cierres.forEach(function (c) { if (c.borrador || c.sinFirma) return; var k = String(c.fecha || '').slice(0, 7); ms.forEach(function (m) { if (m.k === k) { m.c += cBruto(c) || 0; m.nc++; } }); });
     G.reservas.forEach(function (r) {
       if (!rActive(r)) return;
-      var c = rComEst(r) || 0, ff = r.fechaFirma ? String(r.fechaFirma).slice(0, 7) : '';
+      var pc = (r.cierreId && gGet('cierres', r.cierreId)) || preByRes[r.id] || null; if (pc && !pc.borrador) return;
+      if (pc) usadas[pc.id] = 1;
+      var c = pc ? (cBruto(pc) || 0) : (rComEst(r) || 0), ff = r.fechaFirma ? String(r.fechaFirma).slice(0, 7) : '';
       if (!ff) { sinF.a += c; sinF.n++; return; }
       if (ff < ms[0].k) { late.a += c; late.n++; return; }
       ms.forEach(function (m) { if (m.k === ff) { if (r.estado === 'aceptada') { m.a += c; m.na++; } else { m.p += c; m.np++; } m.list.push(r); } });
     });
-    var mx = Math.max.apply(null, ms.map(function (m) { return m.a + m.p; }).concat([1]));
+    G.cierres.forEach(function (c) { if (!c.borrador || usadas[c.id]) return; var rr = c.reservaId && gGet('reservas', c.reservaId); if (rr && rActive(rr)) return; var k = String(c.fecha || '').slice(0, 7), v = cBruto(c) || 0; ms.forEach(function (m) { if (m.k === k) { m.a += v; m.na++; } }); });
+    var mx = Math.max.apply(null, ms.map(function (m) { return m.c + m.a + m.p; }).concat([1]));
     return el('section', { class: 'g-sec g-card g-proj', 'aria-label': 'Proyectado de cierres' },
-      el('div', { class: 'g-card-h' }, el('h3', { class: 'g-sec-h', text: 'Cierres proyectados · próximos 3 meses' }), el('span', { class: 'sm', text: 'Comisión estimada de las reservas activas, según la fecha de firma prevista' })),
+      el('div', { class: 'g-card-h' }, el('h3', { class: 'g-sec-h', text: 'Cierres proyectados · próximos 3 meses' }), el('span', { class: 'sm', text: 'Comisión bruta: lo ya cerrado en el mes más lo que falta firmar (precargas y reservas activas, según la fecha de firma prevista)' })),
       el('div', { class: 'g-proj-cols' }, ms.map(function (m) {
         return el('button', { type: 'button', class: 'g-proj-col', onclick: function () { gF.res = 'proj:' + m.k; gKeepF(); render(); } },
           el('span', { class: 'g-proj-m', text: m.name }),
-          el('b', { class: 'g-proj-v', text: usdK(m.a + m.p) }),
-          el('span', { class: 'g-proj-bar', role: 'img', 'aria-label': usd(m.a) + ' aceptadas y ' + usd(m.p) + ' pendientes' }, el('i', { class: 'a', style: 'width:' + (m.a * 100 / mx) + '%' }), el('i', { class: 'p', style: 'width:' + (m.p * 100 / mx) + '%' })),
-          el('span', { class: 'sm', text: (m.na + m.np) ? (m.na + m.np) + (m.na + m.np === 1 ? ' operación' : ' operaciones') + (m.np ? ' · ' + m.np + ' sin aceptar' : '') : 'Sin firmas previstas' }));
+          el('b', { class: 'g-proj-v', text: usdK(m.c + m.a + m.p) }),
+          el('span', { class: 'g-proj-bar', role: 'img', 'aria-label': usd(m.c) + ' cerrado, ' + usd(m.a) + ' aceptadas y ' + usd(m.p) + ' pendientes' }, el('i', { class: 'c', style: 'width:' + (m.c * 100 / mx) + '%' }), el('i', { class: 'a', style: 'width:' + (m.a * 100 / mx) + '%' }), el('i', { class: 'p', style: 'width:' + (m.p * 100 / mx) + '%' })),
+          el('span', { class: 'sm', text: (m.nc ? 'Cerrado ' + usdK(m.c) + ' (' + m.nc + ')' + ((m.na + m.np) ? ' · ' : '') : '') + ((m.na + m.np) ? 'A cerrar ' + usdK(m.a + m.p) + ' (' + (m.na + m.np) + (m.np ? ', ' + m.np + ' sin aceptar' : '') + ')' : (m.nc ? '' : 'Sin firmas previstas')) }));
       })),
-      el('div', { class: 'g-proj-leg sm' }, el('span', {}, el('i', { class: 'a' }), 'Aceptadas'), el('span', {}, el('i', { class: 'p' }), 'Esperando aceptación'),
+      el('div', { class: 'g-proj-leg sm' }, el('span', {}, el('i', { class: 'c' }), 'Cerrado'), el('span', {}, el('i', { class: 'a' }), 'Aceptadas y precargas'), el('span', {}, el('i', { class: 'p' }), 'Esperando aceptación'),
         sinF.n ? el('button', { type: 'button', class: 'g-link-btn', text: sinF.n + ' sin fecha de firma (' + usdK(sinF.a) + ')', onclick: function () { gF.res = 'sinfirma'; gKeepF(); render(); } }) : null,
         late.n ? el('span', { text: late.n + ' con la firma ya vencida (' + usdK(late.a) + ')' }) : null));
   }
