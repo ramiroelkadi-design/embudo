@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Juntos Gestión</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-xmas.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#012169">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
@@ -14198,7 +14198,7 @@ gFill = (function (o) { return function () {
   function todo() { document.querySelectorAll('#side, #aseSide').forEach(decorar);
     document.querySelectorAll('.g-head .sm, .head-sub').forEach(function (n) { if (/· Hola, /.test(n.textContent) && !n.querySelector('.xmas-hola')) n.append(el('span', { class: 'xmas-hola', text: ' · ¡Felices fiestas! 🎄' })); }); }
   todo(); setInterval(todo, 3000);
-  try { var lk = document.querySelector('link[rel="icon"]'); } catch (e) {}
+  try { var lk = document.querySelector('link[rel="icon"]'); if (lk) { lk.href = 'icon-xmas-192.png'; lk.type = 'image/png'; } } catch (e) {}
 })();
  if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
