@@ -5135,7 +5135,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
   var PUNTAS_ALQ = { ambas: 'Ambas puntas', vendedor: 'Punta locadora', comprador: 'Punta locataria' };
   var OP_TIPO = { venta: { ambas: ['Compra-venta', 'cv'], vendedor: ['Venta compartida', 'v'], comprador: ['Compra', 'c'] }, alquiler: { ambas: ['Alquiler · ambas puntas', 'cv'], vendedor: ['Alquiler · locador', 'v'], comprador: ['Alquiler · inquilino', 'c'] } };
   function opTipoTag(operacion, puntas) { var t = (OP_TIPO[operacion === 'venta' ? 'venta' : 'alquiler'] || {})[puntas]; return t ? el('span', { class: 'op-t op-' + t[1], text: t[0] }) : el('span', { text: OPS[operacion] || 'Operación' }); }
-  function rPuntas(r) { var L = r.lados || {}, v = L.v && L.v.nos, c = L.c && L.c.nos; return v && c ? 'ambas' : v ? 'vendedor' : c ? 'comprador' : ''; }
+  function rPuntas(r) { var L = (r.lados && r.lados.v && r.lados.c) ? r.lados : (typeof rLados === 'function' ? rLados(r) : {}), v = L.v && L.v.nos, c = L.c && L.c.nos; return v && c ? 'ambas' : v ? 'vendedor' : c ? 'comprador' : ''; }
   var COMP = { no: 'Sin compartir', red: 'Compartida dentro de la red', fuera: 'Compartida fuera de la red', directo: 'Otra parte sin inmobiliaria' };
   var COMP_SHORT = { no: 'Propia', red: 'Dentro de la red', fuera: 'Fuera de la red', directo: 'Parte directa' };
   var gF = { res: 'vigentes', resQ: '', resA: '', resSort: 'reciente', cieY: new Date().getFullYear(), cieM: 0, cieQ: '', cieA: '', aseY: new Date().getFullYear(), aseF: 'activos', aseSort: 'ritmo', aseMode: 'tarjetas' };
