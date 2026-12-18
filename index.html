@@ -2064,6 +2064,9 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
   var dbApi = { collection: function (name) { return mkColl(name); } };
   window.__usoPut = function (id, d) { return fb.setDoc(fb.doc(dbi, 'uso', id), d, { merge: true }); };
   window.__usoInc = function (n) { return fb && fb.increment ? fb.increment(n) : n; };
+  window.__honPut = function (id, d) { return fb.setDoc(fb.doc(dbi, 'honorarios', id), d); };
+  window.__honDel = function (id) { return fb.deleteDoc(fb.doc(dbi, 'honorarios', id)); };
+  window.__honLista = function () { return fb.getDocs(fb.collection(dbi, 'honorarios')); };
   window.__usoUid = function () { var u = (auth && auth.currentUser) || curUser; return u && u.uid; };
   window.__usoLeer = function (desde) { return fb.getDocs(fb.query(fb.collection(dbi, 'uso'), fb.where('fecha', '>=', desde))); };
 
@@ -14410,7 +14413,7 @@ function renderMart(box) {
   var lp = pend.slice().sort(function (a, b) { return a.f < b.f ? -1 : 1; });
   var listaP = el('section', { class: 'g-card' }, el('h3', { class: 'g-h3', text: 'Falta cobrar (' + lp.length + ')' }),
     lp.length ? el('div', { class: 'mart-list' }, lp.map(function (x) {
-      var ok = el('button', { type: 'button', class: 'btn sm-btn', text: 'Ya lo cobré', title: 'Marca «Ramiro: lo recibió» en el checklist del cierre', onclick: function (e) { e.stopPropagation(); var nc = Object.assign({}, x.c.check || {}); var st = { t: todayStr(), por: meNameSafe() }; if (!nc.martHon_E) nc.martHon_E = st; nc.martHon = st; gUpd('cierres', x.c.id, { check: nc }); toast('Marcado como cobrado: ' + (x.c.direccion || 'cierre') + '.', { action: { label: 'Deshacer', fn: function () { gUpd('cierres', x.c.id, { check: x.c.check || {} }); } } }); } });
+      var ok = el('button', { type: 'button', class: 'btn sm-btn', text: 'Ya lo cobré', title: 'Marca «Ramiro: lo recibió» en el checklist del cierre', onclick: function (e) { e.stopPropagation(); var nc = Object.assign({}, x.c.check || {}); var st = { t: todayStr(), por: meNameSafe() }; if (!nc.martHon_E) nc.martHon_E = st; nc.martHon = st; gUpd('cierres', x.c.id, { check: nc }); setTimeout(honSync, 1500); toast('Marcado como cobrado: ' + (x.c.direccion || 'cierre') + '.', { action: { label: 'Deshacer', fn: function () { gUpd('cierres', x.c.id, { check: x.c.check || {} }); } } }); } });
       return el('div', { class: 'mart-it', role: 'button', tabindex: '0', onclick: function () { gPanelOpen({ t: 'cie', id: x.c.id }); }, onkeydown: function (e) { if (e.key === 'Enter') gPanelOpen({ t: 'cie', id: x.c.id }); } },
         el('span', {}, el('b', { text: x.c.direccion || 'Sin dirección' }), el('span', { class: 'sm', text: dmy(x.f) + ' · ' + (OPS[x.c.operacion] || 'Venta') + ' · ' + (x.c.juris || jurisDe(x.c.localidad) || '') + ' · ' + (x.ch.martHon_E ? 'Erica lo liquidó' : 'sin liquidar') })),
         el('b', { text: usd(Math.round(x.m)) }), ok);
@@ -14437,6 +14440,26 @@ gRenderView = (function (o) { return function () { if (view === 'mart') { render
   }
   var n = 0, t = setInterval(function () { poner(); if (++n > 40) clearInterval(t); }, 1500);
 })();
+ /* ===================== Honorarios cobrados → app de Finanzas (solo Ramiro) ===================== */
+var HON_DESDE = '2026-11-01';
+function honDoc(c) {
+  var k = calcCierre(c), mon = c.moneda || 'U$S', m = +k.mart || 0, juris = c.juris || jurisDe(c.localidad);
+  var ags = (c.asesores || []).map(function (a) { var x = gGet('asesores', a.id); return x ? (aseFull ? aseFull(x) : x.nombre) : ''; }).filter(Boolean).join(' y ');
+  var ch = c.check.martHon, t = (ch && typeof ch === 'object' ? ch.t : ch) || todayStr();
+  return { fechaCobro: String(t).slice(0, 10), fechaOp: String(c.fecha || '').slice(0, 10), operacion: (c.operacion || 'venta') === 'venta' ? 'Venta' : 'Alquiler', juris: juris === 'CABA' ? 'CABA' : 'Provincia de Buenos Aires', direccion: c.direccion || '', agente: ags, usd: mon === '$' ? 0 : Math.round(m * 100) / 100, ars: mon === '$' ? Math.round(m * 100) / 100 : 0, cot: +c.cot || +gConf.cot || 0 };
+}
+var honPrev = null, honBusy = false;
+async function honSync() {
+  if (honBusy || !usoEsDueno() || !window.__honPut || window.__FB_MOCK || !gReady.cierres) return; honBusy = true;
+  try {
+    if (!honPrev) { honPrev = {}; var sn = await window.__honLista(); sn.forEach(function (d) { honPrev[d.id] = JSON.stringify(d.data()); }); }
+    var want = {};
+    G.cierres.forEach(function (c) { if (c.borrador || c.sinFirma || !c.check || !c.check.martHon) return; if (String(c.fecha || '') < HON_DESDE) return; if (!martCuenta(c.operacion, c.juris || jurisDe(c.localidad))) return; want[c.id] = honDoc(c); });
+    for (var id in want) { var js = JSON.stringify(want[id]); if (honPrev[id] !== js) { await window.__honPut(id, want[id]); honPrev[id] = js; } }
+    for (var id2 in honPrev) { if (!want[id2]) { await window.__honDel(id2); delete honPrev[id2]; } }
+  } catch (e) { console.warn('honSync', e); } finally { honBusy = false; }
+}
+setTimeout(honSync, 10000); setInterval(honSync, 60000);
  if (window.__FB_MOCK) window.__t7 = { calcCierre: function (c) { return calcCierre(c); }, rCom: function (r) { return rCom(r); }, factCalc: factCalc, G: function () { return G; }, avInfo: avInfo, avSync: avSync, gGet: gGet, capDupMap: capDupMap, capDirKey: capDirKey };
 
   /* ---------- arranque ---------- */

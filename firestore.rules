@@ -10,12 +10,15 @@ service cloud.firestore {
     }
 
     match /{col}/{document=**} {
-      allow read, write: if esEquipo() && col != 'uso';
+      allow read, write: if esEquipo() && col != 'uso' && col != 'honorarios';
     }
 
     // USO DE LA PLATAFORMA: privado. Solo lo lee Ramiro; cada asesor solo suma su propio registro.
     function esDueno() {
       return request.auth != null && request.auth.uid in ['zcfQpUFPjeXXCUdWtLufzer5em33', 'a3poPcaHXuW4GlM18eCQeAQ9Us53'];
+    }
+    match /honorarios/{id} {
+      allow read, write: if esDueno();
     }
     match /uso/{id} {
       allow read: if esDueno();
