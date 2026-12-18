@@ -14379,7 +14379,7 @@ function renderMart(box) {
   });
   var sum = function (L) { return L.reduce(function (a, x) { return a + x.m; }, 0); };
   var delAnio = conf.filter(function (x) { return x.f.slice(0, 4) === String(y); });
-  var cobr = conf.filter(function (x) { return x.ch.martHon && x.fc.slice(0, 4) === String(y); }), liq = delAnio.filter(function (x) { return !x.ch.martHon && x.ch.martHon_E; });
+  var cobr = delAnio.filter(function (x) { return x.ch.martHon; }), liq = delAnio.filter(function (x) { return !x.ch.martHon && x.ch.martHon_E; });
   var pend = conf.filter(function (x) { return !x.ch.martHon && x.f >= '2026-01-01'; });
   var futuro = pre.concat(est);
   var ylist = {}; conf.forEach(function (x) { ylist[x.f.slice(0, 4)] = 1; }); ylist[+hoy.slice(0, 4)] = 1; ylist[y] = 1;
@@ -14388,18 +14388,18 @@ function renderMart(box) {
   box.append(gHead('Mis honorarios', 'Privado: solo lo ves vos. ' + pctTxt(rate) + ' de la comisión bruta de cada operación, en dólares. No incluye alquileres de Provincia.', ysel));
   box.append(el('div', { class: 'kpis' },
     kpi('Generado ' + y, usd(Math.round(sum(delAnio))), delAnio.length + (delAnio.length === 1 ? ' cierre confirmado' : ' cierres confirmados')),
-    kpi('Cobrado ' + y, usd(Math.round(sum(cobr))), 'Según el día que lo marcaste como cobrado (igual que en tu app de Finanzas)'),
+    kpi('Cobrado ' + y, usd(Math.round(sum(cobr))), 'Cuenta en el mes de la operación, aunque lo hayas retirado después'),
     kpi('Falta cobrar', usd(Math.round(sum(pend))), pend.length ? pend.length + ' cierres desde 2026' + (liq.length ? ' · ' + liq.length + ' ya liquidados por Erica' : '') : 'Nada pendiente'),
     kpi('Proyectado', usd(Math.round(sum(futuro))), pre.length + ' precargas y ' + est.length + ' reservas con firma prevista' + (sinF.length ? ' · ' + usd(Math.round(sum(sinF))) + ' más sin fecha de firma' : ''))));
   // por mes
   var meses = []; for (var i = 1; i <= 12; i++) meses.push(y + '-' + String(i).padStart(2, '0'));
   var extra = []; futuro.forEach(function (x) { var k = x.f.slice(0, 7); if (k && meses.indexOf(k) < 0 && k > mesAct) extra.push(k); }); extra = extra.filter(function (k, i, a) { return a.indexOf(k) === i; }).sort().slice(0, 3);
   var filas = meses.concat(String(y) === hoy.slice(0, 4) ? extra : []).map(function (k) {
-    var g = conf.filter(function (x) { return x.f.slice(0, 7) === k; }), co = conf.filter(function (x) { return x.ch.martHon && x.fc.slice(0, 7) === k; }), pe = g.filter(function (x) { return !x.ch.martHon; }), pr = futuro.filter(function (x) { return x.f.slice(0, 7) === k; });
+    var g = conf.filter(function (x) { return x.f.slice(0, 7) === k; }), co = g.filter(function (x) { return x.ch.martHon; }), pe = g.filter(function (x) { return !x.ch.martHon; }), pr = futuro.filter(function (x) { return x.f.slice(0, 7) === k; });
     return { k: k, gen: sum(co) + sum(pe), cob: sum(co), pen: sum(pe), pro: sum(pr), n: g.length, np: pr.length };
   }).filter(function (f) { return f.gen || f.pro || f.k <= mesAct; });
   var mx = Math.max.apply(null, filas.map(function (f) { return f.gen + f.pro; }).concat([1]));
-  var tabla = el('section', { class: 'g-card' }, el('h3', { class: 'g-h3', text: 'Mes por mes' }), el('p', { class: 'sm', style: 'margin:-4px 0 10px', text: 'Cobrado: en el mes en que lo cobraste. Falta cobrar: en el mes de la operación. Proyectado: en el mes de firma prevista.' }),
+  var tabla = el('section', { class: 'g-card' }, el('h3', { class: 'g-h3', text: 'Mes por mes' }), el('p', { class: 'sm', style: 'margin:-4px 0 10px', text: 'Todo va en el mes de la operación (lo cobrado también, aunque lo hayas retirado días después). Proyectado: en el mes de firma prevista.' }),
     el('div', { class: 'mart-meses' }, filas.map(function (f) {
       var d = new Date(f.k + '-15T12:00:00'), nom = cap(MESES[d.getMonth()]) + (f.k.slice(0, 4) !== String(y) ? ' ' + f.k.slice(0, 4) : '');
       return el('div', { class: 'mart-m' + (f.k === mesAct ? ' hoy' : '') },
