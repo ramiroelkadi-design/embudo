@@ -1713,6 +1713,9 @@ body.xmas .login-brand.login-logo::after { content: ''; position: absolute; left
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .op-cv { background: #22305A; color: #B9CCFF; } :root:not([data-theme="light"]) .op-v { background: #193A2A; color: #9EE0BC; } :root:not([data-theme="light"]) .op-c { background: #3A2D10; color: #FFD27A; } }
 .g-op-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 3px; }
 .g-table.cie .g-tr > :nth-child(4) { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.mart-meses { display: grid; gap: 8px; } .mart-m { display: grid; grid-template-columns: 110px minmax(0, 1fr) 110px; gap: 4px 12px; align-items: center; } .mart-m.hoy .mart-n { font-weight: 700; } .mart-v { text-align: right; font-variant-numeric: tabular-nums; } .mart-d { grid-column: 2 / -1; margin-top: -2px; }
+.mart-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 14px; } .mart-list { display: grid; gap: 6px; } .mart-it { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; text-align: left; background: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; color: inherit; font: inherit; } .mart-it:hover { border-color: var(--accent); } .mart-it > span:first-child { display: flex; flex-direction: column; min-width: 0; } .mart-it b { font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .mart-m { grid-template-columns: 80px minmax(0, 1fr) 90px; } .mart-it { grid-template-columns: minmax(0, 1fr) auto; } .mart-it > .tag { grid-row: 2; } }
 .upd-bar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 16px; border-radius: 12px; background: var(--ink); color: var(--surface); box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 14px; }
 .inm-no-comp { color: #C62828 !important; }
 .g-rank tr:has(.inm-no-comp) { background: #FDF0F0; }
@@ -3231,7 +3234,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     var oldBoard = document.querySelector('.board');
     var sl = oldBoard ? oldBoard.scrollLeft : 0;
     $('#stats').textContent = statsText();
-    var PT = { hoy: 'Inicio', tablero: 'Reclutamiento', cal: 'Calendario', onb: 'Onboarding', res: 'Reservas', cie: 'Cierres', ase: 'Asesores', cc: 'Cuentas corrientes', cap: 'Captaciones', tas: 'Tasaciones', gua: 'Guardias', inm: 'Inmobiliarias', ayu: 'Ayuda', uso: 'Uso de la plataforma' };
+    var PT = { hoy: 'Inicio', tablero: 'Reclutamiento', cal: 'Calendario', onb: 'Onboarding', res: 'Reservas', cie: 'Cierres', ase: 'Asesores', cc: 'Cuentas corrientes', cap: 'Captaciones', tas: 'Tasaciones', gua: 'Guardias', inm: 'Inmobiliarias', ayu: 'Ayuda', uso: 'Uso de la plataforma', mart: 'Mis honorarios' };
     $('#pageTitle').textContent = PT[view] || 'Inicio'; document.title = (PT[view] ? PT[view] + ' · ' : '') + 'Juntos Gestión';
     var su = $('#sideUser'); if (su) su.textContent = me.name ? me.name : '';
     document.body.classList.toggle('v-cal', view === 'cal');
@@ -14346,6 +14349,91 @@ gRenderView = (function (o) { return function () { if (view === 'uso') { renderU
     var ref = document.querySelector('#side .vbtn[data-v=ayu]'); if (!ref) return;
     var b = el('button', { type: 'button', class: 'vbtn', 'data-v': 'uso', 'aria-pressed': 'false', title: 'Solo lo ves vos' }, icon('eye', 20), el('span', { class: 'vl', text: 'Uso de la plataforma' }));
     ref.parentNode.insertBefore(b, ref.nextSibling); b.addEventListener('click', function () { setView('uso'); });
+  }
+  var n = 0, t = setInterval(function () { poner(); if (++n > 40) clearInterval(t); }, 1500);
+})();
+ /* ===================== Mis honorarios de martillero (solo Ramiro) ===================== */
+G_VIEWS.mart = 'mart';
+function martCuenta(op, juris) { return !((op || 'venta') !== 'venta' && juris === 'PBA'); }
+function martDeCierre(c) { var k = calcCierre(c), b = +k.bruto || 0, bu = +k.brutoUSD || 0; return b ? (+k.mart || 0) * (bu / b) : 0; }
+function renderMart(box) {
+  box.replaceChildren();
+  if (!usoEsDueno()) { box.append(gHead('Mis honorarios', 'Solo lo ve Ramiro.')); return; }
+  var rate = +gConf.mart || 0, hoy = todayStr(), y = window.__martY || +hoy.slice(0, 4), mesAct = hoy.slice(0, 7);
+  var conf = [], pre = [], est = [], sinF = [];
+  var preByRes = {}; G.cierres.forEach(function (c) { if (c.borrador && c.reservaId) preByRes[c.reservaId] = c; });
+  G.cierres.forEach(function (c) {
+    var juris = c.juris || jurisDe(c.localidad); if (!martCuenta(c.operacion, juris)) return;
+    var m = martDeCierre(c); if (!m) return;
+    var it = { c: c, m: m, f: String(c.fecha || ''), ch: c.check || {} };
+    if (c.borrador) pre.push(it); else if (!c.sinFirma) conf.push(it);
+  });
+  G.reservas.forEach(function (r) {
+    if (!rActive(r)) return; var pc = (r.cierreId && gGet('cierres', r.cierreId)) || preByRes[r.id]; if (pc) return;
+    var juris = r.juris || jurisDe(r.localidad); if (!martCuenta(r.operacion, juris)) return;
+    var m = (rComEst(r) || 0) * rate; if (!m) return;
+    var it = { r: r, m: m, f: String(r.fechaFirma || '') }; if (it.f) est.push(it); else sinF.push(it);
+  });
+  var sum = function (L) { return L.reduce(function (a, x) { return a + x.m; }, 0); };
+  var delAnio = conf.filter(function (x) { return x.f.slice(0, 4) === String(y); });
+  var cobr = delAnio.filter(function (x) { return x.ch.martHon; }), liq = delAnio.filter(function (x) { return !x.ch.martHon && x.ch.martHon_E; });
+  var pend = conf.filter(function (x) { return !x.ch.martHon && x.f >= '2026-01-01'; });
+  var futuro = pre.concat(est);
+  var ylist = {}; conf.forEach(function (x) { ylist[x.f.slice(0, 4)] = 1; }); ylist[+hoy.slice(0, 4)] = 1; ylist[y] = 1;
+  var ysel = el('select', { 'aria-label': 'Año' }, Object.keys(ylist).filter(Boolean).sort().reverse().map(function (v) { return el('option', { value: v, text: v }); })); ysel.value = String(y);
+  ysel.addEventListener('change', function () { window.__martY = +ysel.value; renderMart(box); });
+  box.append(gHead('Mis honorarios', 'Privado: solo lo ves vos. ' + pctTxt(rate) + ' de la comisión bruta de cada operación, en dólares. No incluye alquileres de Provincia.', ysel));
+  box.append(el('div', { class: 'kpis' },
+    kpi('Generado ' + y, usd(Math.round(sum(delAnio))), delAnio.length + (delAnio.length === 1 ? ' cierre confirmado' : ' cierres confirmados')),
+    kpi('Cobrado ' + y, usd(Math.round(sum(cobr))), 'Marcado «Ramiro: lo recibió» en el checklist'),
+    kpi('Falta cobrar', usd(Math.round(sum(pend))), pend.length ? pend.length + ' cierres desde 2026' + (liq.length ? ' · ' + liq.length + ' ya liquidados por Erica' : '') : 'Nada pendiente'),
+    kpi('Proyectado', usd(Math.round(sum(futuro))), pre.length + ' precargas y ' + est.length + ' reservas con firma prevista' + (sinF.length ? ' · ' + usd(Math.round(sum(sinF))) + ' más sin fecha de firma' : ''))));
+  // por mes
+  var meses = []; for (var i = 1; i <= 12; i++) meses.push(y + '-' + String(i).padStart(2, '0'));
+  var extra = []; futuro.forEach(function (x) { var k = x.f.slice(0, 7); if (k && meses.indexOf(k) < 0 && k > mesAct) extra.push(k); }); extra = extra.filter(function (k, i, a) { return a.indexOf(k) === i; }).sort().slice(0, 3);
+  var filas = meses.concat(String(y) === hoy.slice(0, 4) ? extra : []).map(function (k) {
+    var g = conf.filter(function (x) { return x.f.slice(0, 7) === k; }), co = g.filter(function (x) { return x.ch.martHon; }), pr = futuro.filter(function (x) { return x.f.slice(0, 7) === k; });
+    return { k: k, gen: sum(g), cob: sum(co), pen: sum(g) - sum(co), pro: sum(pr), n: g.length, np: pr.length };
+  }).filter(function (f) { return f.gen || f.pro || f.k <= mesAct; });
+  var mx = Math.max.apply(null, filas.map(function (f) { return f.gen + f.pro; }).concat([1]));
+  var tabla = el('section', { class: 'g-card' }, el('h3', { class: 'g-h3', text: 'Mes por mes' }),
+    el('div', { class: 'mart-meses' }, filas.map(function (f) {
+      var d = new Date(f.k + '-15T12:00:00'), nom = cap(MESES[d.getMonth()]) + (f.k.slice(0, 4) !== String(y) ? ' ' + f.k.slice(0, 4) : '');
+      return el('div', { class: 'mart-m' + (f.k === mesAct ? ' hoy' : '') },
+        el('span', { class: 'mart-n', text: nom }),
+        el('span', { class: 'g-proj-bar', role: 'img', 'aria-label': 'Cobrado ' + usd(f.cob) + ', pendiente ' + usd(f.pen) + ', proyectado ' + usd(f.pro) }, el('i', { class: 'c', style: 'width:' + (f.cob * 100 / mx) + '%' }), el('i', { class: 'a', style: 'width:' + (f.pen * 100 / mx) + '%' }), el('i', { class: 'p', style: 'width:' + (f.pro * 100 / mx) + '%' })),
+        el('b', { class: 'mart-v', text: usd(Math.round(f.gen + f.pro)) }),
+        el('span', { class: 'sm mart-d', text: [f.cob ? 'cobrado ' + usd(Math.round(f.cob)) : '', f.pen ? 'falta ' + usd(Math.round(f.pen)) : '', f.pro ? 'proyectado ' + usd(Math.round(f.pro)) : ''].filter(Boolean).join(' · ') || '–' }));
+    })),
+    el('div', { class: 'g-proj-leg sm' }, el('span', {}, el('i', { class: 'c' }), 'Cobrado'), el('span', {}, el('i', { class: 'a' }), 'Falta cobrar'), el('span', {}, el('i', { class: 'p' }), 'Proyectado (precargas y reservas)')));
+  // pendientes
+  var lp = pend.slice().sort(function (a, b) { return a.f < b.f ? -1 : 1; });
+  var listaP = el('section', { class: 'g-card' }, el('h3', { class: 'g-h3', text: 'Falta cobrar (' + lp.length + ')' }),
+    lp.length ? el('div', { class: 'mart-list' }, lp.map(function (x) {
+      var ok = el('button', { type: 'button', class: 'btn sm-btn', text: 'Ya lo cobré', title: 'Marca «Ramiro: lo recibió» en el checklist del cierre', onclick: function (e) { e.stopPropagation(); var nc = Object.assign({}, x.c.check || {}); var st = { t: todayStr(), por: meNameSafe() }; if (!nc.martHon_E) nc.martHon_E = st; nc.martHon = st; gUpd('cierres', x.c.id, { check: nc }); toast('Marcado como cobrado: ' + (x.c.direccion || 'cierre') + '.', { action: { label: 'Deshacer', fn: function () { gUpd('cierres', x.c.id, { check: x.c.check || {} }); } } }); } });
+      return el('div', { class: 'mart-it', role: 'button', tabindex: '0', onclick: function () { gPanelOpen({ t: 'cie', id: x.c.id }); }, onkeydown: function (e) { if (e.key === 'Enter') gPanelOpen({ t: 'cie', id: x.c.id }); } },
+        el('span', {}, el('b', { text: x.c.direccion || 'Sin dirección' }), el('span', { class: 'sm', text: dmy(x.f) + ' · ' + (OPS[x.c.operacion] || 'Venta') + ' · ' + (x.c.juris || jurisDe(x.c.localidad) || '') + ' · ' + (x.ch.martHon_E ? 'Erica lo liquidó' : 'sin liquidar') })),
+        el('b', { text: usd(Math.round(x.m)) }), ok);
+    })) : el('p', { class: 'sm', text: 'Está todo cobrado.' }),
+    el('p', { class: 'sm', text: '«Ya lo cobré» marca «Ramiro: lo recibió» en el checklist del cierre (si Erica no lo había marcado, también marca su paso).' }));
+  var lf = futuro.slice().sort(function (a, b) { return a.f < b.f ? -1 : 1; });
+  var listaF = el('section', { class: 'g-card' }, el('h3', { class: 'g-h3', text: 'Próximas firmas (' + lf.length + ')' }),
+    lf.length ? el('div', { class: 'mart-list' }, lf.map(function (x) {
+      var dir = x.c ? x.c.direccion : x.r.propiedad;
+      return el('button', { type: 'button', class: 'mart-it', onclick: function () { gPanelOpen(x.c ? { t: 'cie', id: x.c.id } : { t: 'res', id: x.r.id }); } },
+        el('span', {}, el('b', { text: dir || 'Sin dirección' }), el('span', { class: 'sm', text: 'Firma ' + dmy(x.f) })),
+        x.c ? tag('blue', 'Precarga') : tag('muted', 'Reserva · estimado'),
+        el('b', { text: usd(Math.round(x.m)) }));
+    })) : el('p', { class: 'sm', text: 'No hay firmas previstas.' }));
+  box.append(tabla, el('div', { class: 'mart-cols' }, listaP, listaF));
+}
+gRenderView = (function (o) { return function () { if (view === 'mart') { renderMart($('#gview')); return; } return o.apply(this, arguments); }; })(gRenderView);
+(function () {
+  function poner() {
+    if (!usoEsDueno() || document.querySelector('.side .vbtn[data-v=mart]')) return;
+    var ref = document.querySelector('#side .vbtn[data-v=uso]') || document.querySelector('#side .vbtn[data-v=ayu]'); if (!ref) return;
+    var b = el('button', { type: 'button', class: 'vbtn', 'data-v': 'mart', 'aria-pressed': 'false', title: 'Solo lo ves vos' }, icon('wallet', 20), el('span', { class: 'vl', text: 'Mis honorarios' }));
+    ref.parentNode.insertBefore(b, ref.nextSibling); b.addEventListener('click', function () { setView('mart'); });
   }
   var n = 0, t = setInterval(function () { poner(); if (++n > 40) clearInterval(t); }, 1500);
 })();
