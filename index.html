@@ -10342,7 +10342,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     if (k.total == null) { row('Comisión bruta para la oficina', k.pct, null, 'tot'); rows.push(el('tr', {}, el('td', { colspan: 3, class: 'sm', text: 'Cargá el precio para ver la liquidación.' }))); return el('div', { class: 'g-combox' }, el('table', { class: 'g-mini calc' }, el('tbody', {}, rows))); }
     row('Comisión bruta para la oficina', k.pct, k.total, 'tot');
     sub('Asesores');
-    k.parts.forEach(function (p) { row(aseName(p.id) + ' · split ' + pctTxt(p.split, 0), null, p.neto); if (p.abao) { row('   menos su mitad de ABAO', null, p.abao, 'det', true); row('   le queda a ' + aseName(p.id), null, p.netoLiq != null ? p.netoLiq : p.neto - p.abao, 'ase-queda'); } });
+    k.parts.forEach(function (p) { row(aseName(p.id) + ' · split ' + pctTxt(p.split, 0), null, p.neto); if (p.abao) { row('   menos su mitad de ABAO', null, p.abao, 'det', true); row('Le queda a ' + aseName(p.id), null, p.netoLiq != null ? p.netoLiq : p.neto - p.abao, 'ase-queda'); } });
     row('Queda para la oficina', null, k.ofiBruta, 'sum');
     sub('Descuentos de la oficina');
     row('Martillero (' + pctTxt(rate('mart'), 1) + ' de la comisión bruta)', null, k.mart, 'det', true);
@@ -10440,7 +10440,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     }
     row('Comisión bruta para la oficina', k.bruto, 'sum');
     sub('Asesores');
-    cParts(d).forEach(function (x) { var a = k.agBy[x.id]; if (!a) return; row(aseName(x.id) + ' · ' + pctTxt(+x.split || 0, 0) + (cParts(d).length > 1 ? ' de ' + pctTxt(a.parte, 0) : ''), a.bruto); if (a.abao) { row('   menos su mitad de ABAO', a.abao, 'det', true); if (!a.av) row('   le queda a ' + aseName(x.id), a.bruto - a.abao, 'ase-queda'); } });
+    cParts(d).forEach(function (x) { var a = k.agBy[x.id]; if (!a) return; row(aseName(x.id) + ' · ' + pctTxt(+x.split || 0, 0) + (cParts(d).length > 1 ? ' de ' + pctTxt(a.parte, 0) : ''), a.bruto); if (a.abao) { row('   menos su mitad de ABAO', a.abao, 'det', true); if (!a.av) row('Le queda a ' + aseName(x.id), a.bruto - a.abao, 'ase-queda'); } });
     row('Queda para la oficina', k.bruto - k.agentes, 'sum');
     sub('Descuentos de la oficina');
     row('Martillero (' + pctTxt(rate('mart'), 1) + ' de la comisión bruta)', k.mart, 'det', true);
@@ -10956,7 +10956,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
     var mon = d.moneda || 'U$S', tb = box.querySelector('tbody'); if (!tb) return;
     function tr(l, v, cls) { return el('tr', { class: cls || 'det' }, el('td', { text: l }), el('td', { text: '− ' + money(v, mon) })); }
     var rows = Array.prototype.slice.call(tb.children), afterAse = rows.filter(function (r) { return /^Queda para la oficina/.test(r.textContent); })[0], tot = rows.filter(function (r) { return r.classList.contains('tot'); }).pop();
-    if (afterAse) afterAse.before(tr('   ' + aseName(k.av.ase) + ': su parte de producción audiovisual (' + pctTxt(k.av.share, 0) + ' de ' + money(k.av.costo, mon) + ')', k.av.aseAV), el('tr', { class: 'ase-queda' }, el('td', { text: '   le queda a ' + aseName(k.av.ase) }), el('td', { text: money((k.agBy[k.av.ase] || {}).liq || 0, mon) })));
+    if (afterAse) afterAse.before(tr('   ' + aseName(k.av.ase) + ': su parte de producción audiovisual (' + pctTxt(k.av.share, 0) + ' de ' + money(k.av.costo, mon) + ')', k.av.aseAV), el('tr', { class: 'ase-queda' }, el('td', { text: 'Le queda a ' + aseName(k.av.ase) }), el('td', { text: money((k.agBy[k.av.ase] || {}).liq || 0, mon) })));
     if (tot) { tot.before(tr('Producción audiovisual: parte de la oficina (' + pctTxt(1 - k.av.share, 0) + ')', k.av.ofiAV)); tot.lastChild.textContent = money(k.neto, mon) + (mon === '$' ? ' · ' + usd(toUSD(k.neto, '$', d.cot)) : ''); }
   }; })(updCalcBox);
   cierreLiqDe = (function (o) { return function (c, aid) { var k = o(c, aid); if (!k) return k; try { var cc = calcCierre(c), a = cc.agBy[aid]; if (a && a.av) { k.av = a.av; k.neto -= a.av; } } catch (e) {} return k; }; })(cierreLiqDe);
