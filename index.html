@@ -809,7 +809,7 @@ body { padding-left: calc(var(--side-w) + 24px); }
 body.side-mini { --side-w: 68px; }
 .app { max-width: 1600px; }
 h1, h2, h3, .g-title h2, .g-h3, .kpi-v, .card-name { font-family: var(--f-display); letter-spacing: -0.01em; }
-.side { position: fixed; z-index: 60; inset: 0 auto 0 0; width: var(--side-w); background: var(--brand); color: var(--brand-ink); display: flex; flex-direction: column; gap: 6px; padding: max(16px, env(safe-area-inset-top, 0px)) 12px max(14px, env(safe-area-inset-bottom, 0px)); overflow-y: auto; transition: width .18s ease, transform .2s ease; }
+.side { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; position: fixed; z-index: 60; inset: 0 auto 0 0; width: var(--side-w); background: var(--brand); color: var(--brand-ink); display: flex; flex-direction: column; gap: 6px; padding: max(16px, env(safe-area-inset-top, 0px)) 12px max(14px, env(safe-area-inset-bottom, 0px)); overflow-y: auto; transition: width .18s ease, transform .2s ease; }
 .side-brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 12px; border-bottom: 1px solid rgba(255,255,255,.14); margin-bottom: 6px; }
 .side-logo { flex: 0 0 auto; width: 38px; height: 38px; display: inline-flex; }
 .side-logo svg { display: block; }
