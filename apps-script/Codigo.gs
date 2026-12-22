@@ -649,10 +649,10 @@ function tkGuarda_(D, t) {
 function tkZonas_(ix) { var z = {}; ix.p.forEach(function (p) { p.z.forEach(function (q) { z[q] = 1; }); }); return z; }
 /* Consultas casi al instante: cada minuto se le pregunta a Tokko por los últimos contactos que cambiaron. Si no hay nada nuevo, termina ahí:
    un solo pedido, sin tocar la base. De madrugada pregunta cada 10 minutos. Google da una hora y media de uso por día para todas las tareas
-   de esta cuenta: si esta ya gastó media, baja a una vez cada 5 minutos para no dejar sin tiempo a los avisos y los mails. */
+   de esta cuenta: si esta ya gastó más de 35 minutos, baja a una vez cada 5 para no dejar sin tiempo a los avisos y los mails. */
 function consultasNuevas() {
   var t0 = Date.now(), c = CacheService.getScriptCache(), ya = new Date(), h = +Utilities.formatDate(ya, ZONA_AR_, 'H'), m = ya.getMinutes(), kg = 'tkGasto' + Utilities.formatDate(ya, ZONA_AR_, 'yyyyMMdd'), gasto = +c.get(kg) || 0;
-  if ((h < 7 && m % 10) || (gasto > 18e5 && m % 5)) return;
+  if ((h < 7 && m % 10) || (gasto > 22e5 && m % 5)) return;
   try {
     var key = c.get('tkClave'); if (!key) { key = String(doc_(pedir_(base_() + 'ajustes/gestion')).tokkoKey || '').trim(); if (!key) return; c.put('tkClave', key, 21600); }
     var r = UrlFetchApp.fetch('https://www.tokkobroker.com/api/v1/contact/?order_by=-deleted_at&limit=20&format=json&lang=es_ar&key=' + encodeURIComponent(key), { muteHttpExceptions: true }), cod = r.getResponseCode();
@@ -672,7 +672,7 @@ function consultasNuevas() {
     }
     c.put('tkMarca', nueva, 21600); pr.setProperty('tkMarca', nueva);
   } catch (e) { console.warn('Consultas al instante: ' + e.message); }
-  finally { c.put(kg, String(gasto + Date.now() - t0 + 300), 21600); }
+  finally { c.put(kg, String(gasto + Date.now() - t0 + 200), 21600); }
 }
 function sincronizarConsultas_() {
   var t0 = Date.now(), conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim(); if (!key) return;
