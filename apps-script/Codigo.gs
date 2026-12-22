@@ -431,7 +431,6 @@ function sincronizarTokko() {
   try {
     try { sincronizarTokko_(); } catch (e) { console.error(e); }
     try { sincronizarConsultas_(); } catch (e) { console.error(e); }
-    try { sondaWeb_(); } catch (e) { console.error(e); }
   } finally { lock.releaseLock(); }
 }
 function sincronizarTokko_() {
@@ -706,14 +705,5 @@ function revisarRetiros() {
         body: 'Hola' + (a.nombre ? ' ' + String(a.nombre).split(' ')[0] : '') + ':\n\n' + txt + (x.resp ? '\n\nMensaje de la oficina: ' + x.resp : '') + '\n\n' + LINK_PLATAFORMA + '\n\n' + OFICINA });
       marcar_(x.id, { avisoAse: x.estado }, 'retiros');
     }
-  });
-}
-
-/* comprobación de una sola vez: si las páginas de Tokko le responden a este servidor (no usa usuario ni clave) */
-function sondaWeb_() {
-  var pr = PropertiesService.getScriptProperties(); if (pr.getProperty('sondaWeb') === '1') return; pr.setProperty('sondaWeb', '1');
-  ['https://www.tokkobroker.com/login/', 'https://www.tokkobroker.com/api3/users/me'].forEach(function (u) {
-    var t0 = Date.now(), r = UrlFetchApp.fetch(u, { muteHttpExceptions: true, followRedirects: false }), h = r.getAllHeaders(), t = r.getContentText(), c = [].concat(h['Set-Cookie'] || []).map(function (x) { return String(x).split('=')[0]; });
-    console.log('Sonda ' + u.split('.com')[1] + ' → ' + r.getResponseCode() + ' · ' + t.length + ' caracteres · formulario ' + (t.indexOf('csrfmiddlewaretoken') > 0) + ' · cookies ' + c.join(',') + ' · servidor ' + (h['Server'] || h['server'] || '') + ' · va a ' + String(h['Location'] || h['location'] || '').split('?')[0] + ' · ' + (Date.now() - t0) + ' ms');
   });
 }
