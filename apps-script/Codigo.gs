@@ -42,8 +42,34 @@ function marcar_(id, campos, col) {
   var f = {}, mask = Object.keys(campos).map(function (k) { f[k] = { stringValue: String(campos[k]) }; return 'updateMask.fieldPaths=' + k; }).join('&');
   pedir_(base_() + (col || 'guardias') + '/' + id + '?' + mask, { method: 'patch', payload: JSON.stringify({ fields: f }) });
 }
-var _ases = {};
-function asesor_(id) { if (!(id in _ases)) { try { _ases[id] = doc_(pedir_(base_() + 'asesores/' + id)); } catch (e) { _ases[id] = {}; } } return _ases[id]; }
+/* ----- lecturas medidas -----
+   La base gratuita permite 50.000 lecturas por día y cada documento leído cuenta. Las tareas que corren cada 15 minutos
+   leen solo lo que cambió desde la última vez, y una vez por día repasan todo por las dudas. */
+// documentos que cumplen todas las condiciones: [[campo, operador, texto], …]
+function buscar_(col, conds) {
+  var f = conds.map(function (c) { return { fieldFilter: { field: { fieldPath: c[0] }, op: { '>=': 'GREATER_THAN_OR_EQUAL', '<=': 'LESS_THAN_OR_EQUAL', '=': 'EQUAL' }[c[1]], value: { stringValue: String(c[2]) } } }; });
+  var r = pedir_(base_().replace(/\/documents\/$/, '/documents:runQuery'), { method: 'post', payload: JSON.stringify({ structuredQuery: { from: [{ collectionId: col }], where: f.length === 1 ? f[0] : { compositeFilter: { op: 'AND', filters: f } } } }) });
+  return (Array.isArray(r) ? r : []).filter(function (x) { return x.document; }).map(function (x) { return doc_(x.document); });
+}
+var _camb = {};
+// lo que cambió en una colección desde la última pasada que terminó bien (visto_); la primera del día trae todo
+function cambios_(col) {
+  if (_camb[col]) return _camb[col].L;
+  var pr = PropertiesService.getScriptProperties(), hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd'), v = +pr.getProperty('visto_' + col) || 0, todo = !v || pr.getProperty('repaso_' + col) !== hoy, t = Date.now();
+  var L = todo ? lista_(col) : buscar_(col, [['actualizado', '>=', new Date(v - 10 * 6e4).toISOString()]]);
+  _camb[col] = { L: L, t: t, hoy: todo ? hoy : '' }; return L;
+}
+function visto_(col) { var c = _camb[col]; if (!c) return; var o = {}; o['visto_' + col] = String(c.t); if (c.hoy) o['repaso_' + col] = c.hoy; PropertiesService.getScriptProperties().setProperties(o); }
+// true si pasaron al menos esas horas desde la última vez
+function cada_(clave, horas) { var pr = PropertiesService.getScriptProperties(), k = 'cada_' + clave; if (Date.now() - (+pr.getProperty(k) || 0) < horas * 36e5 - 6e4) return false; pr.setProperty(k, String(Date.now())); return true; }
+// datos básicos de los asesores: se leen de la base cada 3 horas y mientras tanto quedan en la memoria del script
+var _asL = null, _ases = {};
+function asesLista_() {
+  if (_asL) return _asL; var c = CacheService.getScriptCache(), t = c.get('asesLista'); if (t) { try { return (_asL = JSON.parse(t)); } catch (e) {} }
+  _asL = lista_('asesores').map(function (a) { var o = {}; ['id', 'nombre', 'apodo', 'mail', 'email', 'activo', 'pausa'].forEach(function (k) { if (a[k] != null && a[k] !== '') o[k] = a[k]; }); return o; });
+  try { c.put('asesLista', JSON.stringify(_asL), 10800); } catch (e) { console.error(e); } return _asL;
+}
+function asesor_(id) { if (!(id in _ases)) { var x = id ? asesLista_().filter(function (a) { return a.id === id; })[0] : null; if (!x && id) { try { x = doc_(pedir_(base_() + 'asesores/' + id)); } catch (e) {} } _ases[id] = x || {}; } return _ases[id]; }
 function fechaHora_(fecha, hhmm) { return new Date(fecha + 'T' + hhmm + ':00-03:00'); }
 function dia_(fecha) { var d = fechaHora_(fecha, '12:00'); return ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d.getUTCDay()] + ' ' + (+fecha.slice(8)) + '/' + (+fecha.slice(5, 7)); }
 
@@ -70,18 +96,21 @@ function asegurarTareas_() {
   TAREAS_.forEach(function (x) { if (!hay[x.fn]) { x.crear(); console.log('Tarea programada creada: ' + x.fn); if (x.fn === 'sincronizarTokko') { try { sincronizarTokko_(); } catch (e) { console.error(e); } } } });
 }
 function revisarGuardias_() {
-  try { revisarCierres(); } catch (e) { console.error(e); }
-  try { revisarLiquidaciones(); } catch (e) { console.error(e); }
+  var bien = true;
+  try { revisarCierres(); } catch (e) { bien = false; console.error(e); }
+  try { revisarLiquidaciones(); } catch (e) { bien = false; console.error(e); }
+  if (bien) visto_('cierres');
   try { informeMensual(); } catch (e) { console.error(e); }
   try { revisarPrelistings(); } catch (e) { console.error(e); }
   try { revisarBusquedas(); } catch (e) { console.error(e); }
   try { revisarContratos(); } catch (e) { console.error(e); }
   try { avisoGuardias_(); } catch (e) { console.error(e); }
-  try { revisarRetiros(); } catch (e) { console.error(e); }
+  try { revisarRetiros(); visto_('retiros'); } catch (e) { console.error(e); }
   try { revisarCargas_(); } catch (e) { console.error(e); }
-  var cal = cal_(), ahora = new Date(), lista = guardias_(), ids = {};
-  var ases = null;
-  function asesores_() { if (!ases) { ases = lista_('asesores'); ases.forEach(function (a) { _ases[a.id] = a; }); } return ases; }
+  /* guardias de hoy en adelante: si alguien tocó algo, enseguida; si no, una pasada por hora (recordatorios y bajas) */
+  var tocadas = cambios_('guardias').length; if (!tocadas && !cada_('guardias', 1)) return; if (tocadas) cada_('guardias', 0);
+  var cal = cal_(), ahora = new Date(), lista = buscar_('guardias', [['fecha', '>=', Utilities.formatDate(ahora, 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd')]]), ids = {};
+  var asesores_ = asesLista_;
   lista.forEach(function (g) {
     ids[g.id] = true;
     /* 0) si la guardia cambió de asesor, se cancela la invitación anterior */
@@ -125,13 +154,14 @@ function revisarGuardias_() {
   });
   /* 3) si alguien se dio de baja, se borra el evento */
   [cal, CalendarApp.getDefaultCalendar()].forEach(function (c) { c.getEvents(ahora, new Date(ahora.getTime() + 90 * 864e5)).forEach(function (ev) { var id = ev.getTag('guardiaId'); if (id && !ids[id]) ev.deleteEvent(); }); });
+  visto_('guardias');
 }
 
 /* ---------- aviso de cierres nuevos ---------- */
 function revisarCierres() {
   if (!MAIL_CIERRES || /COMPLETAR|__/.test(MAIL_CIERRES)) return;
   var desde = PropertiesService.getScriptProperties().getProperty('cierresDesde') || new Date().toISOString();
-  lista_('cierres').forEach(function (c) {
+  cambios_('cierres').forEach(function (c) {
     if (!c.creado || c.creado < desde || c.avisoMail) return;
     var ases = (c.asesores || []).map(function (a) { var x = asesor_(a && a.id); return x.nombre || x.apodo || ''; }).filter(String).join(' y ') || 'Sin asesor';
     var mon = c.moneda || 'U$S', valor = c.valor ? mon + ' ' + Number(c.valor).toLocaleString('es-AR') : '-';
@@ -170,7 +200,7 @@ function liqHtml_(it) {
     iva + '<p style="margin:20px 0 0;font-size:13px;color:#5b6275">Cualquier duda sobre la liquidación, consultá con la oficina.</p></div></div>';
 }
 function revisarLiquidaciones() {
-  lista_('cierres').forEach(function (c) {
+  cambios_('cierres').forEach(function (c) {
     if (!c.liqMail || !c.liqMail.items || c.liqMailEnviado) return;
     c.liqMail.items.forEach(function (it) {
       if (!it.mail) return;
@@ -257,7 +287,8 @@ var MOTIVOS_ = { precio: 'no aceptó el valor de la tasación', comision: 'no ac
 function revisarPrelistings() {
   var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
   var hora = +Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'H'); if (hora < 9) return;
-  lista_('prelistings').forEach(function (p) {
+  if (!cada_('prelistings', 3)) return;
+  buscar_('prelistings', [['proximo', '>=', '2020-01-01'], ['proximo', '<=', hoy]]).forEach(function (p) {
     if (!p.proximo || p.proximo > hoy || p.resultado === 'cap' || p.resultado === 'baja' || p.recMail === p.proximo) return;
     var a = asesor_(p.ase), mail = a.mail || a.email || ''; if (!mail || a.activo === false) return;
     var ult = (p.hist || []).slice(-1)[0];
@@ -280,7 +311,8 @@ function revisarBusquedas() {
   var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
   var hora = +Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'H'); if (hora < 9) return;
   var cerr = { reservo: 1, afuera: 1, baja: 1 };
-  lista_('actividad').forEach(function (b) {
+  if (!cada_('busquedas', 3)) return;
+  buscar_('actividad', [['proximo', '>=', '2020-01-01'], ['proximo', '<=', hoy]]).forEach(function (b) {
     if (b.tipo !== 'busqueda' || !b.proximo || b.proximo > hoy || b.recMail === b.proximo || cerr[b.etapa] || /comp|afuera|baja/.test(b.estado || '')) return;
     var a = asesor_(b.ase), mail = a.mail || a.email || ''; if (!mail || a.activo === false) return;
     var ult = (b.hist || []).slice(-1)[0];
@@ -298,6 +330,7 @@ function revisarBusquedas() {
 function revisarContratos() {
   var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
   var hora = +Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'H'); if (hora < 9) return;
+  if (!cada_('contratos', 12)) return;
   lista_('asesores').forEach(function (a) {
     var c = String(a.contrato || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(c) || a.activo === false) return;
     var aniv = String(+c.slice(0, 4) + 1) + c.slice(4);
@@ -417,7 +450,7 @@ function sincronizarTokko_() {
   if (props.getProperty('tkHuella') === huella && Date.now() - (+props.getProperty('tkPase') || 0) < 6 * 36e5) { tokkoMarca_(out.length); return; }
   // asesores: por nombre de Tokko asignado a mano, por mail o por nombre
   var mapa = conf.tokkoMap || {}, porMail = {}, porNom = {};
-  lista_('asesores').forEach(function (a) { if (a.mail) porMail[String(a.mail).toLowerCase()] = a.id; var k = normTxt_(a.nombre || a.apodo || ''); if (k && !porNom[k]) porNom[k] = a.id; });
+  asesLista_().forEach(function (a) { if (a.mail) porMail[String(a.mail).toLowerCase()] = a.id; var k = normTxt_(a.nombre || a.apodo || ''); if (k && !porNom[k]) porNom[k] = a.id; });
   function aseDe(p) { return mapa[p.prod] || (p.pmail && porMail[p.pmail]) || (p.prod && porNom[normTxt_(p.prod)]) || ''; }
   var exist = {}; lista_('captaciones').forEach(function (c) { exist[c.id] = c; });
   var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd'), visto = {}, writes = [], nNew = 0, nUpd = 0, nBaja = 0;
@@ -478,7 +511,7 @@ function tkIndice_(key, conf) {
     return { i: p.id, s: +p.status || 0, a: [p.producer && p.producer.id, p.lead_receiver_user && p.lead_receiver_user.id].filter(function (x, k, L) { return x && L.indexOf(x) === k; }), o: (p.operations || []).map(function (x) { return normTxt_(x.operation_type).slice(0, 6); }), z: z, t: tkTipo_(p.type && p.type.name), d: String(p.address || p.real_address || p.fake_address || p.publication_title || '').slice(0, 60) };
   });
   var ase = { mail: {}, nom: {}, map: conf.tokkoMap || {} };
-  lista_('asesores').forEach(function (a) { if (a.mail) ase.mail[String(a.mail).toLowerCase()] = a.id; [a.nombre, a.apodo].forEach(function (n) { var k = normTxt_(n || ''); if (k && !ase.nom[k]) ase.nom[k] = a.id; }); });
+  asesLista_().forEach(function (a) { if (a.mail) ase.mail[String(a.mail).toLowerCase()] = a.id; [a.nombre, a.apodo].forEach(function (n) { var k = normTxt_(n || ''); if (k && !ase.nom[k]) ase.nom[k] = a.id; }); });
   var ix = { p: props, a: ase };
   try { c.put('tkIndice', JSON.stringify(ix), 3600); } catch (e) { console.warn('Índice sin caché: ' + e.message); }
   // estado de cada propiedad en Tokko (1 tasación, 2 disponible, 3 reservada, 4 no disponible): lo usa la carga de propiedades
@@ -649,7 +682,7 @@ var RET_QUE_ = { reserva: 'la reserva', refuerzo: 'el refuerzo', ambos: 'la rese
 var RET_PARA_ = { firma: 'llevarlo a la firma', devolucion: 'una devolución', propietario: 'entregarlo al propietario', otro: 'otro motivo' };
 function revisarRetiros() {
   var yo = Session.getEffectiveUser().getEmail();
-  lista_('retiros').forEach(function (x) {
+  cambios_('retiros').forEach(function (x) {
     var f = x.fecha ? String(x.fecha).split('-').reverse().join('/') : '-', cuando = f + (x.hora ? ' desde las ' + x.hora + ' hs' : '');
     var qq = RET_QUE_[x.que] || 'dinero', deQ = /^el /.test(qq) ? 'del ' + qq.slice(3) : 'de ' + qq, que = (x.tipo === 'cambio' ? 'hacer el cambio ' + deQ : 'retirar ' + qq) + (x.monto ? ' (' + x.monto + ')' : '');
     var nom = x.aseNom || (asesor_(x.ase).nombre || 'Un asesor');

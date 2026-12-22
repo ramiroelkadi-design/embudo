@@ -11763,7 +11763,7 @@ button.hbar.on .hbar-l, .cs-ase-r.on .cs-ase-n { font-weight: 700; color: var(--
   function guaDb() { return gDb || (typeof aseDb !== 'undefined' ? aseDb : null); }
   function guaSet(id, data) {
     var x = Object.assign({}, data, { id: id }); G.guardias = G.guardias.filter(function (g) { return g.id !== id; }).concat([x]);
-    var db = guaDb(); if (db) return db.collection('guardias').doc(id).set(JSON.parse(JSON.stringify(data))).catch(function () { toast('No se pudo guardar la guardia. Revisá las reglas de Firestore.', { kind: 'error' }); });
+    var db = guaDb(); if (db) return db.collection('guardias').doc(id).set(JSON.parse(JSON.stringify(Object.assign({}, data, { actualizado: new Date().toISOString() })))).catch(function () { toast('No se pudo guardar la guardia. Revisá las reglas de Firestore.', { kind: 'error' }); });
     gSaveLocal('guardias');
   }
   function guaDel(id) {
