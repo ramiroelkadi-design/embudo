@@ -14860,7 +14860,7 @@ var AYU = [
     tips: ['Tokko no informa por su conexión qué propiedad consultó cada persona: se deduce por zona, operación, tipo y asesor. Al traer las estadísticas queda la propiedad exacta, con el mensaje.'] },
   { id: 'adm-est', a: 'adm', tema: 'Captaciones y tasaciones', t: '¿Cómo veo las visualizaciones de Zonaprop y Mercado Libre?', vista: 'cap', img: 'adm-est',
     r: 'En Captaciones → «Estadísticas». Se actualizan con un botón desde Tokko; con una vez por semana alcanza.',
-    p: ['Tocá «Actualizar visualizaciones» y, en la pestaña de Tokko, el favorito «★ Juntos en Tokko».', 'Esperá uno o dos minutos. Solo lee: en Tokko no cambia nada.', '«Se ve poco» y «La miran y no consultan» salen de comparar con avisos parecidos, según Zonaprop.', '«Para el propietario» arma el texto con las vistas y las consultas, para mandarlo por WhatsApp.'] },
+    p: ['Tocá «Actualizar visualizaciones» y, en la pestaña de Tokko, el favorito «★ Juntos en Tokko».', 'Esperá un par de minutos (la primera vez, unos cinco). Solo lee: en Tokko no cambia nada.', 'Cada aviso dice cómo viene: «Anda bien», «Sin consultas en 30 días», «Se ve poco» o «La miran y no consultan», con qué conviene hacer. La comparación con avisos parecidos es de Zonaprop.', '«Para el propietario» arma el texto con las vistas y las consultas, para mandarlo por WhatsApp.'] },
   { id: 'adm-cap', a: 'adm', tema: 'Captaciones y tasaciones', t: '¿Cómo se actualizan las captaciones de Tokko?', vista: 'cap',
     r: 'Se sincronizan solas cada 10 minutos desde Google, aunque nadie tenga abierta la plataforma.',
     p: ['Cada propiedad de Tokko se asocia al asesor según el productor.', 'Si una propiedad no aparece, usá «¿No aparece? Buscala por dirección o código»: te dice si está y con qué productor figura.', 'Tokko solo comparte las propiedades con publicación web activada.'] },
@@ -15550,7 +15550,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
     if (!all.length) return el('div', { class: 'tk-pane' }, el('div', { class: 'empty' }, el('h2', { text: ofi ? 'Todavía no hay consultas' : 'Todavía no tenés consultas' }), el('p', { text: 'Las consultas que entran a Tokko desde Zonaprop, Mercado Libre, Argenprop y los demás portales aparecen acá solas, a los pocos minutos.' })));
     var per = all.filter(function (x) { return x.f >= desde; }), n = consCuenta(all, D), ant = consCuenta(all, D * 2, D), sin = per.filter(function (x) { return consG(x) === 'sin'; });
     var hayAnt = all.length && all[all.length - 1].f < isoDia(D * 2 - 3), dif = hayAnt && ant ? n / ant - 1 : null;
-    var act = (aid ? (window.ASE_MODE && window.ASE_MODE.portal ? (window.ASE_MODE.portal.cap || []) : capDe(aid)) : capAct()).filter(function (p) { return p.estado !== 'baja'; }), conC = {};
+    var act = (aid ? (window.ASE_MODE && window.ASE_MODE.portal ? (window.ASE_MODE.portal.cap || []) : capDe(aid)) : capUnicas(capAct())).filter(function (p) { return p.estado !== 'baja'; }), conC = {}, sd = per.filter(function (x) { return x.sd; }).length;
     per.forEach(function (x) { if (x.tid) conC[x.tid] = 1; });
     var sinC = act.filter(function (p) { return !conC[p.tid] && (capAge(p) || 0) >= Math.min(D, 30); });
     var por = {}; per.forEach(function (x) { (x.p.length ? x.p.map(cpNom) : ['Otro']).slice(0, 1).forEach(function (p) { por[p] = (por[p] || 0) + 1; }); });
@@ -15559,17 +15559,17 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
     var dSel = el('div', { class: 'onb-chips', role: 'group', 'aria-label': 'Período' }, [[7, '7 días'], [30, '30 días'], [90, '90 días'], [180, '6 meses']].map(function (d) { return el('button', { type: 'button', class: 'chip' + (D === d[0] ? ' on' : ''), 'aria-pressed': String(D === d[0]), onclick: function () { set('dias', d[0]); }, text: d[1] }); }));
     var kp = el('div', { class: 'kpis' },
       kpi('Consultas', String(n), dif == null ? (D === 180 ? 'Desde el ' + dmy(all[all.length - 1].f) : 'En los últimos ' + D + ' días') : (dif >= 0 ? '+' : '−') + pctTxt(Math.abs(dif), 0) + ' que los ' + D + ' días anteriores'),
-      kpi('Sin contactar', String(sin.length), per.length ? pctTxt(sin.length / per.length, 0) + ' de las personas que consultaron, según Tokko' : '', { cls: sin.length ? 'kpi-warn' : '', onclick: function () { set('est', 'sin'); } }),
+      per.length && sd > per.length * 0.5 ? kpi('Sin contactar', '–', 'El estado de cada una llega de Tokko con la próxima actualización') : kpi('Sin contactar', String(sin.length), per.length ? pctTxt(sin.length / per.length, 0) + ' de las personas que consultaron, según Tokko' : '', { cls: sin.length ? 'kpi-warn' : '', onclick: function () { set('est', 'sin'); } }),
       kpi('Portal que más trae', pk[0] || '–', pk[0] ? pctTxt(por[pk[0]] / per.length, 0) + ' de las consultas' : ''),
       kpi('Publicadas sin consultas', String(sinC.length), 'De ' + act.length + ' publicadas' + (D >= 30 ? '' : ', en ' + D + ' días')));
     var c1 = el('section', { class: 'g-sec g-card' }, el('h3', { class: 'g-sec-h', text: 'Consultas por semana' }), barrasSem(all, isMobile() ? 8 : 12));
     var c2 = el('section', { class: 'g-sec g-card' }, el('h3', { class: 'g-sec-h', text: 'De dónde vienen' }), el('div', { class: 'hbars' }, pk.slice(0, 6).map(function (k) { return el('button', { type: 'button', class: 'hbar' + (gC.por === k ? ' on' : ''), title: 'Ver solo las de ' + k, onclick: function () { set('por', gC.por === k ? '' : k); } }, el('span', { class: 'hbar-l', text: k }), el('span', { class: 'hbar-t' }, el('i', { style: 'width:' + Math.max(2, Math.round(por[k] * 100 / mx)) + '%;background:' + (CP_COL[k] || 'var(--accent)') })), el('b', { text: String(por[k]) })); })));
     var porAse = null;
     if (ofi) {
-      var A = {}; per.forEach(function (x) { var k = x.ase || ''; A[k] = A[k] || { n: 0, s: 0 }; A[k].n++; if (consG(x) === 'sin') A[k].s++; });
+      var A = {}; per.forEach(function (x) { var k = x.ase || ''; A[k] = A[k] || { n: 0, s: 0, d: 0 }; A[k].n++; if (x.sd) A[k].d++; if (consG(x) === 'sin') A[k].s++; });
       var ks = Object.keys(A).sort(function (a, b) { return A[b].n - A[a].n; });
       porAse = el('section', { class: 'g-sec g-card cs-ases' }, el('div', { class: 'g-card-h' }, el('h3', { class: 'g-sec-h', text: 'Por asesor' }), el('span', { class: 'sm', text: 'Personas que consultaron en el período' })),
-        el('div', { class: 'cs-ase-l' }, ks.map(function (k) { var a = A[k], w = a.n ? a.s / a.n : 0; return el('button', { type: 'button', class: 'cs-ase-r' + (gC.ase === (k || '_sin') ? ' on' : ''), onclick: function () { set('ase', gC.ase === (k || '_sin') ? '' : (k || '_sin')); } }, el('span', { class: 'cs-ase-n' }, k ? aseAv(k) : null, k ? aseName(k) : 'Sin asesor vinculado'), el('span', { class: 'cs-ase-b', title: a.s + ' sin contactar de ' + a.n }, el('i', { style: 'width:' + Math.round((1 - w) * 100) + '%' })), el('b', { text: String(a.n) }), el('span', { class: 'sm' + (w > 0.5 && a.s > 3 ? ' warn' : ''), text: a.s ? a.s + ' sin contactar' : 'todas contactadas' })); })));
+        el('div', { class: 'cs-ase-l' }, ks.map(function (k) { var a = A[k], w = a.n ? a.s / a.n : 0; return el('button', { type: 'button', class: 'cs-ase-r' + (gC.ase === (k || '_sin') ? ' on' : ''), onclick: function () { set('ase', gC.ase === (k || '_sin') ? '' : (k || '_sin')); } }, el('span', { class: 'cs-ase-n' }, k ? aseAv(k) : null, k ? aseName(k) : 'Sin asesor vinculado'), el('span', { class: 'cs-ase-b', title: a.s + ' sin contactar de ' + a.n }, el('i', { style: 'width:' + Math.round((1 - w - a.d / a.n) * 100) + '%' })), el('b', { text: String(a.n) }), el('span', { class: 'sm' + (w > 0.5 && a.s > 3 ? ' warn' : ''), text: a.d === a.n ? 'estado en Tokko' : a.s ? a.s + ' sin contactar' : 'todas contactadas' })); })));
     }
     var q = norm(gC.q), L = per.filter(function (x) {
       if (gC.est !== 'todas' && consG(x) !== gC.est) return false;
@@ -15603,14 +15603,15 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
     o.por = {}; r.forEach(function (x) { var k = cpNom(x.p[0]); o.por[k] = (o.por[k] || 0) + x.fs.length; });
     o.dias = capAge(p) || 0; o.diag = estDiag(o); return o;
   }
-  /* lectura simple: compara con avisos parecidos (lo informa Zonaprop) */
+  /* lectura simple de cada aviso: primero lo que pasó (consultas del último mes) y después cómo se ve contra los parecidos */
   function estDiag(o) {
-    var z = o.z, dias = o.dias;
-    if (dias < 7) return ['muted', 'Recién publicada', 'Lleva menos de una semana: todavía no hay datos suficientes.'];
-    if (z && +z.sv && +z.v < z.sv * 0.6) return ['warn', 'Se ve poco', 'Tiene menos visualizaciones que los avisos parecidos (' + fmtN(z.v) + ' contra ' + fmtN(Math.round(z.sv)) + '). Suele mejorar cambiando la foto de portada y el título, o destacando el aviso.'];
-    if (z && +z.v >= 60 && +z.si && (+z.i || 0) < z.si * 0.6 && o.c30 < 4) return ['warn', 'La miran y no consultan', 'La ven tanto o más que a los avisos parecidos, pero consultan menos (' + (z.i || 0) + ' interesados contra ' + fmtN(Math.round(z.si)) + '). Conviene revisar el precio, las fotos y la descripción.'];
-    if (!o.c30 && dias >= 30) return ['late', 'Sin consultas en 30 días', 'Conviene hablar con el propietario: precio, fotos o disponibilidad.'];
-    if (o.c30 >= 4 || (z && +z.si && +z.i >= z.si)) return ['ok', 'Anda bien', 'Recibe consultas al ritmo de los avisos parecidos o mejor.'];
+    var z = o.z, dias = o.dias, hay = consAll().length > 0, v = o.vistas, porDia = dias ? v / dias : 0, enDias = v ? fmtN(v) + ' vistas en ' + dias + ' días' : '';
+    if (dias < 7) return ['muted', 'Recién publicada', ''];
+    if (o.c30 >= 4) return ['ok', 'Anda bien', ''];
+    if (hay && !o.c30 && dias >= 30) return ['late', 'Sin consultas en 30 días', !v ? 'Conviene hablar con el propietario: precio, fotos o disponibilidad.' : porDia < 1.6 ? enDias + ': la ven poco. Suele mejorar con otra portada y otro título, o destacando el aviso.' : enDias + ': la miran, pero nadie consulta. Conviene revisar el precio y las fotos con el propietario.'];
+    if (z && +z.sv && +z.v < z.sv * 0.6) return ['warn', 'Se ve poco', 'En Zonaprop tiene ' + fmtN(z.v) + ' vistas y los avisos parecidos, ' + fmtN(Math.round(z.sv)) + '. Suele mejorar con otra portada y otro título, o destacando el aviso.'];
+    if (z && +z.v >= 100 && +z.si >= 1.6 && (+z.i || 0) < z.si * 0.4 && o.c30 < 3) return ['warn', 'La miran y no consultan', enDias + (o.c30 ? ' y ' + o.c30 + (o.c30 === 1 ? ' consulta' : ' consultas') + ' en el último mes' : '') + '. Los avisos parecidos reciben más: conviene revisar el precio, las fotos y la descripción.'];
+    if (o.c30 >= 2 && z && +z.si && +z.i >= z.si) return ['ok', 'Anda bien', ''];
     return ['muted', 'Normal', ''];
   }
   function estNum(v, sub, t) { return el('span', { class: 'es-n', title: t || null }, el('b', { text: v == null ? '–' : fmtN(v) }), el('span', { class: 'sm', text: sub })); }

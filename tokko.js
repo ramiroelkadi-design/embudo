@@ -245,16 +245,18 @@
   }
   async function traer() {
     if (ocupado) return; ocupado = true; var bar = el('i'), tx = el('p', { text: 'Leyendo las publicaciones…' });
-    pinta(tx, el('div', { class: 'ba' }, bar), el('p', { class: 'sm', text: 'Tarda uno o dos minutos. Solo lee: en Tokko no cambia nada.' }));
+    pinta(tx, el('div', { class: 'ba' }, bar), el('p', { class: 'sm', text: (+EST.exN ? 'Tarda un par de minutos.' : 'La primera vez tarda unos cinco minutos; después, un par.') + ' Podés seguir en otra pestaña. Solo lee: en Tokko no cambia nada.' }));
     function av(p, t) { bar.style.width = Math.round(p * 100) + '%'; if (t) tx.textContent = t; }
     try {
       var R = {}, PUB = [], fallo = 0, PT = [[4, 'z'], [1, 'm']];
-      for (var a = 0; a < PT.length; a++) for (var off = 0; off < 2000; off += 100) {
-        var j = await leer('/portals/api/v1/publication/?portal_id=' + PT[a][0] + '&limit=100&offset=' + off, 'json'), O = j.objects || [];
-        O.forEach(function (o) { if (o.property_id && o.has_stats) PUB.push({ k: PT[a][1], por: PT[a][0], id: o.id, tid: o.property_id, o: o }); }); if (O.length < 100) break;
-      }
+      await Promise.all(PT.map(async function (pt) {
+        for (var off = 0; off < 2000; off += 100) {
+          var j = await leer('/portals/api/v1/publication/?portal_id=' + pt[0] + '&limit=100&offset=' + off, 'json'), O = j.objects || [];
+          O.forEach(function (o) { if (o.property_id && o.has_stats) PUB.push({ k: pt[1], por: pt[0], id: o.id, tid: o.property_id, o: o }); }); if (O.length < 100) break;
+        }
+      }));
       var hechas = 0;
-      await enTandas(PUB, 3, async function (p) {
+      await enTandas(PUB, 5, async function (p) {
         try {
           var s = (await leer('/portals/' + p.por + '/publication/' + p.id + '/stats_detail/', 'json')).stats || {}, v = s.views || {}, i = s.interested || {}, e = s.exposure || {}, x = { v: n0(v.total), i: n0(i.total), w: n0(i.whatsapp_contacts) }, u = [].concat(p.o.url || [])[0];
           if (p.k === 'z') { x.e = n0(e.total); x.f = n0(i.form_contacts); x.s = n0(i.seen_phone_contacts); x.pf = String(s.performance || ''); x.sv = n0(v.segment); x.si = n0(i.segment); var c = consejos(p.o.quality); if (c.length) x.c = c; if (p.o.quality && p.o.quality.quality_percentage != null) x.q = Math.round(p.o.quality.quality_percentage); }
