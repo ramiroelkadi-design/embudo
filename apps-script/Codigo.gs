@@ -78,6 +78,7 @@ function revisarGuardias_() {
   try { revisarContratos(); } catch (e) { console.error(e); }
   try { avisoGuardias_(); } catch (e) { console.error(e); }
   try { revisarRetiros(); } catch (e) { console.error(e); }
+  try { revisarCargas_(); } catch (e) { console.error(e); }
   var cal = cal_(), ahora = new Date(), lista = guardias_(), ids = {};
   var ases = null;
   function asesores_() { if (!ases) { ases = lista_('asesores'); ases.forEach(function (a) { _ases[a.id] = a; }); } return ases; }
@@ -625,6 +626,22 @@ function avisoGuardias_(forzarHoy, soloAMi) {
 }
 /** Prueba: te manda solo a vos el aviso que saldría el próximo día 20. */
 function probarAvisoGuardias() { var h = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-'); avisoGuardias_(h + '20', true); }
+
+/* ======================= Propiedades que cargan los asesores ======================= */
+// Avisa a la oficina cuando un asesor manda una propiedad para revisar (o la vuelve a mandar corregida).
+function revisarCargas_() {
+  var q = { from: [{ collectionId: 'cargas' }], where: { fieldFilter: { field: { fieldPath: 'estado' }, op: 'EQUAL', value: { stringValue: 'revision' } } }, limit: 50,
+    select: { fields: ['estado', 'ase', 'dir', 'ops', 'zona', 'envT', 'avisoOfi', 'obs'].map(function (k) { return { fieldPath: k }; }) } };
+  var r = pedir_(base_().replace(/\/documents\/$/, '/documents:runQuery'), { method: 'post', payload: JSON.stringify({ structuredQuery: q }) }), yo = Session.getEffectiveUser().getEmail();
+  r.filter(function (x) { return x.document; }).map(function (x) { return doc_(x.document); }).forEach(function (c) {
+    if (!c.envT || c.avisoOfi === c.envT) return;
+    var d = c.dir || {}, o = c.ops || {}, dir = [d.calle, d.nro || (d.lote ? 'lote ' + d.lote : '')].filter(Boolean).join(' ') + (d.piso ? ', piso ' + d.piso : '') + (d.depto ? ' ' + d.depto : ''), nom = asesor_(c.ase).nombre || 'Un asesor';
+    var op = [['v', 'venta'], ['a', 'alquiler']].filter(function (x) { return o[x[0]] && o[x[0]].on; }).map(function (x) { var y = o[x[0]]; return x[1] + (y.p ? ' ' + (y.m || '') + ' ' + String(Math.round(y.p)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''); }).join(' y ');
+    MailApp.sendEmail({ to: yo, name: 'Juntos Gestión', subject: ((c.obs || []).length ? 'Propiedad corregida: ' : 'Propiedad para revisar: ') + dir + ' · ' + nom,
+      body: nom + ((c.obs || []).length ? ' corrigió lo que se le pidió y volvió a mandar ' : ' cargó ') + dir + (c.zona && c.zona.n ? ', ' + c.zona.n : '') + (op ? ' (' + op + ')' : '') + '.\n\nRevisala y pasala a Tokko desde Juntos Gestión → Captaciones → Cargar propiedad:\n' + LINK_PLATAFORMA });
+    marcar_(c.id, { avisoOfi: c.envT }, 'cargas');
+  });
+}
 
 /* ======================= Pedidos de retiro o cambio de dinero ======================= */
 // Avisa a la oficina cuando un asesor pide retirar dinero de una reserva, y al asesor cuando la oficina responde.
