@@ -102,6 +102,48 @@ service cloud.firestore {
     match /ajustes/iaAse {
       allow read: if esAsesor();
     }
+    // Claves públicas de la tarea automática: con ellas cada teléfono activa sus avisos.
+    match /ajustes/llaves {
+      allow read: if esAsesor();
+    }
+
+    // MI DÍA: informes mandados, vencimientos, dueños y perfil de cada asesor. Lo escriben él y la oficina.
+    match /dia/{aseId} {
+      allow read, write: if esAsesor() && aseId == miAsesorId();
+    }
+    // PROPIETARIOS: los trae la tarea automática de Tokko. Cada asesor lee solo los de sus propiedades.
+    match /propis/{aseId} {
+      allow read: if esAsesor() && aseId == miAsesorId();
+    }
+    // LLAMADOS Y VISITAS A LA OFICINA: los carga recepción. El asesor ve los suyos y anota solo su seguimiento («s»).
+    match /llamados/{id} {
+      allow read, write: if esRecep();
+      allow read: if esAsesor() && resource.data.ase == miAsesorId();
+      allow update: if esAsesor() && resource.data.ase == miAsesorId() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['s']);
+    }
+    // DUEÑOS DIRECTOS: quién está trabajando cada aviso (solo eso: ni teléfono ni precio). Libera a los 90 días.
+    match /duenos/{k} {
+      function dia(t) { return timestamp.date(int(t.split('-')[0]), int(t.split('-')[1]), int(t.split('-')[2])); }
+      function mio() { return request.resource.data.a == miAsesorId() && request.resource.data.keys().hasOnly(['a', 'n', 't']); }
+      allow get: if esAsesor();
+      allow create: if esAsesor() && mio();
+      allow update: if esAsesor() && mio() && (resource.data.a == miAsesorId() || dia(resource.data.t) < request.time - duration.value(90, 'd'));
+    }
+    // PEDIDOS A LA TAREA AUTOMÁTICA: nadie más que la oficina los lee. El asesor avisa solo por algo suyo; el texto lo arma la tarea.
+    match /cola/{id} {
+      function pedido() { return request.resource.data; }
+      allow create: if esRecep() && pedido().k in ['push', 'avd'];
+      allow create: if esAsesor() && pedido().keys().hasOnly(['k', 'id', 't']) && (
+        pedido().k == 'avd'
+        || (pedido().k in ['tk', 'apr'] && get(/databases/$(database)/documents/cargas/$(pedido().id)).data.ase == miAsesorId())
+        || (pedido().k == 'ret' && get(/databases/$(database)/documents/retiros/$(pedido().id)).data.ase == miAsesorId()));
+    }
+    // TELÉFONOS QUE RECIBEN AVISOS: cada uno maneja los suyos.
+    match /dispositivos/{id} {
+      allow read, delete: if (esAsesor() && resource.data.a == miAsesorId()) || (esRecep() && resource.data.a.matches('of:.*'));
+      allow create: if (esAsesor() && request.resource.data.a == miAsesorId()) || (esRecep() && request.resource.data.a.matches('of:.*'));
+      allow update: if (esAsesor() && request.resource.data.a == miAsesorId()) || (esRecep() && request.resource.data.a.matches('of:.*'));
+    }
 
     // CONSULTAS DE TOKKO: las trae la tarea automática. Cada asesor ve solo las suyas.
     match /consultas/{id} {
@@ -113,12 +155,20 @@ service cloud.firestore {
     match /tkfichas/{tid} {
       allow read: if esAsesor() && resource.data.ase == miAsesorId();
     }
-    // CARGA DE PROPIEDADES: cada asesor arma las suyas y las cambia mientras la oficina no las aprueba. No puede aprobarlas.
+    // CARGA DE PROPIEDADES: las nuevas las arma cada asesor y las aprueba la oficina (él no puede aprobarlas).
+    // En las suyas que ya están en Tokko, los cambios y las bajas van directo; volver a publicar también lo aprueba la oficina.
     match /cargas/{id} {
+      function fichaMia() { return get(/databases/$(database)/documents/tkfichas/$(string(request.resource.data.ed))).data; }
+      function directo() {
+        return request.resource.data.estado == 'aprobada' && request.resource.data.get('ed', 0) > 0
+          && fichaMia().ase == miAsesorId() && (request.resource.data.get('est', 2) != 2 || fichaMia().get('st', 2) == 2);
+      }
       allow read: if esAsesor() && resource.data.ase == miAsesorId();
-      allow create: if esAsesor() && request.resource.data.ase == miAsesorId() && request.resource.data.estado in ['borrador', 'revision'];
+      allow create: if esAsesor() && request.resource.data.ase == miAsesorId() && (request.resource.data.estado in ['borrador', 'revision'] || directo());
       allow update: if esAsesor() && resource.data.ase == miAsesorId() && request.resource.data.ase == miAsesorId()
-        && resource.data.estado in ['borrador', 'revision', 'observada'] && request.resource.data.estado in ['borrador', 'revision', 'observada'];
+        && (resource.data.estado in ['borrador', 'revision', 'observada'] || (resource.data.estado == 'aprobada' && resource.data.get('ed', 0) > 0))
+        && request.resource.data.get('ed', 0) == resource.data.get('ed', 0)
+        && (request.resource.data.estado in ['borrador', 'revision', 'observada'] || directo());
       allow delete: if esAsesor() && resource.data.ase == miAsesorId() && resource.data.estado in ['borrador', 'observada'];
     }
     // Fotos y documentación de esas cargas (se borran cuando la propiedad ya está en Tokko).
