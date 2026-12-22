@@ -1,14 +1,31 @@
-# Publica las reglas de Firestore cuando cambia firestore.rules (o a mano desde la pestaña Actions).
+# Prueba las reglas de Firestore en un emulador y, si está todo bien, las publica. Corre cuando cambia firestore.rules
+# (o a mano desde la pestaña Actions; en otra rama que no sea main, solo las prueba).
 # Los mails del equipo no están en el repositorio: salen de los secretos EQUIPO_MAILS y RECEP_MAILS.
 name: Publicar reglas de Firestore
 on:
   push:
-    branches: [main]
-    paths: [firestore.rules, firebase.json, .github/workflows/reglas-firestore.yml]
+    branches: [main, prueba-reglas]
+    paths: [firestore.rules, firebase.json, .github/workflows/reglas-firestore.yml, .github/pruebas/reglas.mjs]
   workflow_dispatch:
-concurrency: reglas-firestore
+concurrency: reglas-firestore-${{ github.ref }}
+permissions:
+  contents: read
 jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Probar quién puede qué
+        run: |
+          sed -i "s/__EQUIPO__/'oficina@prueba.test'/; s/__RECEP__/'recepcion@prueba.test'/" firestore.rules
+          npx --yes firebase-tools@13 emulators:exec --only firestore --project demo-juntos "node .github/pruebas/reglas.mjs"
   deploy:
+    needs: probar
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

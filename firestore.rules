@@ -113,12 +113,20 @@ service cloud.firestore {
     match /tkfichas/{tid} {
       allow read: if esAsesor() && resource.data.ase == miAsesorId();
     }
-    // CARGA DE PROPIEDADES: cada asesor arma las suyas y las cambia mientras la oficina no las aprueba. No puede aprobarlas.
+    // CARGA DE PROPIEDADES: las nuevas las arma cada asesor y las aprueba la oficina (él no puede aprobarlas).
+    // En las suyas que ya están en Tokko, los cambios y las bajas van directo; volver a publicar también lo aprueba la oficina.
     match /cargas/{id} {
+      function fichaMia() { return get(/databases/$(database)/documents/tkfichas/$(string(request.resource.data.ed))).data; }
+      function directo() {
+        return request.resource.data.estado == 'aprobada' && request.resource.data.get('ed', 0) > 0
+          && fichaMia().ase == miAsesorId() && (request.resource.data.get('est', 2) != 2 || fichaMia().get('st', 2) == 2);
+      }
       allow read: if esAsesor() && resource.data.ase == miAsesorId();
-      allow create: if esAsesor() && request.resource.data.ase == miAsesorId() && request.resource.data.estado in ['borrador', 'revision'];
+      allow create: if esAsesor() && request.resource.data.ase == miAsesorId() && (request.resource.data.estado in ['borrador', 'revision'] || directo());
       allow update: if esAsesor() && resource.data.ase == miAsesorId() && request.resource.data.ase == miAsesorId()
-        && resource.data.estado in ['borrador', 'revision', 'observada'] && request.resource.data.estado in ['borrador', 'revision', 'observada'];
+        && (resource.data.estado in ['borrador', 'revision', 'observada'] || (resource.data.estado == 'aprobada' && resource.data.get('ed', 0) > 0))
+        && request.resource.data.get('ed', 0) == resource.data.get('ed', 0)
+        && (request.resource.data.estado in ['borrador', 'revision', 'observada'] || directo());
       allow delete: if esAsesor() && resource.data.ase == miAsesorId() && resource.data.estado in ['borrador', 'observada'];
     }
     // Fotos y documentación de esas cargas (se borran cuando la propiedad ya está en Tokko).

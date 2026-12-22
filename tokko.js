@@ -196,7 +196,7 @@
     var ok = ED && (ED.X[u] === 1 || ED.R.some(function (r) { var m = r[0].exec(u), id = m && (m[1] || m[2] || m[3]); return !!id && ED[r[1]][id] === 1; }));
     if (!ok) throw new Error('Candado: eso no está en el cambio aprobado.'); return manda(u, o);
   }
-  function tituloU(i, v) { return '/property/' + i + '/update_publication_title?publication_title=' + encodeURIComponent(llano(v)); }
+  function tituloU(i, v) { return '/property/' + i + '/update_publication_title?title=' + encodeURIComponent(llano(v).trim().slice(0, 100)); }
   function dicho(t) { return ((/message['"]?\s*:\s*(['"])(.*?)\1/.exec(t) || [])[2] || '').replace(/<[^>]+>/g, ' ').trim(); }
   async function campoED(k, v) { var r = await escribirED('/property/' + ED.id + '/?' + k + '=:)', { method: 'POST', body: forma({ value: k === 'division_and_zipcode' ? v : llano(v) }) }), t = (await r.text()).trim(); if (k !== 'division_and_zipcode' && t && t.length < 300 && !/^</.test(t)) throw new Error(t.replace(/^"|"$/g, '')); }
   async function fotosDe(i) { return (await leer('/multiuploader/property/' + i + '/photo/list', 'json')).map(function (x) { var d = x.data || {}; return { id: +x.id, u: d.url || x.url || x.file, pl: /action-active/.test(d.is_blueprint || '') }; }); }
@@ -231,7 +231,7 @@
     if (s.t === 'op') { await escribirED(B + '?' + s.q + '=' + s.v); return; }
     if (s.t === 'campo') return campoED(s.c, s.v);
     if (s.t === 'tag') { await escribirED(B + 'add_remove_tag?tag=' + (+s.id) + '&action=' + s.ac); return; }
-    if (s.t === 'titulo') { t = await (await escribirED(tituloU(i, s.v))).text(); if (/success['"]?\s*:\s*false/i.test(t)) throw new Error(dicho(t) || 'Tokko no aceptó el título'); return; }
+    if (s.t === 'titulo') { t = await (await escribirED(tituloU(i, s.v))).text(); if (/success['"]?\s*:\s*false/i.test(t)) throw new Error(dicho(t) || 'Tokko no aceptó el título'); try { r = JSON.parse(t).publication_title; } catch (e) { r = null; } if (r != null && norm(r) !== norm(llano(s.v).trim().slice(0, 100))) throw new Error('Tokko no guardó el título'); return; }
     if (s.t === 'desc') { var fd = new FormData(); fd.append('value', html(s.v)); await escribirED(B + '?description=:)', { method: 'POST', body: fd }); return; }
     if (s.t === 'dir') {   /* se manda la dirección completa: lo que no cambia va como está en la ficha */
       var D = new DOMParser().parseFromString(await leer(B, 'text'), 'text/html'), o = {}; D.querySelectorAll('#modal_address_inputs_container input[name]').forEach(function (x) { o[x.getAttribute('name')] = x.getAttribute('data-init') || x.getAttribute('value') || ''; });
@@ -303,20 +303,20 @@
   }
   /* pase automático: hace de a uno todo lo aprobado y queda esperando */
   var visto = {}, enCola = false, masCola = false, hechos = [], prox = '';
-  function sigueProx() { var id = prox; prox = ''; if (id && !enCola && !ocupado) { EST.tarea = ''; EST.id = ''; verCambio({ id: id }, true); } }
+  function sigueProx() { var id = prox; prox = ''; if (id && !EST.solo && !enCola && !ocupado) { EST.tarea = ''; EST.id = ''; verCambio({ id: id }, true); } }
   async function cola() {
     if (enCola || ocupado) { masCola = true; return; } enCola = true;
     try {
       for (var vuelta = 0; vuelta < 60; vuelta++) {
         masCola = false; var E = await pide('hola', {}, 15000); toma(E); if (!E.solo) break;
-        var c = (E.cambios || []).filter(function (y) { return !y.choque && !visto[y.id + y.res]; })[0], p = c ? null : (E.cargas || []).filter(function (y) { return !visto[y.id]; })[0]; if (!c && !p) { if (masCola) continue; if (E.leads) { try { var nl = await pasaLeads(); if (nl) hechos.unshift(nl + (nl === 1 ? ' consulta actualizada' : ' consultas actualizadas')); } catch (e) { hechos.unshift(e.message); } } break; }
+        var c = (E.cambios || []).filter(function (y) { return !y.choque && !visto[y.id + y.t]; })[0], p = c ? null : (E.cargas || []).filter(function (y) { return !visto[y.id + y.t]; })[0]; if (!c && !p) { if (masCola) continue; if (E.leads) { try { var nl = await pasaLeads(); if (nl) hechos.unshift(nl + (nl === 1 ? ' consulta actualizada' : ' consultas actualizadas')); } catch (e) { hechos.unshift(e.message); } } break; }
         if (c) {
-          visto[c.id + c.res] = 1; pinta(el('p', { text: 'Mirando ' + c.dir + '…' })); var x = null; try { x = await pide('cambio', { id: c.id }, 45000); } catch (e) { hechos.unshift(c.dir + ': ' + e.message); continue; }
+          visto[c.id + c.t] = 1; pinta(el('p', { text: 'Mirando ' + c.dir + '…' })); var x = null; try { x = await pide('cambio', { id: c.id }, 45000); } catch (e) { hechos.unshift(c.dir + ': ' + e.message); continue; }
           if (x.listo) { hechos.unshift(c.dir + ': ya estaba'); continue; } if (x.m.items.some(function (y) { return y.cho; })) { try { await pide('cambio-fin', { id: c.id, choque: true, mal: ['ase', 'docs', 'elevator_amount', 'floors_in_building'], malDoc: [], nom: [], nf: {} }, 40000); } catch (e) {} hechos.unshift(c.dir + ': cambió algo en Tokko, hay que revisarlo'); continue; }
           hechos.unshift(c.dir + (await cambiar(x.m) ? ': cambiada' : ': quedó algo sin pasar'));
         } else {
-          visto[p.id] = 1; pinta(el('p', { text: 'Preparando ' + p.dir + '…' })); var M = null, D = null; try { M = (await pide('carga', { id: p.id })).m; D = await repetida(M); } catch (e) {}
-          if (!M || !D || D.some(function (y) { return y.igual; })) { hechos.unshift(p.dir + ': puede estar repetida, creala desde la lista'); continue; } await pasar(p, M); hechos.unshift(p.dir + ': creada en Tasación');
+          visto[p.id + p.t] = 1; pinta(el('p', { text: 'Preparando ' + p.dir + '…' })); var M = null, D = null; try { M = (await pide('carga', { id: p.id })).m; D = await repetida(M); } catch (e) {}
+          if (!M || !D || D.some(function (y) { return y.igual; })) { hechos.unshift(p.dir + ': puede estar repetida, creala desde la lista'); continue; } var es = await pasar(p, M); hechos.unshift(p.dir + (es === 2 ? ': publicada' : es ? ': creada, en tasación' : ': no se pudo crear'));
         }
       }
     } catch (e) { hechos.unshift(e.message); }
@@ -356,7 +356,7 @@
       dup.length ? el('div', { class: 'av' }, el('p', { text: 'En Tokko ya hay ' + (dup.length === 1 ? 'una propiedad' : dup.length + ' propiedades') + ' en esa dirección. Fijate si no es la misma antes de seguir.' }), yaEsta(dup), el('label', { class: 'ck' }, ck, el('span', { text: 'Es otra propiedad: crear igual' }))) : null,
       otras.length ? el('div', { class: 'sm' }, el('p', { text: 'En esa dirección hay ' + (otras.length === 1 ? 'otra unidad:' : 'otras unidades:') }), yaEsta(otras)) : null,
       !D ? el('p', { class: 'sm', text: 'No se pudo revisar si la dirección ya está en Tokko. Buscala antes de crearla.' }) : null,
-      el('p', { class: 'sm', text: 'Se crea una ficha nueva. Las que ya están en Tokko no se tocan.' }), el('div', { class: 'fl' }, go, volver()));
+      el('p', { class: 'sm', text: 'Se crea una ficha nueva' + (M.publica ? ' y queda disponible' : ', en tasación') + '. Las que ya están en Tokko no se tocan.' }), el('div', { class: 'fl' }, go, volver()));
   }
   function yaEsta(L) { return el('ul', {}, L.slice(0, 6).map(function (x) { return el('li', { style: 'display:list-item' }, el('a', { href: '/property/' + x.id + '/', target: '_blank', rel: 'noopener', text: x.nom }), x.est ? ' · ' + x.est : ''); })); }
   function volver(t) { return el('button', { type: 'button', class: 'btn', text: t || 'Volver', onclick: function () { saluda(8000).then(function (x) { if (x !== true) inicio(); }); } }); }
@@ -366,7 +366,7 @@
   }
   async function pasar(c, M) {
     if (ocupado) return; ocupado = true; NUEVA = 0;
-    var mal = [], sinSubir = [], DAT = {}, P = pasos([['pre', 'Fotos y documentos preparados'], ['prop', 'Propietario'], ['crea', 'Ficha nueva'], ['dat', 'Datos y precio'], ['tag', 'Características'], ['txt', 'Descripción'], M.fotos.length ? ['fot', 'Fotos'] : null, M.docs.length ? ['doc', 'Documentos'] : null, M.agente ? ['ase', 'Asesor'] : null, ['ver', 'Control']].filter(Boolean));
+    var mal = [], sinSubir = [], DAT = {}, P = pasos([['pre', 'Fotos y documentos preparados'], ['prop', 'Propietario'], ['crea', 'Ficha nueva'], ['dat', 'Datos y precio'], ['tag', 'Características'], ['txt', 'Descripción'], M.fotos.length ? ['fot', 'Fotos'] : null, M.docs.length ? ['doc', 'Documentos'] : null, M.agente ? ['ase', 'Asesor'] : null, ['ver', 'Control'], M.publica ? ['pub', 'Publicar'] : null].filter(Boolean));
     pinta(el('b', { text: c.dir }), P.n, el('p', { class: 'sm', text: 'Dejá abiertas las dos pestañas, esta y la de Juntos Gestión, hasta que termine.' }));
     async function cada(k, L, fn) { var m0 = mal.length; for (var i = 0; i < L.length; i++) { P.on(k, (i + 1) + ' de ' + L.length); for (var n = 0; ; n++) { try { await fn(L[i], i); break; } catch (e) { if (/Candado|sesión/.test(e.message)) throw e; if (n >= 1) { mal.push(L[i].nom || L[i][2] || L[i][1] || String(L[i])); break; } await espera(1200); } } } P.fin(k, mal.length > m0, mal.length > m0 ? (mal.length - m0) + ' sin cargar' : ''); }
     try {
@@ -380,7 +380,7 @@
         await escribir('/property/' + NUEVA + '/?OP-' + (+x.op) + '-' + (x.cual === 'secondary' ? 'secondary' : 'primary') + '=' + (+x.p)); await escribir('/property/' + NUEVA + '/?OP-' + (+x.op) + '-ENA=true');
       });
       if (M.tags.length) await cada('tag', M.tags, function (t) { return escribir('/property/' + NUEVA + '/add_remove_tag?tag=' + (+t[0]) + '&action=add'); }); else P.fin('tag', false, 'sin cargar');
-      var TX = [{ nom: 'Descripción', f: function () { var fd = new FormData(); fd.append('value', html(M.desc)); return escribir('/property/' + NUEVA + '/?description=:)', { method: 'POST', body: fd }); } }, { nom: 'Título', f: function () { return escribir('/property/' + NUEVA + '/update_publication_title?publication_title=' + encodeURIComponent(llano(M.titulo))); } }];
+      var TX = [{ nom: 'Descripción', f: function () { var fd = new FormData(); fd.append('value', html(M.desc)); return escribir('/property/' + NUEVA + '/?description=:)', { method: 'POST', body: fd }); } }, { nom: 'Título', f: function () { return escribir(tituloU(NUEVA, M.titulo)); } }];
       M.videos.forEach(function (v) { TX.push({ nom: v.nom, f: async function () { if (!v.prov) throw new Error('a mano'); candado('/property/' + NUEVA + '/?'); await manda('/property/add_property_video', { method: 'POST', body: forma({ property_id: NUEVA, title: M.titulo || v.nom, video_id: v.vid, provider: v.prov, description: '' }) }); } }); });
       await cada('txt', TX.filter(function (x) { return x.nom !== 'Descripción' || M.desc; }), function (x) { return x.f(); });
       if (M.fotos.length) {
@@ -394,8 +394,10 @@
       P.on('ver'); await espera(1500); var v = null; try { v = (await pide('verifica', { id: c.id, tid: NUEVA }, 25000)).v; } catch (e) {}
       if (v) v.mal.forEach(function (x) { if (mal.indexOf(x) < 0 && !(/^Fotos \(/.test(x) && mal.some(function (y) { return /^Foto \d/.test(y); }))) mal.push(x); });
       P.fin('ver', !v || v.mal.length, v ? v.ok + ' datos bien' : 'miralo en Tokko');
-      try { if (!avisada) { await pide('creada', { id: c.id, tid: NUEVA }, 15000); avisada = true; } await pide('lista', { id: c.id, mal: mal, est: 1 }, 15000); } catch (e) {} ocupado = false; final(c, mal, sinSubir);
+      var est = 1; if (M.publica) { if (mal.length || !v) P.fin('pub', true, 'quedó en tasación'); else { P.on('pub'); try { await aDisponible(); est = 2; P.fin('pub', false, ''); } catch (e) { if (/Candado/.test(e.message)) throw e; P.fin('pub', true, e.message); } } }
+      try { if (!avisada) { await pide('creada', { id: c.id, tid: NUEVA }, 15000); avisada = true; } await pide('lista', { id: c.id, mal: mal, est: est }, 15000); } catch (e) {} ocupado = false; final(c, mal, sinSubir, est === 2);
       if (!avisada) cuerpo.append(el('p', { class: 'av', text: 'Juntos Gestión estaba cerrada y no se enteró. Abrila y en esta propiedad tocá «La cargué a mano» con el N.º ' + NUEVA + '.' }));
+      return est;
     } catch (e) {
       ocupado = false; var t = NUEVA ? 'Se cortó a la mitad: ' + e.message + ' La ficha N.º ' + NUEVA + ' quedó creada en Tokko, sin publicar. Completala ahí, o borrala en Tokko y volvé a pasarla desde la plataforma.' : 'No se creó nada en Tokko: ' + e.message;
       if (NUEVA) { try { await pide('lista', { id: c.id, mal: ['Se cortó a la mitad: revisá todo'].concat(mal), est: 1 }, 5000); } catch (x) {} }
@@ -403,12 +405,15 @@
     }
   }
   function bajar(L) { return el('button', { type: 'button', class: 'btn', text: 'Bajar los documentos que faltan', onclick: async function (ev) { var b = ev.currentTarget; b.disabled = true; for (var i = 0; i < L.length; i++) { var k = el('a', { href: L[i].d, download: L[i].nom }); raiz.append(k); k.click(); k.remove(); await espera(400); } b.disabled = false; } }); }
+  async function aDisponible() {
+    var RS = '/properties/reservation/', Q = '?property_id=' + NUEVA + '&value=2', L = ['verify_change', 'save_change'];
+    for (var i = 0; i < 2; i++) { var t = await (await escribir(RS + L[i] + Q)).text(); if (/option['"]?\s*:\s*['"]error/.test(t)) throw new Error(dicho(t) || 'Tokko no dejó publicarla'); }
+  }
   function final(c, mal, sinSubir, disp) {
     var id = NUEVA, st = el('div', {}), dis = disp ? null : el('button', { type: 'button', class: 'btn pr', text: 'Pasar a Disponible', onclick: async function () {
       dis.disabled = true; dis.textContent = 'Guardando…';
       try {
-        await escribir('/properties/reservation/verify_change?property_id=' + NUEVA + '&value=2'); var r = await escribir('/properties/reservation/save_change?property_id=' + NUEVA + '&value=2'), t = await r.text();
-        if (/option['"]?\s*:\s*['"]error/.test(t)) throw new Error(((/message['"]?\s*:\s*(['"])(.*?)\1/.exec(t) || [])[2] || 'Tokko no dejó cambiar el estado').replace(/<[^>]+>/g, ' '));
+        await aDisponible();
         try { await pide('lista', { id: c.id, mal: mal, est: 2 }); } catch (e) {}
         final(c, mal, sinSubir, true);
       } catch (e) { dis.disabled = false; dis.textContent = 'Pasar a Disponible'; st.replaceChildren(el('p', { class: 'er', text: e.message })); }
