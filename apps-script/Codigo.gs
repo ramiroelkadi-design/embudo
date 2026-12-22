@@ -359,15 +359,16 @@ function respaldoDiario() {
   try { respaldoDiario_(); }
   catch (e) { console.error(e); try { marcar_('respaldo', { error: String(e && e.message || e).slice(0, 300), errorFecha: hoy }, 'ajustes'); } catch (x) { console.error(x); } throw e; }
 }
-/* si el respaldo de anoche no quedó registrado, lo corre una vez en el día (desde revisarGuardias) */
+/* si el respaldo de anoche no quedó registrado, se vuelve a intentar (desde revisarGuardias), hasta tres veces en el día.
+   A partir de las 6: el cupo diario de lecturas de la base se renueva a las 5, así que antes podría fallar otra vez por lo mismo. */
 function respaldoPendiente_() {
-  var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd'), pr = PropertiesService.getScriptProperties();
-  if (pr.getProperty('respaldoIntento') === hoy) return;
-  var r = {}; try { r = doc_(pedir_(base_() + 'ajustes/respaldo')); } catch (e) {}
-  var ayer = Utilities.formatDate(new Date(Date.now() - 864e5), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
-  if (r.fecha && r.fecha >= ayer) return;
-  pr.setProperty('respaldoIntento', hoy);
-  try { respaldoDiario(); } catch (e) { console.error(e); }
+  var ar = 'America/Argentina/Buenos_Aires', ahora = new Date(), hoy = Utilities.formatDate(ahora, ar, 'yyyy-MM-dd'), pr = PropertiesService.getScriptProperties();
+  if (+Utilities.formatDate(ahora, ar, 'H') < 6) return;
+  var m = String(pr.getProperty('respaldoRepaso') || '').split('|'), n = m[0] === hoy ? +m[1] || 0 : 0; if (n >= 3) return;
+  var r = doc_(pedir_(base_() + 'ajustes/respaldo'));   // si la base no contesta, se corta acá y se prueba en la próxima pasada
+  if (r.fecha === hoy) { pr.setProperty('respaldoRepaso', hoy + '|3'); return; }
+  pr.setProperty('respaldoRepaso', hoy + '|' + (n + 1));
+  respaldoDiario();
 }
 function respaldoDiario_() {
   var t0 = Date.now(), raiz = base_().replace(/\/$/, ''), datos = {}, n = 0;
