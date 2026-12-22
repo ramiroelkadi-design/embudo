@@ -108,6 +108,8 @@ function revisarGuardias_() {
   try { avisoGuardias_(); } catch (e) { console.error(e); }
   try { revisarRetiros(); visto_('retiros'); } catch (e) { console.error(e); }
   try { revisarCargas_(); } catch (e) { console.error(e); }
+  try { agenda_(); } catch (e) { console.error(e); }
+  try { resumenLunes(); } catch (e) { console.error(e); }
   /* guardias de hoy en adelante: si alguien tocó algo, enseguida; si no, una pasada por hora (recordatorios y bajas) */
   var tocadas = cambios_('guardias').length; if (!tocadas && !cada_('guardias', 1)) return; if (tocadas) cada_('guardias', 0);
   var cal = cal_(), ahora = new Date(), lista = buscar_('guardias', [['fecha', '>=', Utilities.formatDate(ahora, 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd')]]), ids = {};
@@ -134,6 +136,7 @@ function revisarGuardias_() {
           'Hola ' + String(x.nombre || '').split(' ')[0] + ':\n\n' + (g.nombre || 'Un asesor') + ' necesita que alguien le cubra la guardia del ' + dia_(g.fecha) + ', de ' + t.h + '.' + (g.busca.motivo ? '\nMotivo: ' + g.busca.motivo : '') +
           '\n\nSi podés, entrá a la plataforma → Guardias y tocá «Cubrir». La primera persona que la tome se queda con la guardia.\n\n' + OFICINA);
       });
+      try { pushA_(asesores_().filter(function (x) { var p = x.pausa; return x.id !== g.aseId && x.activo !== false && !(p && p.desde && g.fecha >= p.desde && (!p.hasta || g.fecha <= p.hasta)); }).map(function (x) { return { a: x.id, q: 'gua', g: 'gua' + g.id, u: 'gua', ti: 'Se busca reemplazo para una guardia', tx: dia_(g.fecha) + ', ' + t.h + '. La toma el primero que toque «Cubrir».' }; })); } catch (e) { console.error(e); }
       marcar_(g.id, { buscaMail: new Date().toISOString() });
     }
     /* 1c) propuesta de cambio: aviso al otro asesor */
@@ -142,6 +145,7 @@ function revisarGuardias_() {
       var ao = o ? asesor_(o.aseId) : {}, mo = ao.mail || ao.email;
       if (o && mo && TURNOS[o.turno]) MailApp.sendEmail(mo, 'Te proponen un cambio de guardia',
         'Hola ' + String(ao.nombre || o.nombre || '').split(' ')[0] + ':\n\n' + (g.nombre || 'Un asesor') + ' te ofrece su guardia del ' + dia_(g.fecha) + ' (' + t.h + ') a cambio de la tuya del ' + dia_(o.fecha) + ' (' + TURNOS[o.turno].h + ').\n\nPara aceptarla o rechazarla, entrá a la plataforma → Guardias.\n\n' + OFICINA);
+      try { if (o && TURNOS[o.turno]) pushA_([{ a: o.aseId, q: 'gua', g: 'gua' + g.id, u: 'gua', ti: 'Te proponen un cambio de guardia', tx: String(g.nombre || 'Un asesor').split(' ')[0] + ' te ofrece ' + dia_(g.fecha) + ' por la tuya del ' + dia_(o.fecha) + '.' }]); } catch (e) { console.error(e); }
       marcar_(g.id, { cambioMail: new Date().toISOString() });
     }
     /* 2) recordatorio por mail 48 hs antes */
@@ -433,6 +437,7 @@ function sincronizarTokko() {
     try { sincronizarTokko_(); } catch (e) { console.error(e); }
     try { sincronizarConsultas_(); } catch (e) { console.error(e); }
   } finally { lock.releaseLock(); }
+  try { rbPublica_(); rbTrabaja_(); rbDatos_(); } catch (e) { console.error(e); }   // por si algo aprobado no quedó anotado en la cola
 }
 function sincronizarTokko_() {
   var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim();
@@ -455,24 +460,34 @@ function sincronizarTokko_() {
   var mapa = conf.tokkoMap || {}, porMail = {}, porNom = {};
   asesLista_().forEach(function (a) { if (a.mail) porMail[String(a.mail).toLowerCase()] = a.id; var k = normTxt_(a.nombre || a.apodo || ''); if (k && !porNom[k]) porNom[k] = a.id; });
   function aseDe(p) { return mapa[p.prod] || (p.pmail && porMail[p.pmail]) || (p.prod && porNom[normTxt_(p.prod)]) || ''; }
-  var exist = {}; lista_('captaciones').forEach(function (c) { exist[c.id] = c; });
-  var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd'), visto = {}, writes = [], nNew = 0, nUpd = 0, nBaja = 0;
+  /* se leen solo las captaciones que cambiaron en Tokko: de las demás se recuerda cómo estaban (V: huella, si está de baja, asesor). Una vez por día se
+     repasan todas. Tampoco se toca el documento de las que siguen igual: cada escritura la vuelve a leer cada persona que tenga la página abierta */
+  var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd'), M0 = {}, exist = {}, H = {}; try { M0 = JSON.parse(doc_(pedir_(base_() + 'tkdatos/caps')).j || '{}'); } catch (e) { M0 = {}; }
+  var V = M0.v || {}, todo = M0.dia !== hoy || !M0.v; out.forEach(function (p) { if (p.tid != null) H['tk' + p.tid] = huella_(JSON.stringify(p) + '|' + aseDe(p)).slice(0, 8); });
+  if (todo) lista_('captaciones').forEach(function (c) { exist[c.id] = c; });
+  else {
+    var pide = Object.keys(H).filter(function (id) { return !V[id] || V[id][0] !== H[id] || V[id][1]; }), raizC = 'projects/' + PROJECT_ID + '/databases/(default)/documents/captaciones/';
+    for (var b = 0; b < pide.length; b += 100) (pedir_(base_().replace(/\/documents\/$/, '/documents:batchGet'), { method: 'post', payload: JSON.stringify({ documents: pide.slice(b, b + 100).map(function (id) { return raizC + id; }) }) }) || []).forEach(function (x) { if (x.found) { var c = doc_(x.found); exist[c.id] = c; } });
+  }
+  var visto = {}, writes = [], nNew = 0, nUpd = 0, nBaja = 0;
   function opsKey(o) { return (o || []).map(function (x) { return x.op + ':' + x.mon + ':' + (x.precio || 0); }).join('|'); }
   function escribir(id, campos, completo) { var f = {}; Object.keys(campos).forEach(function (k) { f[k] = enc_(campos[k]); }); var w = { update: { name: 'projects/' + PROJECT_ID + '/databases/(default)/documents/captaciones/' + id, fields: f } }; if (!completo) w.updateMask = { fieldPaths: Object.keys(campos).map(function (k) { return '`' + k + '`'; }) }; writes.push(w); }
   out.forEach(function (p) {
-    if (p.tid == null) return; var id = 'tk' + p.tid, ex = exist[id], aid = aseDe(p); visto[id] = 1;
-    if (!ex) { var n = JSON.parse(JSON.stringify(p)); n.estado = 'activa'; n.primeraVez = hoy; n.ultimaVez = hoy; n.ase = aid; n.precios = [{ f: p.alta || hoy, ops: p.ops }]; escribir(id, n, true); nNew++; return; }
+    if (p.tid == null) return; var id = 'tk' + p.tid, ex = exist[id], aid = aseDe(p); visto[id] = 1; if (!todo && V[id] && V[id][0] === H[id] && !V[id][1]) return;
+    if (!ex) { var n = JSON.parse(JSON.stringify(p)); n.estado = 'activa'; n.primeraVez = hoy; n.ultimaVez = hoy; n.ase = aid; n.precios = [{ f: p.alta || hoy, ops: p.ops }]; escribir(id, n, true); V[id] = [H[id], 0, aid]; nNew++; return; }
     var f = {};
     if (ex.estado === 'baja') { f.estado = 'activa'; f.baja = ''; }
     if (opsKey(ex.ops) !== opsKey(p.ops)) { f.ops = p.ops; f.precios = (ex.precios || []).concat([{ f: hoy, ops: p.ops }]); }
     ['ref', 'titulo', 'dir', 'loc', 'tipo', 'prod', 'pmail', 'suc', 'alta', 'url', 'foto', 'fotos', 'antig', 'desc', 'sup', 'supCub', 'supTot', 'amb', 'st', 'lat', 'lng'].forEach(function (k) { if (JSON.stringify(p[k]) !== JSON.stringify(ex[k] === undefined ? null : ex[k]) && !(p[k] == null && ex[k] == null)) f[k] = p[k]; });
     if (aid && ex.ase !== aid) f.ase = aid;
-    if (ex.ultimaVez !== hoy) f.ultimaVez = hoy;
-    if (Object.keys(f).length) { escribir(id, f); nUpd++; }
+    V[id] = [H[id], 0, f.ase || ex.ase || ''];
+    if (Object.keys(f).length) { f.ultimaVez = hoy; escribir(id, f); nUpd++; }
   });
-  var activas = Object.keys(exist).filter(function (id) { return exist[id].estado !== 'baja'; });
-  if (out.length >= Math.max(1, activas.length * 0.5)) activas.forEach(function (id) { if (!visto[id]) { escribir(id, { estado: 'baja', baja: hoy, ase: exist[id].ase || aseDe(exist[id]) }); nBaja++; } });
+  if (todo) { var N0 = {}; Object.keys(exist).forEach(function (id) { N0[id] = visto[id] ? V[id] : [(V[id] || [''])[0], exist[id].estado === 'baja' ? 1 : 0, exist[id].ase || aseDe(exist[id])]; }); Object.keys(visto).forEach(function (id) { if (!N0[id]) N0[id] = V[id]; }); V = N0; }
+  var activas = Object.keys(V).filter(function (id) { return !V[id][1]; });
+  if (out.length >= Math.max(1, activas.length * 0.5)) activas.forEach(function (id) { if (!visto[id]) { escribir(id, { estado: 'baja', baja: hoy, ase: V[id][2] || '' }); V[id] = [V[id][0], 1, V[id][2] || '']; nBaja++; } });
   for (var i = 0; i < writes.length; i += 400) pedir_(base_().replace(/\/documents\/$/, '/documents:commit'), { method: 'post', payload: JSON.stringify({ writes: writes.slice(i, i + 400) }) });
+  pedir_(base_() + 'tkdatos/caps', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify({ dia: hoy, v: V }) }, t: { stringValue: new Date().toISOString() } } }) });
   tokkoMarca_(out.length);
   props.setProperties({ tkHuella: huella, tkPase: String(Date.now()) });
   console.log('Tokko: ' + out.length + ' propiedades (Tokko informa ' + total + ') · ' + nNew + ' nuevas · ' + nUpd + ' actualizadas · ' + nBaja + ' bajas');
@@ -559,6 +574,7 @@ function tkIndice_(key, conf) {
   var ase = { mail: {}, nom: {}, map: conf.tokkoMap || {} };
   asesLista_().forEach(function (a) { if (a.mail) ase.mail[String(a.mail).toLowerCase()] = a.id; [a.nombre, a.apodo].forEach(function (n) { var k = normTxt_(n || ''); if (k && !ase.nom[k]) ase.nom[k] = a.id; }); });
   tkDeQuien_(P, props, ase);
+  try { propis_(P, ase); } catch (e) { console.warn('Propietarios: ' + e.message); }
   var ix = { p: props, a: ase, v: conf.tkIxT || '' };
   try { c.put('tkIndice', JSON.stringify(ix), 3600); } catch (e) { console.warn('Índice sin caché: ' + e.message); }
   // estado de cada propiedad en Tokko (1 tasación, 2 disponible, 3 reservada, 4 no disponible): lo usa la carga de propiedades
@@ -629,6 +645,7 @@ function tkAnota_(L, V, ix, zonas, D) {
     if (R.length) x.r = R;
     var mes = (R.length ? R[R.length - 1] : x.f).slice(0, 7), doc = mes + '_' + (r.ase || 'sin'), js = JSON.stringify(x), h = huella_(js).slice(0, 8);
     if (prev && prev[0] === h && prev[1] === doc) return;
+    if (!prev || R.length > ((prev[3] || []).length)) (D._av = D._av || []).push({ x: x, v: !!prev, id: id, ase: r.ase });
     n++; var o = D[doc] = D[doc] || { ase: r.ase, mes: mes, set: {}, del: [] }; o.set[id] = js;
     if (prev && prev[1] !== doc) { var Qd = D[prev[1]] = D[prev[1]] || { ase: prev[1].slice(8) === 'sin' ? '' : prev[1].slice(8), mes: prev[1].slice(0, 7), set: {}, del: [] }; Qd.del.push(id); }
     V[id] = R.length ? [h, doc, x.tid || 0, R] : x.tid ? [h, doc, x.tid] : [h, doc];
@@ -651,28 +668,35 @@ function tkZonas_(ix) { var z = {}; ix.p.forEach(function (p) { p.z.forEach(func
    un solo pedido, sin tocar la base. De madrugada pregunta cada 10 minutos. Google da una hora y media de uso por día para todas las tareas
    de esta cuenta: si esta ya gastó más de 35 minutos, baja a una vez cada 5 para no dejar sin tiempo a los avisos y los mails. */
 function consultasNuevas() {
-  var t0 = Date.now(), c = CacheService.getScriptCache(), ya = new Date(), h = +Utilities.formatDate(ya, ZONA_AR_, 'H'), m = ya.getMinutes(), kg = 'tkGasto' + Utilities.formatDate(ya, ZONA_AR_, 'yyyyMMdd'), gasto = +c.get(kg) || 0;
+  var t0 = Date.now(), c = CacheService.getScriptCache(), ya = new Date(), h = +Utilities.formatDate(ya, ZONA_AR_, 'H'), m = ya.getMinutes(), kg = 'tkGasto' + Utilities.formatDate(ya, ZONA_AR_, 'yyyyMMdd'), gasto = +c.get(kg) || 0, cola = null;
   if ((h < 7 && m % 10) || (gasto > 22e5 && m % 5)) return;
   try {
     var key = c.get('tkClave'); if (!key) { key = String(doc_(pedir_(base_() + 'ajustes/gestion')).tokkoKey || '').trim(); if (!key) return; c.put('tkClave', key, 21600); }
-    var r = UrlFetchApp.fetch('https://www.tokkobroker.com/api/v1/contact/?order_by=-deleted_at&limit=20&format=json&lang=es_ar&key=' + encodeURIComponent(key), { muteHttpExceptions: true }), cod = r.getResponseCode();
-    if (cod >= 300) { if (cod === 401 || cod === 403) c.remove('tkClave'); return; }
-    var L = JSON.parse(r.getContentText()).objects || [], pr = PropertiesService.getScriptProperties(), marca = c.get('tkMarca') || pr.getProperty('tkMarca') || ''; if (!L.length) return;
-    function sello(o) { return String(o.deleted_at || o.created_at).slice(0, 19) + '|' + o.id; }
-    var N = L.filter(function (o) { return sello(o) > marca; }), nueva = sello(L[0]), viejo = new Date(ya - 75 * 864e5).toISOString().slice(0, 19); if (!N.length) { c.put('tkMarca', marca, 21600); return; }
-    if (marca) {
-      var lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) return;   /* la pasada larga está trabajando: se intenta de nuevo en un minuto */
-      try {
-        var conf = doc_(pedir_(base_() + 'ajustes/gestion')), est = {}; try { est = JSON.parse(doc_(pedir_(base_() + 'tkdatos/sync')).j || '{}'); } catch (e) { est = {}; }
-        if (est.v && !est.bf) {
-          var ix = tkIndice_(key, conf), D = {}, t = new Date().toISOString(), n = tkAnota_(N.filter(function (o) { return String(o.created_at) > viejo || /^pendiente contactar$/i.test(o.lead_status || ''); }), est.v, ix, tkZonas_(ix), D);
-          if (n) { tkGuarda_(D, t); pedir_(base_() + 'tkdatos/sync', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify(est) }, t: { stringValue: t } } }) }); console.log('Consultas al instante: ' + (D._new || 0) + ' nuevas · ' + (D._upd || 0) + ' actualizadas'); }
-        }
-      } finally { lock.releaseLock(); }
-    }
-    c.put('tkMarca', nueva, 21600); pr.setProperty('tkMarca', nueva);
+    /* los dos pedidos salen juntos: las consultas nuevas y lo que la plataforma dejó anotado para hacer ya */
+    var RR = UrlFetchApp.fetchAll([{ url: 'https://www.tokkobroker.com/api/v1/contact/?order_by=-deleted_at&limit=20&format=json&lang=es_ar&key=' + encodeURIComponent(key), muteHttpExceptions: true }, colaPedido_()]); cola = RR[1];
+    consultasMinuto_(RR[0], key, c, ya);
   } catch (e) { console.warn('Consultas al instante: ' + e.message); }
   finally { c.put(kg, String(gasto + Date.now() - t0 + 200), 21600); }
+  if (cola) colaHace_(cola);
+  try { avMinuto_(); } catch (e) { console.warn('Avisos: ' + e.message); }
+}
+function consultasMinuto_(r, key, c, ya) {
+  var cod = r.getResponseCode(); if (cod >= 300) { if (cod === 401 || cod === 403) c.remove('tkClave'); return; }
+  var L = JSON.parse(r.getContentText()).objects || [], pr = PropertiesService.getScriptProperties(), marca = c.get('tkMarca') || pr.getProperty('tkMarca') || ''; if (!L.length) return;
+  function sello(o) { return String(o.deleted_at || o.created_at).slice(0, 19) + '|' + o.id; }
+  var N = L.filter(function (o) { return sello(o) > marca; }), nueva = sello(L[0]), viejo = new Date(ya - 75 * 864e5).toISOString().slice(0, 19); if (!N.length) { c.put('tkMarca', marca, 21600); return; }
+  if (marca) {
+    var av = null, lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) return;   /* la pasada larga está trabajando: se intenta de nuevo en un minuto */
+    try {
+      var conf = doc_(pedir_(base_() + 'ajustes/gestion')), est = {}; try { est = JSON.parse(doc_(pedir_(base_() + 'tkdatos/sync')).j || '{}'); } catch (e) { est = {}; }
+      if (est.v && !est.bf) {
+        var ix = tkIndice_(key, conf), D = {}, t = new Date().toISOString(), n = tkAnota_(N.filter(function (o) { return String(o.created_at) > viejo || /^pendiente contactar$/i.test(o.lead_status || ''); }), est.v, ix, tkZonas_(ix), D);
+        if (n) { rbDetalle_(D._av, est.v, ix); tkGuarda_(D, t); pedir_(base_() + 'tkdatos/sync', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify(est) }, t: { stringValue: t } } }) }); console.log('Consultas al instante: ' + (D._new || 0) + ' nuevas · ' + (D._upd || 0) + ' actualizadas'); av = D._av; }
+      }
+    } finally { lock.releaseLock(); }
+    try { avConsultas_(av); } catch (e) { console.warn('Aviso de consultas: ' + e.message); }
+  }
+  c.put('tkMarca', nueva, 21600); pr.setProperty('tkMarca', nueva);
 }
 function sincronizarConsultas_() {
   var t0 = Date.now(), conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim(); if (!key) return;
@@ -694,7 +718,9 @@ function sincronizarConsultas_() {
     if (dias !== 9999 && String(L[L.length - 1].created_at) < corte && (dias || !alguno)) { fin = true; break; }
     if (dias === 0 && !alguno) { fin = true; break; }
   }
+  if (dias !== 9999 && D._av) rbDetalle_(D._av, V, ix);
   var t = new Date().toISOString(), nDoc = tkGuarda_(D, t);
+  if (dias !== 9999) try { avConsultas_(D._av); } catch (e) { console.warn('Aviso de consultas: ' + e.message); }
   // se recuerda lo de los últimos 75 días (lo anterior ya no se vuelve a revisar)
   var lim = Utilities.formatDate(new Date(Date.now() - 80 * 864e5), ZONA_AR_, 'yyyy-MM'); Object.keys(V).forEach(function (k) { if (V[k][1].slice(0, 7) < lim) delete V[k]; });
   est.v = V; if (fijo) est.ix = conf.tkIxT; if (dias === 9999) est.bf = fin ? 0 : off; if (dias >= 14) est.h = Date.now(); if (dias >= 75) est.dia = hoy;
