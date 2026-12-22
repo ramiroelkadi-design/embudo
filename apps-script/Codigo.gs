@@ -436,16 +436,17 @@ function sincronizarTokko() {
 function sincronizarTokko_() {
   var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim();
   if (!key) { console.log('Sin clave de Tokko'); return; }
-  var out = [], off = 0, lim = 50, total = null;
+  var out = [], full = [], off = 0, lim = 50, total = null;
   for (var g = 0; g < 80; g++) {
     var r = UrlFetchApp.fetch('https://www.tokkobroker.com/api/v1/property/?format=json&lang=es_ar&key=' + encodeURIComponent(key) + '&limit=' + lim + '&offset=' + off, { muteHttpExceptions: true });
     if (r.getResponseCode() >= 300) throw new Error('Tokko respondió ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
     var d = JSON.parse(r.getContentText()), objs = d.objects || d.results || [];
     if (total == null && d.meta && d.meta.total_count != null) total = +d.meta.total_count;
-    objs.forEach(function (p) { out.push(tkSlim_(p)); });
+    objs.forEach(function (p) { out.push(tkSlim_(p)); full.push(ficha_(p)); });
     off += objs.length;
     if (!objs.length || (total != null && off >= total) || (!(d.meta && d.meta.next) && objs.length < lim)) break;
   }
+  try { fichas_(full, conf); } catch (e) { console.error(e); }
   // si no cambió nada en Tokko desde la última pasada (y pasaron menos de 6 horas), no se relee la base
   var props = PropertiesService.getScriptProperties(), huella = huella_(JSON.stringify(out) + JSON.stringify(conf.tokkoMap || {}) + Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd'));
   if (props.getProperty('tkHuella') === huella && Date.now() - (+props.getProperty('tkPase') || 0) < 6 * 36e5) { tokkoMarca_(out.length); return; }
@@ -474,6 +475,32 @@ function sincronizarTokko_() {
   tokkoMarca_(out.length);
   props.setProperties({ tkHuella: huella, tkPase: String(Date.now()) });
   console.log('Tokko: ' + out.length + ' propiedades (Tokko informa ' + total + ') · ' + nNew + ' nuevas · ' + nUpd + ' actualizadas · ' + nBaja + ' bajas');
+}
+/* Copia de cada ficha publicada, para que su asesor pueda pedir cambios desde el portal. Va sin los datos internos ni los del dueño.
+   Se escribe solo la que cambió, y solo si la oficina habilitó la carga para los asesores. */
+var FICHA_K_ = ['id', 'reference_code', 'status', 'deleted_at', 'address', 'real_address', 'fake_address', 'floor', 'apartment_door', 'address_complement', 'lot_number', 'age', 'room_amount', 'suite_amount', 'bathroom_amount', 'toilet_amount', 'parking_lot_amount', 'floors_amount', 'appartments_per_floor', 'roofed_surface', 'semiroofed_surface', 'unroofed_surface', 'total_surface', 'surface', 'front_measure', 'depth_measure', 'zonification', 'expenses', 'property_condition', 'situation', 'orientation', 'disposition', 'credit_eligible', 'publication_title', 'public_url'];
+function ficha_(p) {
+  var o = {}, z = p.location || {}, pr = p.producer || {}; FICHA_K_.forEach(function (k) { if (p[k] !== undefined && p[k] !== null && p[k] !== '') o[k] = p[k]; });
+  o.description_only = p.description_only || p.rich_description || p.description || ''; o.type = { id: (p.type || {}).id }; o.location = { id: z.id, name: z.name || '', full_location: z.full_location || '' }; o.producer = { id: pr.id, name: pr.name || '' }; o._m = String(pr.email || '').toLowerCase();
+  o.operations = (p.operations || []).map(function (x) { return { operation_id: x.operation_id, operation_type: x.operation_type, prices: (x.prices || []).map(function (y) { return { currency: y.currency, price: y.price, is_promotional: !!y.is_promotional }; }) }; });
+  o.tags = (p.tags || []).map(function (t) { return { id: t.id, name: t.name }; }); o.photos = (p.photos || []).map(function (f) { return { image: f.image || f.original, thumb: f.thumb, is_blueprint: !!f.is_blueprint, order: f.order }; });
+  o.videos = (p.videos || []).map(function (v) { return { id: v.id, provider: v.provider, video_id: v.video_id, url: v.url || v.player_url || '' }; }); return o;
+}
+function fichas_(L, conf) {
+  if (!conf.cargaAse || !L.length) return;
+  var pr = PropertiesService.getScriptProperties(), marca = huella_(JSON.stringify(L.map(function (p) { return [p.id, p.deleted_at, p.producer.id]; })) + JSON.stringify(conf.tokkoMap || {})); if (pr.getProperty('tkFichas') === marca) return;
+  var V = {}; try { V = JSON.parse(doc_(pedir_(base_() + 'tkdatos/fichas')).j || '{}'); } catch (e) { V = {}; }
+  var mapa = conf.tokkoMap || {}, porMail = {}, porNom = {}, N = {}, W = [], t = new Date().toISOString(), raiz = 'projects/' + PROJECT_ID + '/databases/(default)/documents/tkfichas/';
+  asesLista_().forEach(function (a) { if (a.mail) porMail[String(a.mail).toLowerCase()] = a.id; var k = normTxt_(a.nombre || a.apodo || ''); if (k && !porNom[k]) porNom[k] = a.id; });
+  L.forEach(function (p) {
+    var ase = mapa[p.producer.name] || (p._m && porMail[p._m]) || (p.producer.name && porNom[normTxt_(p.producer.name)]) || ''; if (!ase) return; delete p._m;
+    var js = JSON.stringify(p), h = huella_(js).slice(0, 8) + ase; N[p.id] = h; if (V[p.id] === h) return;
+    W.push({ update: { name: raiz + p.id, fields: { ase: { stringValue: ase }, t: { stringValue: t }, j: { stringValue: js } } } });
+  });
+  if (Object.keys(N).length >= Object.keys(V).length * 0.5) Object.keys(V).forEach(function (id) { if (!N[id]) W.push({ delete: raiz + id }); }); else Object.keys(V).forEach(function (id) { if (!N[id]) N[id] = V[id]; });
+  for (var i = 0; i < W.length; i += 40) pedir_(base_().replace(/\/documents\/$/, '/documents:commit'), { method: 'post', payload: JSON.stringify({ writes: W.slice(i, i + 40) }) });
+  if (W.length) pedir_(base_() + 'tkdatos/fichas', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify(N) }, t: { stringValue: t } } }) });
+  pr.setProperty('tkFichas', marca); if (W.length) console.log('Fichas para los asesores: ' + W.length + ' actualizadas de ' + Object.keys(N).length);
 }
 function tokkoMarca_(n) {
   pedir_(base_() + 'ajustes/gestion?updateMask.fieldPaths=tokkoT&updateMask.fieldPaths=tokkoN', { method: 'patch', payload: JSON.stringify({ fields: { tokkoT: { stringValue: new Date().toISOString() }, tokkoN: { integerValue: String(n) } } }) });
@@ -667,14 +694,19 @@ function probarAvisoGuardias() { var h = Utilities.formatDate(new Date(), 'Ameri
 // Avisa a la oficina cuando un asesor manda una propiedad para revisar (o la vuelve a mandar corregida).
 function revisarCargas_() {
   var q = { from: [{ collectionId: 'cargas' }], where: { fieldFilter: { field: { fieldPath: 'estado' }, op: 'EQUAL', value: { stringValue: 'revision' } } }, limit: 50,
-    select: { fields: ['estado', 'ase', 'dir', 'ops', 'zona', 'envT', 'avisoOfi', 'obs'].map(function (k) { return { fieldPath: k }; }) } };
+    select: { fields: ['estado', 'ase', 'dir', 'ops', 'zona', 'envT', 'avisoOfi', 'obs', 'ed', 'res', 'com'].map(function (k) { return { fieldPath: k }; }) } };
   var r = pedir_(base_().replace(/\/documents\/$/, '/documents:runQuery'), { method: 'post', payload: JSON.stringify({ structuredQuery: q }) }), yo = Session.getEffectiveUser().getEmail();
   r.filter(function (x) { return x.document; }).map(function (x) { return doc_(x.document); }).forEach(function (c) {
     if (!c.envT || c.avisoOfi === c.envT) return;
     var d = c.dir || {}, o = c.ops || {}, dir = [d.calle, d.nro || (d.lote ? 'lote ' + d.lote : '')].filter(Boolean).join(' ') + (d.piso ? ', piso ' + d.piso : '') + (d.depto ? ' ' + d.depto : ''), nom = asesor_(c.ase).nombre || 'Un asesor';
     var op = [['v', 'venta'], ['a', 'alquiler']].filter(function (x) { return o[x[0]] && o[x[0]].on; }).map(function (x) { var y = o[x[0]]; return x[1] + (y.p ? ' ' + (y.m || '') + ' ' + String(Math.round(y.p)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''); }).join(' y ');
+    if (c.ed) {
+      MailApp.sendEmail({ to: yo, name: 'Juntos Gestión', subject: ((c.obs || []).length ? 'Cambio corregido: ' : 'Cambio para revisar: ') + dir + ' · ' + nom,
+        body: nom + ((c.obs || []).length ? ' corrigió el cambio que había pedido en ' : ' pidió un cambio en ') + dir + (c.zona && c.zona.n ? ', ' + c.zona.n : '') + '.\n\n' + (c.res || '') + (c.com ? '\n\nComentario: ' + c.com : '') + '\n\nEn Tokko no cambia nada hasta que lo apruebes. Revisalo en Juntos Gestión → Captaciones → Cargar y cambiar:\n' + LINK_PLATAFORMA });
+      marcar_(c.id, { avisoOfi: c.envT }, 'cargas'); return;
+    }
     MailApp.sendEmail({ to: yo, name: 'Juntos Gestión', subject: ((c.obs || []).length ? 'Propiedad corregida: ' : 'Propiedad para revisar: ') + dir + ' · ' + nom,
-      body: nom + ((c.obs || []).length ? ' corrigió lo que se le pidió y volvió a mandar ' : ' cargó ') + dir + (c.zona && c.zona.n ? ', ' + c.zona.n : '') + (op ? ' (' + op + ')' : '') + '.\n\nRevisala y pasala a Tokko desde Juntos Gestión → Captaciones → Cargar propiedad:\n' + LINK_PLATAFORMA });
+      body: nom + ((c.obs || []).length ? ' corrigió lo que se le pidió y volvió a mandar ' : ' cargó ') + dir + (c.zona && c.zona.n ? ', ' + c.zona.n : '') + (op ? ' (' + op + ')' : '') + '.\n\nRevisala y pasala a Tokko desde Juntos Gestión → Captaciones → Cargar y cambiar:\n' + LINK_PLATAFORMA });
     marcar_(c.id, { avisoOfi: c.envT }, 'cargas');
   });
 }

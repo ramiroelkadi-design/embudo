@@ -3,11 +3,14 @@
 
    Qué hace:
    1. Crea en Tokko una propiedad NUEVA con lo que se cargó y aprobó en Juntos Gestión.
-   2. Trae a Juntos Gestión las estadísticas de los portales y el detalle de las consultas (solo lectura).
+   2. Pasa a una propiedad que ya está en Tokko los cambios que la oficina aprobó, campo por campo.
+   3. Trae a Juntos Gestión las estadísticas de los portales y el detalle de las consultas (solo lectura).
 
-   CANDADO: todo lo que escribe pasa por escribir(), que solo acepta direcciones de la ficha que se creó en esta
-   misma pasada (NUEVA). Las propiedades que ya estaban en Tokko no se pueden modificar, dar de baja ni borrar desde acá:
-   no hay ninguna función que lo haga y, si se intentara, el candado corta. Las lecturas también van por una lista cerrada. */
+   CANDADOS: todo lo que escribe pasa por una de estas dos puertas.
+   · escribir(): solo acepta direcciones de la ficha que se creó en esta misma pasada (NUEVA).
+   · escribirED(): solo acepta la propiedad y los campos del cambio aprobado que se está pasando. Las direcciones permitidas se
+     arman a partir de ese cambio y cualquier otra se corta: otra propiedad, otro campo, borrar la ficha.
+   Las lecturas también van por una lista cerrada. */
 (function () {
   'use strict';
   if (window.__juntosTokko) { window.__juntosTokko.abrir(); return; }
@@ -56,11 +59,12 @@
   window.addEventListener('message', function (ev) {
     var m = ev.data; if (ev.origin !== APP || !m || m.jg !== 'tk') return;
     if (m.k === 'lista-app') { if (!EST) { plat = ev.source; saluda(40000); } return; }
-    if (m.k === 'tarea') { try { ev.source.postMessage({ jg: 'tk', k: 'late' }, APP); } catch (e) {} EST = Object.assign(EST || {}, m); plat = ev.source; (m.ids || []).forEach(function (i) { EXIST[i] = 1; if (i > MAXID) MAXID = i; }); host.hidden = false; host.style.display = ''; if (ocupado) nota('Terminá esto y después seguimos con lo otro.'); else sigue(); return; }
+    if (m.k === 'tarea') { try { ev.source.postMessage({ jg: 'tk', k: 'late' }, APP); } catch (e) {} EST = Object.assign(EST || {}, m); plat = ev.source; (m.ids || []).forEach(function (i) { EXIST[i] = 1; if (i > MAXID) MAXID = i; }); if (m.tarea === 'cola') { cola(); return; } host.hidden = false; host.style.display = ''; if (ocupado || enCola) { if (m.tarea === 'cambio') prox = m.id; nota('Terminá esto y después seguimos con lo otro.'); } else sigue(); return; }
     if (m.r && pend[m.r]) pend[m.r](m);
   });
+  function toma(x) { EST = x; EXIST = {}; MAXID = 0; (x.ids || []).forEach(function (i) { EXIST[i] = 1; if (i > MAXID) MAXID = i; }); }
   async function saluda(ms) {
-    try { var x = await pide('hola', {}, ms); EST = x; EXIST = {}; MAXID = 0; (x.ids || []).forEach(function (i) { EXIST[i] = 1; if (i > MAXID) MAXID = i; }); clearInterval(lat); lat = setInterval(function () { try { plat.postMessage({ jg: 'tk', k: 'late' }, APP); } catch (e) {} }, 4000); sigue(); return true; }
+    try { var x = await pide('hola', {}, ms); toma(x); clearInterval(lat); lat = setInterval(function () { try { plat.postMessage({ jg: 'tk', k: 'late' }, APP); } catch (e) {} }, 4000); sigue(); return true; }
     catch (e) { return e; }
   }
   async function conectar() {
@@ -75,7 +79,7 @@
   }
 
   /* ---------- lecturas: lista cerrada ---------- */
-  var LEER = [/^\/api3\/users\/me$/, /^\/portals\/api\/v1\/publication\/\?portal_id=\d+&limit=\d+&offset=\d+$/, /^\/portals\/\d+\/publication\/\d+\/stats_detail\/$/, /^\/marketing\/webcontact\/(assigned|new)\/\?$/, /^\/marketing\/more_webcontact_(assigned|new)\/\?last_id=\d+$/, /^\/search\/\?searchword=[^&]+$/, /^\/(user|branch)\/list_json\?default=0$/];
+  var LEER = [/^\/api3\/users\/me$/, /^\/portals\/api\/v1\/publication\/\?portal_id=\d+&limit=\d+&offset=\d+$/, /^\/portals\/\d+\/publication\/\d+\/stats_detail\/$/, /^\/marketing\/webcontact\/(assigned|new)\/\?$/, /^\/marketing\/more_webcontact_(assigned|new)\/\?last_id=\d+$/, /^\/search\/\?searchword=[^&]+$/, /^\/(user|branch)\/list_json\?default=0$/, /^\/multiuploader\/property\/\d+\/photo\/list$/, /^\/property\/\d+\/$/, /^\/company\/lead\/status$/];
   async function leer(u, tipo) {
     if (!LEER.some(function (r) { return r.test(u); })) throw new Error('Consulta no permitida.');
     for (var i = 0; ; i++) {
@@ -97,7 +101,7 @@
   }
   async function manda(u, o) {
     o = Object.assign({ credentials: 'same-origin' }, o || {}); o.headers = Object.assign({ 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrf() }, o.headers || {});
-    var r = await fetch(u, o); if (!r.ok) throw new Error('Tokko contestó ' + r.status); return r;
+    var r = await fetch(u, o); if (/\/(login|not_connected)/.test(r.url)) throw new Error('Tokko cerró la sesión. Volvé a entrar y tocá otra vez el favorito.'); if (!r.ok) throw new Error('Tokko contestó ' + r.status); return r;
   }
   function escribir(u, o) { candado(u); return manda(u, o); }
   function forma(o) { var f = new URLSearchParams(); Object.keys(o).forEach(function (k) { f.append(k, o[k]); }); return f; }
@@ -169,18 +173,174 @@
     return null;
   }
 
+  /* ---------- segundo candado: cambios aprobados en una propiedad que ya está en Tokko ---------- */
+  var ED = null, CAMPOS = {}; 'type division_and_zipcode internal_comments room_amount suite_amount bathroom_amount toilet_amount parking_lot_amount floors_amount floors_in_building appartments_per_floor elevator_amount roofed_surface semiroofed_surface unroofed_surface total_surface surface front_measure depth_measure zonification age property_condition situation disposition orientation expenses credit_eligible'.split(' ').forEach(function (k) { CAMPOS[k] = 1; });
+  function abreED(M) {
+    var i = +M.tid, B = '/property/' + i + '/', X = {}, R = [], RS = '/properties/reservation/'; ED = null;
+    if (!i || !EXIST[i]) throw new Error('Esa propiedad no está en la lista de la plataforma. Cerrá y volvé a tocar el favorito.');
+    M.pasos.forEach(function (s) {
+      if (s.t === 'campo' && CAMPOS[s.c]) X[B + '?' + s.c + '=:)'] = 1; else if (s.t === 'desc') X[B + '?description=:)'] = 1; else if (s.t === 'titulo') X[tituloU(i, s.v)] = 1;
+      else if (s.t === 'op' && /^OP-[12]-(primary|secondary)$/.test(s.q) && /^\d+$/.test(s.v)) X[B + '?' + s.q + '=' + s.v] = 1; else if (s.t === 'op' && /^OP-[12]-ENA$/.test(s.q) && /^(true|false)$/.test(s.v)) X[B + '?' + s.q + '=' + s.v] = 1;
+      else if (s.t === 'tag' && /^(add|remove)$/.test(s.ac)) X[B + 'add_remove_tag?tag=' + (+s.id) + '&action=' + s.ac] = 1;
+      else if (s.t === 'dir') X['/api3/properties/' + i + '/address/'] = 1;
+      else if (s.t === 'vidB') X['/property/delete_property_video?property_id=' + i + '&video_pk=' + (+s.pk)] = 1; else if (s.t === 'vidA') X['/property/add_property_video'] = 1;
+      else if (s.t === 'doc') X['/api3/files/entities/property/' + i + '/upload-init/'] = 1;
+      else if (s.t === 'ase') { X[B + '?lead_receiver_user_same_producer=:)'] = 1; X[B + '?branch=:)'] = 1; }
+      else if (s.t === 'est' && [1, 2, 4].indexOf(+s.v) >= 0) { X[RS + 'verify_change?property_id=' + i + '&value=' + (+s.v)] = 1; X[+s.v === 4 ? RS + 'new_property_concreted' : RS + 'save_change?property_id=' + i + '&value=' + (+s.v)] = 1; }
+      else if (s.t === 'fotos') { X['/multiuploader/property/' + i + '/photo/upload'] = 1; R.push([new RegExp('^/property/' + i + '/(?:set_cover\\?picture_id=(\\d+)|set_is_blueprint\\?is_blueprint=(?:true|false)&picture_id=(\\d+)|set_picture_order\\?order=\\d+&picture_id=(\\d+)&from_upload=)$'), 'mia']); if (s.borra.length) R.push([/^\/multiuploader\/property\/photo\/delete\?id=(\d+)$/, 'borra']); }
+      else throw new Error('Candado: hay un paso que no se puede hacer (' + s.t + ').');
+    });
+    ED = { id: i, X: X, R: R, mia: {}, borra: {} };   /* mia: fotos de esta propiedad; borra: las que se aprobó sacar */
+  }
+  function escribirED(u, o) {
+    var ok = ED && (ED.X[u] === 1 || ED.R.some(function (r) { var m = r[0].exec(u), id = m && (m[1] || m[2] || m[3]); return !!id && ED[r[1]][id] === 1; }));
+    if (!ok) throw new Error('Candado: eso no está en el cambio aprobado.'); return manda(u, o);
+  }
+  function tituloU(i, v) { return '/property/' + i + '/update_publication_title?publication_title=' + encodeURIComponent(llano(v)); }
+  function dicho(t) { return ((/message['"]?\s*:\s*(['"])(.*?)\1/.exec(t) || [])[2] || '').replace(/<[^>]+>/g, ' ').trim(); }
+  async function campoED(k, v) { var r = await escribirED('/property/' + ED.id + '/?' + k + '=:)', { method: 'POST', body: forma({ value: k === 'division_and_zipcode' ? v : llano(v) }) }), t = (await r.text()).trim(); if (k !== 'division_and_zipcode' && t && t.length < 300 && !/^</.test(t)) throw new Error(t.replace(/^"|"$/g, '')); }
+  async function fotosDe(i) { return (await leer('/multiuploader/property/' + i + '/photo/list', 'json')).map(function (x) { var d = x.data || {}; return { id: +x.id, u: d.url || x.url || x.file, pl: /action-active/.test(d.is_blueprint || '') }; }); }
+  function marcaFotos(L) { L.forEach(function (x) { ED.mia[x.id] = 1; }); return L; }
+  /* primero sube las nuevas; si alguna falla no borra ninguna. Después saca, ordena, marca planos y portada */
+  async function fotosED(s, DAT, nf, av) {
+    var i = ED.id, L = marcaFotos(await fotosDe(i)), nue = {}, falla = 0, k, id;
+    for (k = 0; k < s.agrega.length; k++) {
+      var a = s.agrega[k]; av('subiendo ' + (k + 1) + ' de ' + s.agrega.length);
+      for (var n = 0; n < 2 && !nue[a.id]; n++) { try { if (!DAT[a.id]) throw new Error('sin foto'); var b = await (await fetch(DAT[a.id])).blob(), fd = new FormData(); fd.append('property_photo_files[]', b, 'foto-' + String(L.length + k + 1).padStart(2, '0') + '.jpg'); var j = await (await escribirED('/multiuploader/property/' + i + '/photo/upload', { method: 'POST', body: fd })).json(), x = (j.files || [])[0]; if (x && x.id && !x.error) { nue[a.id] = +x.id; ED.mia[x.id] = 1; } } catch (e) { if (/Candado/.test(e.message)) throw e; } }
+      if (!nue[a.id]) falla++;
+    }
+    if (s.agrega.length) { L = marcaFotos(await fotosDe(i)); Object.keys(nue).forEach(function (q) { var y = L.filter(function (z) { return z.id === nue[q]; })[0]; if (y) nf[q] = y.u; }); }
+    if (falla) throw new Error(falla === 1 ? 'Una foto no se pudo subir' : falla + ' fotos no se pudieron subir');
+    var sac = {}; s.borra.forEach(function (u) { sac[u] = 1; }); sac = L.filter(function (y) { return sac[y.u]; });
+    if (sac.length && sac.length >= L.length) throw new Error('No puede quedar sin fotos');
+    for (k = 0; k < sac.length; k++) { av('sacando ' + (k + 1) + ' de ' + sac.length); ED.borra[sac[k].id] = 1; await escribirED('/multiuploader/property/photo/delete?id=' + sac[k].id); }
+    if (sac.length) L = await fotosDe(i);
+    function num(q) { if (q.charAt(0) === '#') return nue[q.slice(1)] || 0; var y = L.filter(function (z) { return z.u === q; })[0]; return y ? y.id : 0; }
+    if (s.orden) {
+      var quiero = s.orden.map(num).filter(Boolean); quiero = quiero.concat(L.map(function (y) { return y.id; }).filter(function (q) { return quiero.indexOf(q) < 0; }));
+      for (var v = 0; v < 2 && L.map(function (y) { return y.id; }).join() !== quiero.join(); v++) { for (k = 0; k < quiero.length; k++) { av('ordenando ' + (k + 1) + ' de ' + quiero.length); await escribirED('/property/' + i + '/set_picture_order?order=' + (k + v) + '&picture_id=' + quiero[k] + '&from_upload='); } L = await fotosDe(i); }
+      if (L.map(function (y) { return y.id; }).join() !== quiero.join()) throw new Error('El orden de las fotos no quedó igual');
+    }
+    var PL = s.pl.map(function (y) { return [num(y.u), y.v]; }).concat(s.agrega.filter(function (y) { return y.pl; }).map(function (y) { return [nue[y.id], 1]; }));
+    for (k = 0; k < PL.length; k++) if (PL[k][0]) await escribirED('/property/' + i + '/set_is_blueprint?is_blueprint=' + (PL[k][1] ? 'true' : 'false') + '&picture_id=' + PL[k][0]);
+    if (s.port && (id = num(s.port))) await escribirED('/property/' + i + '/set_cover?picture_id=' + id);
+  }
+  /* un paso del cambio */
+  async function pasoED(s, DAT, nf, av) {
+    var i = ED.id, B = '/property/' + i + '/', J = { 'Content-Type': 'application/json' }, r, t;
+    if (s.t === 'op') { await escribirED(B + '?' + s.q + '=' + s.v); return; }
+    if (s.t === 'campo') return campoED(s.c, s.v);
+    if (s.t === 'tag') { await escribirED(B + 'add_remove_tag?tag=' + (+s.id) + '&action=' + s.ac); return; }
+    if (s.t === 'titulo') { t = await (await escribirED(tituloU(i, s.v))).text(); if (/success['"]?\s*:\s*false/i.test(t)) throw new Error(dicho(t) || 'Tokko no aceptó el título'); return; }
+    if (s.t === 'desc') { var fd = new FormData(); fd.append('value', html(s.v)); await escribirED(B + '?description=:)', { method: 'POST', body: fd }); return; }
+    if (s.t === 'dir') {   /* se manda la dirección completa: lo que no cambia va como está en la ficha */
+      var D = new DOMParser().parseFromString(await leer(B, 'text'), 'text/html'), o = {}; D.querySelectorAll('#modal_address_inputs_container input[name]').forEach(function (x) { o[x.getAttribute('name')] = x.getAttribute('data-init') || x.getAttribute('value') || ''; });
+      if (!('address' in o)) throw new Error('No se pudo leer la dirección de la ficha'); Object.keys(s.v).forEach(function (k) { if (k !== 'address' || s.v[k]) o[k] = s.v[k]; }); r = await (await escribirED('/api3/properties/' + i + '/address/', { method: 'POST', headers: J, body: JSON.stringify(o) })).json(); if (r && r.error) throw new Error(String(r.error)); return;
+    }
+    if (s.t === 'vidB') { await escribirED('/property/delete_property_video?property_id=' + i + '&video_pk=' + (+s.pk)); return; }
+    if (s.t === 'vidA') { if (!s.prov) throw new Error('Tokko no reconoce ese enlace'); await escribirED('/property/add_property_video', { method: 'POST', body: forma({ property_id: i, title: s.n, video_id: s.vid, provider: s.prov, description: '' }) }); return; }
+    if (s.t === 'fotos') return fotosED(s, DAT, nf, av);
+    if (s.t === 'doc') {
+      if (!DAT[s.id]) throw new Error('No se encontró el archivo'); var b = await (await fetch(DAT[s.id])).blob(), j = await (await escribirED('/api3/files/entities/property/' + i + '/upload-init/', { method: 'POST', headers: J, body: JSON.stringify({ name: s.nom, content_type: b.type || 'application/pdf', size: b.size }) })).json(), id = j.file_item && j.file_item.id, U = j.part_upload_urls || [], ps = j.part_size || b.size;
+      if (!id || !U.length) throw new Error('Tokko no aceptó el archivo'); for (var k = 0; k < U.length; k++) { var w = await fetch(typeof U[k] === 'string' ? U[k] : U[k].url, { method: 'PUT', credentials: 'include', body: b.slice(k * ps, (k + 1) * ps) }); if (!w.ok) throw new Error('Se cortó la subida'); }
+      await manda('/api3/files/items/' + encodeURIComponent(id) + '/upload-complete/', { method: 'POST', headers: J, body: '{}' }); return;
+    }
+    if (s.t === 'ase') { var u = busca(await listaTk('user'), s.nombres); if (!u) throw new Error('No encontré ese asesor en Tokko'); await campoED('lead_receiver_user_same_producer', u.id); var su = busca(await listaTk('branch'), [s.suc, u.n]); if (su) await campoED('branch', su.id); return; }
+    if (s.t === 'est') {
+      var RS = '/properties/reservation/'; t = await (await escribirED(RS + 'verify_change?property_id=' + i + '&value=' + (+s.v))).text(); if (/option['"]?\s*:\s*['"]error/.test(t)) throw new Error(dicho(t) || 'Tokko no dejó cambiar el estado');
+      t = await (await (+s.v === 4 ? escribirED(RS + 'new_property_concreted', { method: 'POST', body: forma({ property_id: i, concreted_options: s.r, comment: s.x }) }) : escribirED(RS + 'save_change?property_id=' + i + '&value=' + (+s.v)))).text(); if (/option['"]?\s*:\s*['"]error/.test(t)) throw new Error(dicho(t) || 'Tokko no dejó cambiar el estado'); return;
+    }
+    throw new Error('Paso desconocido');
+  }
+  var GR = { op: 'pre', campo: 'dat', dir: 'dat', tag: 'tag', titulo: 'txt', desc: 'txt', vidB: 'txt', vidA: 'txt', fotos: 'fot', doc: 'doc', ase: 'ase', est: 'est' }, GN = [['lee', 'Archivos preparados'], ['pre', 'Precio'], ['dat', 'Datos'], ['tag', 'Servicios y comodidades'], ['txt', 'Textos y video'], ['fot', 'Fotos'], ['doc', 'Documentos'], ['ase', 'Asesor'], ['est', 'Estado'], ['ver', 'Control']];
+  async function cambiar(M) {
+    if (ocupado) return false; ocupado = true; NUEVA = 0;
+    var mal = [], nom = [], malDoc = [], por = [], nf = {}, DAT = {}, AR = [], hay = { ver: 1 };
+    M.pasos.forEach(function (s) { hay[GR[s.t]] = 1; if (s.t === 'fotos') s.agrega.forEach(function (a) { AR.push(a.id); }); if (s.t === 'doc') AR.push(s.id); }); if (AR.length) hay.lee = 1;
+    var P = pasos(GN.filter(function (g) { return hay[g[0]]; })), g = '', malG = {};
+    pinta(el('b', { text: M.dir }), P.n, el('p', { class: 'sm', text: 'Dejá abiertas las dos pestañas hasta que termine.' }));
+    try {
+      await pide('empieza', { id: M.id });
+      for (var z = 0; z < AR.length; z++) { P.on('lee', (z + 1) + ' de ' + AR.length); try { DAT[AR[z]] = (await pide('arch', { id: M.id, a: AR[z] }, 60000)).d; } catch (e) { if (plat.closed) throw e; } } if (AR.length) P.fin('lee', AR.some(function (a) { return !DAT[a]; }), '');
+      abreED(M);
+      for (var k = 0; k < M.pasos.length; k++) {
+        var s = M.pasos[k], h = GR[s.t]; if (h !== g) { if (g) P.fin(g, malG[g], malG[g] || ''); g = h; } P.on(g, '');
+        for (var n = 0; ; n++) { try { await pasoED(s, DAT, nf, function (t) { P.on(g, t); }); break; } catch (e) { if (/Candado|sesión/.test(e.message)) throw e; if (n >= 1 || s.t === 'fotos' || s.t === 'est' || s.t === 'vidA' || s.t === 'doc') { mal.push(s.t === 'campo' ? s.c : s.t === 'ase' ? 'ase' : s.t); if (nom.indexOf(s.n) < 0) nom.push(s.n); if (s.t === 'doc') malDoc.push(s.n); por.push(s.n + ': ' + e.message); malG[g] = 'revisar'; break; } await espera(1000); } }
+      }
+      if (g) P.fin(g, malG[g], malG[g] || ''); P.on('ver'); ED = null; var v = null; try { v = await pide('cambio-fin', { id: M.id, mal: mal, nom: nom, malDoc: malDoc, nf: nf }, 40000); } catch (e) {}
+      var q = v ? v.mal : nom; P.fin('ver', !v || q.length || v.sinVer, ''); ocupado = false;
+      pinta(!q.length && v && !v.sinVer ? el('p', { class: 'ok' }, el('b', { text: 'Listo. ' }), M.dir + ' ya quedó cambiada en Tokko.') : el('div', { class: 'av' }, el('p', { text: q.length ? 'En ' + M.dir + ' quedó sin pasar: ' + q.join(', ') + '.' : 'Se pasó, pero no se pudo controlar. Fijate en la ficha que haya quedado bien.' }), por.length ? el('ul', {}, por.slice(0, 6).map(function (x) { return el('li', { style: 'display:list-item', text: x }); })) : null),
+        el('div', { class: 'fl' }, el('a', { class: 'btn', href: '/property/' + M.tid + '/', target: '_blank', rel: 'noopener', text: 'Abrir la ficha' }), volver('Seguir')));
+      setTimeout(sigueProx, 300); return !q.length;
+    } catch (e) {
+      ED = null; ocupado = false; if (Object.keys(nf).length || nom.length) { try { await pide('cambio-fin', { id: M.id, mal: mal, nom: nom.concat(['Quedó a medias']), malDoc: malDoc, nf: nf }, 40000); } catch (e2) {} } else { try { await pide('corta', { id: M.id, e: e.message }, 8000); } catch (e3) {} }
+      pinta(el('p', { class: 'er', text: e.message }), el('p', { class: 'sm', text: 'Si llegó a cambiar algo, al volver a pasarlo se hace solo lo que falta.' }), el('div', { class: 'fl' }, volver())); setTimeout(sigueProx, 300); return false;
+    }
+  }
+  /* desde la lista, o cuando algo cambió en Tokko después del pedido */
+  async function verCambio(c, directo) {
+    pinta(el('p', { text: 'Mirando cómo está ahora en Tokko…' })); var x;
+    try { x = await pide('cambio', { id: c.id }, 45000); } catch (e) { pinta(el('p', { class: 'er', text: e.message }), volver()); return; }
+    if (x.listo) { pinta(el('p', { class: 'ok', text: 'Eso ya estaba así en Tokko: el cambio quedó cerrado.' }), volver('Seguir')); return; }
+    var M = x.m, ch = M.items.filter(function (y) { return y.cho; }); if (directo && !ch.length) return cambiar(M);
+    pinta(el('b', { text: M.dir }), el('div', { class: 'f' }, M.items.map(function (y) { return fila(y.n, y.a && y.k !== 'desc' ? y.a + ' → ' + y.d : y.d); })),
+      ch.length ? el('div', { class: 'av' }, el('p', { text: 'Alguien cambió esto en Tokko después del pedido:' }), el('ul', {}, ch.map(function (y) { return el('li', { style: 'display:list-item', text: y.n + ': ahora dice ' + y.cho }); }))) : null,
+      el('p', { class: 'sm', text: 'Se cambia solo esto, y solo en esta propiedad.' }), el('div', { class: 'fl' }, el('button', { type: 'button', class: 'btn pr', text: ch.length ? 'Pasar igual' : 'Cambiar en Tokko', onclick: function () { cambiar(M); } }), volver()));
+  }
+  /* estado de las consultas que se marcaron en la plataforma. Tercer candado: solo los contactos de esa lista */
+  var LEADS = {};
+  function escribirLead(ids, st) { if (!ids.length || !/^\d+$/.test(st) || ids.some(function (i) { return LEADS[i] !== 1; })) throw new Error('Candado: esa consulta no está en la lista.'); return manda('/contacts/set_lead_status', { method: 'POST', body: forma({ ids: JSON.stringify(ids.map(Number)), status_id: st }) }); }
+  async function pasaLeads() {
+    var L = (await pide('leads', {}, 20000)).L || [], id = {}, g = {}, ok = []; if (!L.length) return 0;
+    var E = await leer('/company/lead/status', 'json'); (Array.isArray(E) ? E : Object.keys(E).map(function (k) { return E[k]; })).forEach(function (s) { id[norm(s.name)] = String(s.id); }); LEADS = {};
+    L.forEach(function (x) { var i = id[norm(x.e)]; if (i && /^\d+$/.test(x.c)) { LEADS[x.c] = 1; (g[i] = g[i] || []).push(x.c); } });
+    for (var k in g) for (var a = 0; a < g[k].length; a += 40) { var T = g[k].slice(a, a + 40); try { await escribirLead(T, k); ok = ok.concat(T); } catch (e) { if (/Candado|sesión/.test(e.message)) throw e; } }
+    LEADS = {}; await pide('leads-fin', { ok: ok }, 20000); return ok.length;
+  }
+  async function verLeads() {
+    if (ocupado) return; ocupado = true; pinta(el('p', { text: 'Pasando el estado de las consultas…' })); var n = 0, e1 = ''; try { n = await pasaLeads(); } catch (e) { e1 = e.message; } ocupado = false;
+    pinta(e1 ? el('p', { class: 'er', text: e1 }) : el('p', { class: 'ok' }, el('b', { text: 'Listo. ' }), n + (n === 1 ? ' consulta actualizada' : ' consultas actualizadas') + ' en Tokko.'), el('div', { class: 'fl' }, volver('Seguir')));
+  }
+  /* pase automático: hace de a uno todo lo aprobado y queda esperando */
+  var visto = {}, enCola = false, masCola = false, hechos = [], prox = '';
+  function sigueProx() { var id = prox; prox = ''; if (id && !enCola && !ocupado) { EST.tarea = ''; EST.id = ''; verCambio({ id: id }, true); } }
+  async function cola() {
+    if (enCola || ocupado) { masCola = true; return; } enCola = true;
+    try {
+      for (var vuelta = 0; vuelta < 60; vuelta++) {
+        masCola = false; var E = await pide('hola', {}, 15000); toma(E); if (!E.solo) break;
+        var c = (E.cambios || []).filter(function (y) { return !y.choque && !visto[y.id + y.res]; })[0], p = c ? null : (E.cargas || []).filter(function (y) { return !visto[y.id]; })[0]; if (!c && !p) { if (masCola) continue; if (E.leads) { try { var nl = await pasaLeads(); if (nl) hechos.unshift(nl + (nl === 1 ? ' consulta actualizada' : ' consultas actualizadas')); } catch (e) { hechos.unshift(e.message); } } break; }
+        if (c) {
+          visto[c.id + c.res] = 1; pinta(el('p', { text: 'Mirando ' + c.dir + '…' })); var x = null; try { x = await pide('cambio', { id: c.id }, 45000); } catch (e) { hechos.unshift(c.dir + ': ' + e.message); continue; }
+          if (x.listo) { hechos.unshift(c.dir + ': ya estaba'); continue; } if (x.m.items.some(function (y) { return y.cho; })) { try { await pide('cambio-fin', { id: c.id, choque: true, mal: ['ase', 'docs', 'elevator_amount', 'floors_in_building'], malDoc: [], nom: [], nf: {} }, 40000); } catch (e) {} hechos.unshift(c.dir + ': cambió algo en Tokko, hay que revisarlo'); continue; }
+          hechos.unshift(c.dir + (await cambiar(x.m) ? ': cambiada' : ': quedó algo sin pasar'));
+        } else {
+          visto[p.id] = 1; pinta(el('p', { text: 'Preparando ' + p.dir + '…' })); var M = null, D = null; try { M = (await pide('carga', { id: p.id })).m; D = await repetida(M); } catch (e) {}
+          if (!M || !D || D.some(function (y) { return y.igual; })) { hechos.unshift(p.dir + ': puede estar repetida, creala desde la lista'); continue; } await pasar(p, M); hechos.unshift(p.dir + ': creada en Tasación');
+        }
+      }
+    } catch (e) { hechos.unshift(e.message); }
+    enCola = false; if (masCola) { cola(); return; } inicio();
+  }
+
   /* ---------- pantallas ---------- */
   function sigue() {
     var t = EST.tarea, id = EST.id; EST.tarea = ''; EST.id = '';
     if (t === 'stats') { traer(); return; }
+    if (t === 'cambio' && id) { verCambio({ id: id }, true); return; }
+    if (EST.solo && ((EST.cambios || []).length || (EST.cargas || []).length || EST.leads || t === 'cola')) { cola(); return; }
     if (t === 'carga' && id) { var c = (EST.cargas || []).filter(function (x) { return x.id === id; })[0]; if (c) { detalle(c); return; } }
     inicio();
   }
   function hace(t) { if (!t) return 'todavía no se trajeron'; var d = Math.floor((Date.now() - new Date(t)) / 864e5); return d < 1 ? 'actualizadas hoy' : d === 1 ? 'actualizadas ayer' : 'actualizadas hace ' + d + ' días'; }
   function inicio() {
-    var L = EST.cargas || [];
-    pinta(el('h3', { text: 'Propiedades aprobadas para crear en Tokko' }),
-      L.length ? L.map(function (c) { return el('button', { type: 'button', class: 'c', onclick: function () { detalle(c); } }, c.th ? el('img', { src: c.th, alt: '' }) : el('i'), el('span', {}, el('b', { text: c.dir || 'Sin dirección' }), el('span', { class: 'sm', text: [c.op, c.tipo, c.zona, c.ase].filter(Boolean).join(' · ') }))); }) : el('p', { class: 'sm', text: 'No hay ninguna aprobada.' + (EST.rev ? ' Hay ' + EST.rev + ' para revisar en la plataforma.' : ' Se cargan en Juntos Gestión → Captaciones → Cargar propiedad.') }),
+    var L = EST.cargas || [], K = EST.cambios || [], ck = el('input', { type: 'checkbox' }); ck.checked = !!EST.solo; ck.addEventListener('change', function () { var v = ck.checked; EST.solo = v; pide('solo', { v: v }).then(function () { if (v) cola(); else inicio(); }, function (e) { nota(e.message); }); });
+    pinta(el('label', { class: 'ck' }, ck, el('span', {}, el('b', { text: 'Pasar solo lo que se aprueba' }), el('span', { class: 'sm', style: 'display:block', text: EST.solo ? 'Dejá esta pestaña abierta: lo que la oficina apruebe se pasa sin tocar nada.' : 'Mientras esta pestaña esté abierta, lo que la oficina apruebe se pasa sin tocar nada.' }))),
+      hechos.length ? el('div', { class: 'sm' }, el('b', { text: 'Lo último' }), el('ul', {}, hechos.slice(0, 5).map(function (x) { return el('li', { style: 'display:list-item', text: x }); }))) : null,
+      K.length ? el('h3', { text: 'Cambios aprobados' }) : null, K.map(function (c) { return el('button', { type: 'button', class: 'c', onclick: function () { verCambio(c); } }, c.th ? el('img', { src: c.th, alt: '', referrerpolicy: 'no-referrer' }) : el('i'), el('span', {}, el('b', { text: c.dir }), el('span', { class: 'sm', text: [c.res, c.ase].filter(Boolean).join(' · ') }))); }),
+      el('h3', { text: 'Propiedades nuevas aprobadas' }),
+      L.length ? L.map(function (c) { return el('button', { type: 'button', class: 'c', onclick: function () { detalle(c); } }, c.th ? el('img', { src: c.th, alt: '' }) : el('i'), el('span', {}, el('b', { text: c.dir || 'Sin dirección' }), el('span', { class: 'sm', text: [c.op, c.tipo, c.zona, c.ase].filter(Boolean).join(' · ') }))); }) : el('p', { class: 'sm', text: 'No hay ninguna aprobada.' + (EST.rev ? ' Hay ' + EST.rev + ' para revisar en la plataforma.' : ' Se cargan en Juntos Gestión → Captaciones → Cargar y cambiar.') }),
+      EST.leads ? [el('h3', { text: 'Estado de las consultas' }), el('p', { class: 'sm', text: EST.leads + (EST.leads === 1 ? ' consulta que marcaron' : ' consultas que marcaron') + ' en la plataforma todavía figura distinta en Tokko.' }), el('div', { class: 'fl' }, el('button', { type: 'button', class: 'btn', text: 'Pasar a Tokko', onclick: verLeads }))] : null,
       el('h3', { text: 'Estadísticas y consultas' }), el('p', { class: 'sm', text: 'Visualizaciones de Zonaprop y Mercado Libre, consejos de Zonaprop y el mensaje de cada consulta: ' + hace(EST.stT) + '.' }),
       el('div', { class: 'fl' }, el('button', { type: 'button', class: 'btn' + (L.length ? '' : ' pr'), text: 'Traer a la plataforma', onclick: traer })));
   }
@@ -208,7 +368,7 @@
     if (ocupado) return; ocupado = true; NUEVA = 0;
     var mal = [], sinSubir = [], DAT = {}, P = pasos([['pre', 'Fotos y documentos preparados'], ['prop', 'Propietario'], ['crea', 'Ficha nueva'], ['dat', 'Datos y precio'], ['tag', 'Características'], ['txt', 'Descripción'], M.fotos.length ? ['fot', 'Fotos'] : null, M.docs.length ? ['doc', 'Documentos'] : null, M.agente ? ['ase', 'Asesor'] : null, ['ver', 'Control']].filter(Boolean));
     pinta(el('b', { text: c.dir }), P.n, el('p', { class: 'sm', text: 'Dejá abiertas las dos pestañas, esta y la de Juntos Gestión, hasta que termine.' }));
-    async function cada(k, L, fn) { var m0 = mal.length; for (var i = 0; i < L.length; i++) { P.on(k, (i + 1) + ' de ' + L.length); for (var n = 0; ; n++) { try { await fn(L[i], i); break; } catch (e) { if (/Candado/.test(e.message)) throw e; if (n >= 1) { mal.push(L[i].nom || L[i][2] || L[i][1] || String(L[i])); break; } await espera(1200); } } } P.fin(k, mal.length > m0, mal.length > m0 ? (mal.length - m0) + ' sin cargar' : ''); }
+    async function cada(k, L, fn) { var m0 = mal.length; for (var i = 0; i < L.length; i++) { P.on(k, (i + 1) + ' de ' + L.length); for (var n = 0; ; n++) { try { await fn(L[i], i); break; } catch (e) { if (/Candado|sesión/.test(e.message)) throw e; if (n >= 1) { mal.push(L[i].nom || L[i][2] || L[i][1] || String(L[i])); break; } await espera(1200); } } } P.fin(k, mal.length > m0, mal.length > m0 ? (mal.length - m0) + ' sin cargar' : ''); }
     try {
       await pide('empieza', { id: c.id });
       M.fotos.forEach(function (f, i) { f.nom = 'Foto ' + (i + 1); });   /* todo a memoria antes de crear nada: así, si se corta la plataforma, la ficha igual se completa */

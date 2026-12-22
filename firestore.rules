@@ -103,8 +103,14 @@ service cloud.firestore {
       allow read: if esAsesor();
     }
 
-    // CONSULTAS DE TOKKO: las trae la tarea automática. Cada asesor lee solo las suyas (y no las puede cambiar).
+    // CONSULTAS DE TOKKO: las trae la tarea automática. Cada asesor ve solo las suyas.
     match /consultas/{id} {
+      allow read: if esAsesor() && resource.data.ase == miAsesorId();
+      // Solo el estado y la nota que pone cada uno («s»): lo que llega de Tokko no lo puede tocar.
+      allow update: if esAsesor() && resource.data.ase == miAsesorId() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['s']);
+    }
+    // FICHAS PUBLICADAS: copia de lectura para que cada asesor pida cambios en las suyas.
+    match /tkfichas/{tid} {
       allow read: if esAsesor() && resource.data.ase == miAsesorId();
     }
     // CARGA DE PROPIEDADES: cada asesor arma las suyas y las cambia mientras la oficina no las aprueba. No puede aprobarlas.
