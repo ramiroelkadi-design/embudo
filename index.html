@@ -15824,17 +15824,18 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   }
 
   /* ----- zonas de Tokko (barrios y localidades) ----- */
-  var ZT = null;
+  var ZT = null, ZT_ACC = {};   /* Tokko escribe varios sin tilde: se muestran bien (se guarda el número de zona de Tokko) */
+  'Núñez|Agronomía|San Cristóbal|Villa Ortúzar|Villa Pueyrredón|Vélez Sarsfield|Botánico|Martínez|General San Martín|San Martín|José Clemente Paz|José León Suárez|Garín|Benavídez|Benavídez Chico|Exaltación de la Cruz|Belén de Escobar|Zárate|Luján|Morón|Tres de Febrero|Dique Luján|Troncos del Talar|Villa de Mayo|Rincón de Milberg|Esteban Echeverría|Presidente Perón|General Rodríguez|Pablo Nogués|Campo de Mayo|Capilla del Señor|Lomas de Zamora|Remedios de Escalada|Ciudad Jardín|El Palomar|Ramos Mejía|San Andrés'.split('|').forEach(function (n) { ZT_ACC[norm(n)] = n; });
   function zonasTk() {
     if (!ZT) ZT = fetch('zonas-tokko.json').then(function (r) { if (!r.ok) throw new Error('zonas'); return r.json(); }).then(function (j) {
-      var by = {}; j.z.forEach(function (z) { by[z[0]] = z; });
-      return j.z.map(function (z) { var p = by[z[2]], g = p && by[p[2]]; return { id: z[0], n: z[1], sub: [p && p[1] !== z[1] ? p[1] : '', g && g[1] !== (p && p[1]) ? g[1] : '', z[3]].filter(Boolean).join(', '), reg: z[3], k: norm(z[1]), nv: g ? 2 : p ? 1 : 0 }; });
+      var by = {}; j.z.forEach(function (z) { z[1] = ZT_ACC[norm(z[1])] || z[1]; by[z[0]] = z; });
+      return j.z.map(function (z) { var p = by[z[2]], g = p && by[p[2]]; return { id: z[0], n: z[1], sub: [!p && z[3] !== 'CABA' ? 'Todo el partido' : p && p[1] !== z[1] ? p[1] : p ? 'Partido de ' + p[1] : '', g && g[1] !== (p && p[1]) ? g[1] : '', z[3]].filter(Boolean).join(', '), reg: z[3], k: norm(z[1]), nv: g ? 2 : p ? 1 : 0 }; });
     }).catch(function (e) { ZT = null; throw e; });
     return ZT;
   }
   function zonaBuscar(L, q) {
     q = norm(q); if (q.length < 2) return [];
-    return L.filter(function (z) { return z.k.indexOf(q) >= 0 || norm(z.n + ' ' + z.sub).indexOf(q) >= 0; }).sort(function (a, b) { function s(z) { return (z.k === q ? 0 : z.k.indexOf(q) === 0 ? 1 : z.k.indexOf(q) >= 0 ? 2 : 3) * 10 + (z.nv === 1 || z.reg === 'CABA' ? 0 : 2) + (/countries|cerrado/i.test(z.sub) ? 3 : 0); } return s(a) - s(b) || a.n.length - b.n.length; }).slice(0, 9);
+    return L.filter(function (z) { return z.k.indexOf(q) >= 0 || norm(z.n + ' ' + z.sub).indexOf(q) >= 0; }).sort(function (a, b) { function s(z) { return (z.k === q ? 0 : z.k.indexOf(q) === 0 ? 1 : z.k.indexOf(q) >= 0 ? 2 : 3) * 10 + (z.nv === 1 || z.reg === 'CABA' ? 0 : 2) + (/countries|cerrado/i.test(z.sub) ? 3 : 0) + (/^Todo el/.test(z.sub) ? 1 : 0); } return s(a) - s(b) || a.n.length - b.n.length; }).slice(0, 9);
   }
   function zonaCampo(c, ro, onSet) {
     var z = c.zona || {}, inp = el('input', { type: 'text', value: z.n ? z.n + (z.sub ? ' · ' + z.sub : '') : '', placeholder: 'Escribí el barrio o la localidad', autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false', disabled: ro || null }), box = el('div', { class: 'zt-list', hidden: true, role: 'listbox' }), L = null, sel = -1, R = [];
