@@ -75,7 +75,7 @@
   }
 
   /* ---------- lecturas: lista cerrada ---------- */
-  var LEER = [/^\/api3\/users\/me$/, /^\/portals\/api\/v1\/publication\/\?portal_id=\d+&limit=\d+&offset=\d+$/, /^\/portals\/\d+\/publication\/\d+\/stats_detail\/$/, /^\/marketing\/webcontact\/(assigned|new)\/\?$/, /^\/marketing\/more_webcontact_(assigned|new)\/\?last_id=\d+$/, /^\/contacts\/quicksearch\?q=[^&]+$/, /^\/(user|branch)\/list_json\?default=0$/];
+  var LEER = [/^\/api3\/users\/me$/, /^\/portals\/api\/v1\/publication\/\?portal_id=\d+&limit=\d+&offset=\d+$/, /^\/portals\/\d+\/publication\/\d+\/stats_detail\/$/, /^\/marketing\/webcontact\/(assigned|new)\/\?$/, /^\/marketing\/more_webcontact_(assigned|new)\/\?last_id=\d+$/, /^\/search\/\?searchword=[^&]+$/, /^\/(user|branch)\/list_json\?default=0$/];
   async function leer(u, tipo) {
     if (!LEER.some(function (r) { return r.test(u); })) throw new Error('Consulta no permitida.');
     for (var i = 0; ; i++) {
@@ -101,31 +101,49 @@
   }
   function escribir(u, o) { candado(u); return manda(u, o); }
   function forma(o) { var f = new URLSearchParams(); Object.keys(o).forEach(function (k) { f.append(k, o[k]); }); return f; }
-  async function campo(k, v) { if (!/^[a-z_]+$/.test(k)) throw new Error('Campo raro'); var r = await escribir('/property/' + NUEVA + '/?' + k + '=:)', { method: 'POST', body: forma({ value: v }) }), t = (await r.text()).trim(); if (t && t.length < 300 && !/^</.test(t)) throw new Error(t.replace(/^"|"$/g, '')); }
-  function html(t) { return String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\r?\n/g, '<br />'); }
+  async function campo(k, v) { if (!/^[a-z_]+$/.test(k)) throw new Error('Campo raro'); var r = await escribir('/property/' + NUEVA + '/?' + k + '=:)', { method: 'POST', body: forma({ value: llano(v) }) }), t = (await r.text()).trim(); if (t && t.length < 300 && !/^</.test(t)) throw new Error(t.replace(/^"|"$/g, '')); }
+  function llano(t) { return String(t == null ? '' : t).replace(/</g, '‹').replace(/>/g, '›'); }   /* Tokko toma lo que va entre < y > como código y lo borra */
+  function html(t) { return llano(t).replace(/&/g, '&amp;').replace(/\r?\n/g, '<br />'); }
 
-  /* ---------- propietario: si ya está como contacto en Tokko se usa ese; si no, se crea ---------- */
+  /* ---------- buscador general de Tokko: propiedades en cualquier estado y contactos por nombre, mail o teléfono ---------- */
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
   function dig(t) { return String(t || '').replace(/\D/g, ''); }
+  async function buscar(q) {
+    var D = new DOMParser().parseFromString(await leer('/search/?searchword=' + encodeURIComponent(q), 'text'), 'text/html'), P = [], C = [];
+    D.querySelectorAll('.searchcontact').forEach(function (n) {
+      function x(s) { var e = n.querySelector(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+      var p = /open_property_display\((\d+)\)/.exec(n.getAttribute('onclick') || ''), u = n.querySelector('#hdnUrl'), k = /^\/contact\/(\d+)\/$/.exec((u && u.getAttribute('value')) || '');
+      if (p) P.push({ id: +p[1], nom: x('.searchprofiledata-name'), est: x('.autocomplete_propstatus') }); else if (k) C.push({ id: k[1], nom: x('.searchprofiledata-name'), dat: x('.searchprofiledata-code') });
+    });
+    return { P: P, C: C };
+  }
+  /* propietario: si ya está como contacto en Tokko (mismo mail o celular) se usa ese; si no, se crea */
+  var CNUEVO = '';
   async function contacto(p) {
-    var tel = dig(p.t).slice(-8), mail = String(p.m || '').trim().toLowerCase(), qs = [mail, tel].filter(function (x) { return x && x.length >= 6; });
+    var tel = dig(p.t).slice(-8), mail = String(p.m || '').trim().toLowerCase(), qs = [mail, tel].filter(function (x) { return x && x.length >= 6; }); CNUEVO = '';
     for (var i = 0; i < qs.length; i++) {
-      var t = ''; try { t = await leer('/contacts/quicksearch?q=' + encodeURIComponent(qs[i]), 'text'); } catch (e) {}
-      var L = t.split('\n').map(function (l) { var m = /^(\d+)\|(.*)$/.exec(l.trim()); return m && { id: m[1], x: m[2] }; }).filter(Boolean).filter(function (l) { return (mail && l.x.toLowerCase().indexOf(mail) >= 0) || (tel.length === 8 && dig(l.x).indexOf(tel) >= 0); });
-      if (L.length) return { id: L[0].id, nom: L[0].x.replace(/\(.*$/, '').trim(), ya: true };
+      var R = null; try { R = await buscar(qs[i]); } catch (e) { if (/sesión/.test(e.message)) throw e; }
+      var L = ((R && R.C) || []).filter(function (c) { return c.dat.split('|').some(function (d) { return (mail && d.toLowerCase().split(/\s+/).indexOf(mail) >= 0) || (tel.length === 8 && dig(d).slice(-8) === tel); }); });
+      if (L.length) return { id: L[0].id, nom: L[0].nom, ya: true };
     }
     var d = dig(p.t); if (d && d.indexOf('54') !== 0) d = '549' + d.replace(/^0/, '').replace(/^(11)15(\d{8})$/, '$1$2'); 
     var r = await manda('/contact/add/?quickadd=true&name=' + encodeURIComponent(p.n || 'Propietario') + '&email=' + encodeURIComponent(mail) + '&phone=&cellphone=' + encodeURIComponent(d ? '+' + d : '')), id = (/\d{4,}/.exec(await r.text()) || [])[0];
-    if (!id) throw new Error('No se pudo cargar el propietario como contacto.'); return { id: id, nom: p.n, ya: false };
+    if (!id) throw new Error('No se pudo cargar el propietario como contacto.'); CNUEVO = id; return { id: id, nom: p.n, ya: false };
   }
+  /* fichas que ya están en esa dirección, en cualquier estado. igual: puede ser la misma unidad */
   async function repetida(M) {
-    var d = M.dir || {}, r = await fetch('/api3/properties/address/duplicate_check', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() }, body: JSON.stringify({ street: d.calle || '', street_number: String(d.nro || ''), zip_code: '', type: M.tipo, floor: String(d.piso || ''), apartment_door: String(d.depto || '') }) });
-    if (!r.ok) return null; return r.json();
+    var d = M.dir || {}, nro = dig(d.nro), pal = norm(d.calle).split(' ').filter(function (w) { return w.length > 1 && !/^(av|avda|avenida|calle|pasaje|pje|bv|boulevard|general|gral|doctor|dr|de|del|la|las|los|el|y|al)$/.test(w); });
+    if (!nro || !pal.length) return [];
+    function uni(t) { var k = norm(t), a = /\bpiso (\w+)/.exec(k), b = /\b(?:departamento|depto|dto|unidad) (\w+)/.exec(k); return [a ? a[1] : '', b ? b[1] : '']; }
+    var yo = [norm(d.piso), norm(d.depto)];
+    return (await buscar(d.calle + ' ' + nro)).P.filter(function (p) { var k = ' ' + norm(p.nom) + ' '; return k.indexOf(' ' + nro + ' ') >= 0 && pal.every(function (w) { return k.indexOf(' ' + w + ' ') >= 0; }); })
+      .map(function (p) { var u = uni(p.nom); p.igual = !((yo[0] && u[0] && yo[0] !== u[0]) || (yo[1] && u[1] && yo[1] !== u[1])); return p; });
   }
   /* única función que crea: siempre agrega una ficha nueva */
   async function crear(M, cid) {
     if (NUEVA) throw new Error('Ya se creó una ficha en esta pasada.');
     if (!MAXID) throw new Error('Falta la lista de propiedades que ya están en Tokko. Cerrá y volvé a tocar el favorito.');
-    var d = M.dir || {}, q = [['address', M.address], ['street', d.calle], ['street_number', dig(d.nro)], ['floor', d.piso], ['apartment_door', d.depto], ['address_complement', d.compl], ['lot_number', d.lote], ['type', M.tipo], ['division', M.zona.id], ['contact', cid], ['publication_title', M.titulo], ['fake_address', M.pub], ['fa_suggestion', 'true'], ['ptt_suggestion', 'true']].filter(function (x) { return x[1] != null && x[1] !== ''; }).map(function (x) { return x[0] + '=' + encodeURIComponent(x[1]); }).join('&');
+    var d = M.dir || {}, q = [['address', M.address], ['street', d.calle], ['street_number', dig(d.nro)], ['floor', d.piso], ['apartment_door', d.depto], ['address_complement', d.compl], ['lot_number', d.lote], ['type', M.tipo], ['division', M.zona.id], ['contact', cid], ['publication_title', llano(M.titulo)], ['fake_address', M.pub], ['fa_suggestion', 'true'], ['ptt_suggestion', 'true']].filter(function (x) { return x[1] != null && x[1] !== ''; }).map(function (x) { return x[0] + '=' + encodeURIComponent(x[1]); }).join('&');
     var r = await fetch('/property/add_execute/?' + q, { credentials: 'same-origin' }), m = /\/property\/(\d+)/.exec(r.url), id = m ? +m[1] : 0;
     if (!id) throw new Error('Tokko no creó la propiedad' + (r.ok ? '.' : ' (' + r.status + ').'));
     if (EXIST[id] || id <= MAXID) throw new Error('Tokko devolvió una propiedad que ya existía (N.º ' + id + '). No se modificó nada.');
@@ -142,7 +160,6 @@
     for (var i = 0; i < U.length; i++) { var w = await fetch(typeof U[i] === 'string' ? U[i] : U[i].url, { method: 'PUT', credentials: 'include', body: b.slice(i * ps, (i + 1) * ps) }); if (!w.ok) throw new Error('Se cortó la subida'); }
     await manda('/api3/files/items/' + encodeURIComponent(id) + '/upload-complete/', { method: 'POST', headers: J, body: '{}' });
   }
-  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
   async function listaTk(que) { var t = await leer('/' + que + '/list_json?default=0', 'text'), L = [], re = /['"]_?(\d+)['"]\s*:\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g, m; while ((m = re.exec(t))) L.push({ id: m[1], n: (m[2] != null ? m[2] : m[3]).replace(/\\u([0-9a-f]{4})/gi, function (x, h) { return String.fromCharCode(parseInt(h, 16)); }).replace(/\\(.)/g, '$1') }); return L; }
   function busca(L, nombres) { for (var i = 0; i < nombres.length; i++) { var k = norm(nombres[i]); if (!k) continue; var x = L.filter(function (y) { return norm(y.n) === k; }); if (x.length === 1) return x[0]; } return null; }
 
@@ -166,13 +183,16 @@
     pinta(el('p', { text: 'Preparando los datos…' })); var M, D = null;
     try { M = (await pide('carga', { id: c.id })).m; } catch (e) { pinta(el('p', { class: 'er', text: e.message }), volver()); return; }
     try { D = await repetida(M); } catch (e) {}
-    var dup = D && (D.possible_duplicate || D.blocking), ck = el('input', { type: 'checkbox' }), go = el('button', { type: 'button', class: 'btn pr', text: 'Crear en Tokko', disabled: dup ? true : null, onclick: function () { pasar(c, M); } });
+    var dup = (D || []).filter(function (x) { return x.igual; }), otras = (D || []).filter(function (x) { return !x.igual; }), ck = el('input', { type: 'checkbox' }), go = el('button', { type: 'button', class: 'btn pr', text: 'Crear en Tokko', disabled: dup.length ? true : null, onclick: function () { pasar(c, M); } });
     ck.addEventListener('change', function () { go.disabled = !ck.checked; });
     pinta(el('b', { text: c.dir }), el('div', { class: 'f' }, fila('Tipo', c.tipo), fila('Operación', c.op), fila('Zona', M.zona.n), fila('Se publica como', M.pub), fila('Asesor', c.ase), fila('Propietario', M.prop.n), fila('Fotos', String(M.fotos.length)), fila('Documentos', String(M.docs.length))),
       c.falta && c.falta.length ? el('p', { class: 'av', text: 'Se aprobó con datos pendientes: ' + c.falta.join('; ') + '.' }) : null,
-      dup ? el('div', { class: 'av' }, el('p', { text: 'En Tokko ya hay una propiedad con esa dirección. Fijate si no es la misma antes de seguir.' }), el('label', { class: 'ck' }, ck, el('span', { text: 'Es otra propiedad: crear igual' }))) : null,
+      dup.length ? el('div', { class: 'av' }, el('p', { text: 'En Tokko ya hay ' + (dup.length === 1 ? 'una propiedad' : dup.length + ' propiedades') + ' en esa dirección. Fijate si no es la misma antes de seguir.' }), yaEsta(dup), el('label', { class: 'ck' }, ck, el('span', { text: 'Es otra propiedad: crear igual' }))) : null,
+      otras.length ? el('div', { class: 'sm' }, el('p', { text: 'En esa dirección hay ' + (otras.length === 1 ? 'otra unidad:' : 'otras unidades:') }), yaEsta(otras)) : null,
+      !D ? el('p', { class: 'sm', text: 'No se pudo revisar si la dirección ya está en Tokko. Buscala antes de crearla.' }) : null,
       el('p', { class: 'sm', text: 'Se crea una ficha nueva. Las que ya están en Tokko no se tocan.' }), el('div', { class: 'fl' }, go, volver()));
   }
+  function yaEsta(L) { return el('ul', {}, L.slice(0, 6).map(function (x) { return el('li', { style: 'display:list-item' }, el('a', { href: '/property/' + x.id + '/', target: '_blank', rel: 'noopener', text: x.nom }), x.est ? ' · ' + x.est : ''); })); }
   function volver(t) { return el('button', { type: 'button', class: 'btn', text: t || 'Volver', onclick: function () { saluda(8000).then(function (x) { if (x !== true) inicio(); }); } }); }
   function pasos(L) {
     var N = {}, ol = el('ol', {}, L.map(function (x) { var i = el('i'), s = el('span', { class: 'sm' }), li = el('li', {}, i, el('span', { text: x[1] }), s); N[x[0]] = { li: li, i: i, s: s }; return li; }));
@@ -194,7 +214,7 @@
         await escribir('/property/' + NUEVA + '/?OP-' + (+x.op) + '-' + (x.cual === 'secondary' ? 'secondary' : 'primary') + '=' + (+x.p)); await escribir('/property/' + NUEVA + '/?OP-' + (+x.op) + '-ENA=true');
       });
       if (M.tags.length) await cada('tag', M.tags, function (t) { return escribir('/property/' + NUEVA + '/add_remove_tag?tag=' + (+t[0]) + '&action=add'); }); else P.fin('tag', false, 'sin cargar');
-      var TX = [{ nom: 'Descripción', f: function () { var fd = new FormData(); fd.append('value', html(M.desc)); return escribir('/property/' + NUEVA + '/?description=:)', { method: 'POST', body: fd }); } }, { nom: 'Título', f: function () { return escribir('/property/' + NUEVA + '/update_publication_title?publication_title=' + encodeURIComponent(M.titulo)); } }];
+      var TX = [{ nom: 'Descripción', f: function () { var fd = new FormData(); fd.append('value', html(M.desc)); return escribir('/property/' + NUEVA + '/?description=:)', { method: 'POST', body: fd }); } }, { nom: 'Título', f: function () { return escribir('/property/' + NUEVA + '/update_publication_title?publication_title=' + encodeURIComponent(llano(M.titulo))); } }];
       M.videos.forEach(function (v) { TX.push({ nom: v.nom, f: async function () { if (!v.prov) throw new Error('a mano'); candado('/property/' + NUEVA + '/?'); await manda('/property/add_property_video', { method: 'POST', body: forma({ property_id: NUEVA, title: M.titulo || v.nom, video_id: v.vid, provider: v.prov, description: '' }) }); } }); });
       await cada('txt', TX.filter(function (x) { return x.nom !== 'Descripción' || M.desc; }), function (x) { return x.f(); });
       if (M.fotos.length) {
@@ -204,7 +224,7 @@
         for (var i = 0; i < ids.length; i++) if (ids[i][1]) { try { await escribir('/property/' + NUEVA + '/set_is_blueprint?is_blueprint=true&picture_id=' + (+ids[i][0])); } catch (e) { mal.push('Marcar el plano'); } }
       }
       if (M.docs.length) await cada('doc', M.docs, async function (d) { if (!DAT[d.id]) throw new Error('sin archivo'); d.d = DAT[d.id]; if (sinSubir.indexOf(d) < 0) sinSubir.push(d); await archivo(d.nom, d.d); sinSubir.splice(sinSubir.indexOf(d), 1); });
-      if (M.agente) { P.on('ase'); try { var U = busca(await listaTk('user'), M.agente.nombres); if (!U) throw new Error('sin'); await campo('lead_receiver_user_same_producer', U.id); try { var B = busca(await listaTk('branch'), [M.agente.suc, U.n]); if (B) await campo('branch', B.id); } catch (e) { mal.push('Sucursal'); } P.fin('ase', false, U.n); } catch (e) { if (/Candado/.test(e.message)) throw e; mal.push('Asesor (' + M.agente.nombres[0] + ')'); P.fin('ase', true, 'elegilo en Tokko'); } }
+      if (M.agente) { P.on('ase'); try { var U = busca(await listaTk('user'), M.agente.nombres); if (!U) throw new Error('sin'); await campo('lead_receiver_user_same_producer', U.id); if (CNUEVO && ct.id === CNUEVO) { try { await manda('/contact/' + CNUEVO + '/?agent=' + (+U.id)); } catch (e) { mal.push('Asesor del propietario'); } } try { var B = busca(await listaTk('branch'), [M.agente.suc, U.n]); if (B) await campo('branch', B.id); } catch (e) { mal.push('Sucursal'); } P.fin('ase', false, U.n); } catch (e) { if (/Candado/.test(e.message)) throw e; mal.push('Asesor (' + M.agente.nombres[0] + ')'); P.fin('ase', true, 'elegilo en Tokko'); } }
       P.on('ver'); await espera(1500); var v = null; try { v = (await pide('verifica', { id: c.id, tid: NUEVA }, 25000)).v; } catch (e) {}
       if (v) v.mal.forEach(function (x) { if (mal.indexOf(x) < 0 && !(/^Fotos \(/.test(x) && mal.some(function (y) { return /^Foto \d/.test(y); }))) mal.push(x); });
       P.fin('ver', !v || v.mal.length, v ? v.ok + ' datos bien' : 'miralo en Tokko');
