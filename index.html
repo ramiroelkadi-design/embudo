@@ -232,7 +232,7 @@ body.dragging .col-empty { display: block; }
 details#contact { border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
 details#contact summary { padding: 12px 14px; font-weight: 600; cursor: pointer; }
 details#contact .inner { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 12px; }
-.warn { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--today-bg); color: var(--today); font-size: 13.5px; }
+.warn:where(:not(.tag)) { margin: 0; padding: 8px 10px; border-radius: 8px; background: var(--today-bg); color: var(--today); font-size: 13.5px; }
 .warn button { border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; padding: 2px 4px; }
 
 /* Chat */
@@ -2107,7 +2107,7 @@ body.ase-mode.ase-tas #gpTabs > button.on::before { background: var(--accent); b
 .dia-h .linkbtn { font-size: 14px; text-decoration: none; color: var(--brand-2); min-height: 32px; } :root[data-theme="dark"] .dia-h .linkbtn { color: var(--accent); }
 .dia-k { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 99px; background: #E5484D; color: #fff; font: 700 12px/1 var(--f-body); } .dia-k.az { background: var(--accent-soft); color: var(--accent); }
 .dia-box { padding: 0 !important; overflow: hidden; display: block; }
-.dia-box > * + * { border-top: 1px solid var(--line); }
+.dia-box:not(.dia-vac) > * + * { border-top: 1px solid var(--line); }
 .dia-vac { display: flex; align-items: center; gap: 10px; padding: 16px !important; color: var(--ok); } .dia-vac .sm { color: var(--ink-2); font-size: 14px; }
 .dia-c { padding: 13px 14px; display: grid; gap: 10px; }
 .dia-ct { display: flex; gap: 12px; align-items: flex-start; } .dia-ct > div { flex: 1; min-width: 0; display: grid; gap: 2px; } .dia-ct img { width: 58px; height: 46px; object-fit: cover; border-radius: 8px; flex: none; }
@@ -2179,7 +2179,7 @@ body:not(.ase-mode).v-g #gview { gap: 14px; } .v-g #gview > .pst, .v-g #gview > 
 .ofi-r .dia-vac { padding: 18px 16px !important; } .ofi-s .dia-d { grid-template-columns: 58px minmax(0, 1fr); } .dia-e { border: 0; background: none; padding: 0; text-align: left; font: inherit; color: inherit; } button.dia-e { cursor: pointer; } button.dia-e:hover { color: var(--accent); text-decoration: underline; } .dia-e.m { color: var(--ink-2); } .dia-e .tag { margin-left: 7px; }
 .notif-cfg td.c { text-align: center; } .notif-cfg td.c input { width: 20px; height: 20px; }
 /* propiedad de un vistazo */
-.pv { display: grid; gap: 14px; } .pv-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--line); } .pv-d { display: grid; align-content: start; gap: 1px; padding: 10px 13px; background: var(--surface); } .pv-d b { font-size: 16px; overflow-wrap: anywhere; }
+.pv { display: grid; gap: 14px; } .pv-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--line); } .pv > .pv-g { display: flex; flex-wrap: wrap; } .pv > .pv-g > .pv-d { flex: 1 1 145px; } .pv-d { display: grid; align-content: start; gap: 1px; padding: 10px 13px; background: var(--surface); } .pv-d b { font-size: 16px; overflow-wrap: anywhere; }
 .pv-i > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 10px 0; } .g-cap[data-tid] { cursor: pointer; }
 /* reunión con el asesor */
 .reu { display: grid; gap: 14px; padding: 10px 16px 0; } .reu-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .reu-h p { margin: 0; } .reu-n { grid-template-columns: repeat(4, minmax(0, 1fr)); } .reu .g-card { display: grid; gap: 8px; margin: 0; }
@@ -2279,6 +2279,30 @@ body.v-cal .top #stats, body.v-onb .top #stats { display: none; }
 /* lo nuevo, para el asesor */
 .nva { display: grid; gap: 14px; } .nva-l { display: flex; gap: 12px; align-items: flex-start; } .nva-l .dia-i { flex: none; }
 .ase-side-me[role="button"] { cursor: pointer; border-radius: 10px 10px 0 0; } .ase-side-me[role="button"]:hover { background: rgba(255,255,255,.08); } .ase-side-me[role="button"] > svg { margin-left: auto; flex: none; color: rgba(255,255,255,.6); }
+/* con los datos reales: textos largos, columnas parejas y renglones que entran */
+.hd-sub { max-width: 96ch; }
+.kpis.tira > .kpi { justify-content: flex-start; }
+.ob-card .ob-top > .tag { flex: none; white-space: nowrap; } .card-foot .ago { white-space: normal; line-height: 1.2; }
+.gua-rec .row-wrap { align-items: center; }
+.uso-t th:nth-child(6), .uso-t td:nth-child(6) { text-align: left; }
+.v-g #gview > .g-sec:has(.inm-tab) { padding: 0; border: 0; background: none; box-shadow: none; }
+.v-g #gview .onb-tools.una .g-search { flex: 1 1 250px; min-width: 190px; max-width: 400px; }
+.tk-pane .onb-tools .g-search { flex: 1 1 190px; } @media (min-width: 900px) { .tk-pane .onb-tools > select.btn { max-width: 172px; } }
+.v-g #gview .onb-tools.una > .onb-opts { flex: 1 1 auto; }
+@media (min-width: 1240px) {
+  body:not(.panel-open) .g-table.res .g-tr { grid-template-columns: minmax(170px, 2fr) minmax(120px, 1.15fr) 86px minmax(130px, 1.05fr) minmax(110px, .9fr) minmax(138px, .95fr) minmax(158px, .95fr); } .g-table .g-tr .tag { white-space: nowrap; }
+}
+@media (min-width: 900px) { body:not(.gv-chica) .cc-all td:last-child, body:not(.gv-chica) .cc-all th:last-child { width: 1%; padding-right: 14px; text-align: right; } }
+.cap-t { min-width: 0; } .cap-t .cap-av { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 3px; font-size: 12.5px; line-height: 1.3; color: var(--ink-2); }
+.v-g #gview > p.sm > .linkish { font-size: inherit; }
+@media (min-width: 900px) {
+  body:not(.gv-chica) #gview .tas-list .tas-row { grid-template-columns: minmax(170px, 1.15fr) minmax(0, 2fr) 432px; }
+  body:not(.gv-chica) #gview .tas-list .tas-row > span:last-child { display: grid; grid-template-columns: 112px 112px minmax(0, 1fr); gap: 0 10px; align-items: center; justify-items: start; }
+  body:not(.gv-chica) #gview .tas-list .tas-row > span:last-child > b { justify-self: end; } body:not(.gv-chica) #gview .tas-list .tas-nc { margin: 0; justify-self: end; }
+}
+@media (min-width: 761px) { #gpBody > .form-steps { padding-left: 16px; padding-right: 16px; } body.panel-open:not(.gv-chica) .g-table.res .g-tr .tag { padding: 2px 7px; font-size: 12px; white-space: nowrap; } }
+@media (min-width: 1100px) { body.gp-page #gpBody .kpis.two, body.ase-mode #gpBody .kpis.two { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cs-sin:not([open]) { gap: 0; } .cap-t .tag { border-radius: 11px; }
 /* lista angosta (un registro abierto al costado, o una tableta) */
 @media (min-width: 761px) {
   body.gv-chica .cap-f { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 2px 11px; padding: 10px 12px; }
@@ -2422,7 +2446,7 @@ body.v-cal .top #stats, body.v-onb .top #stats { display: none; }
   var SDK_VERSION = '10.12.2';
   var LS_AI = 'embudo-ai';
   var DEFAULT_MODEL = 'claude-sonnet-5-5';
-  var fb = null, dbi = null, auth = null, curUser = null, sharedAi = null, copia = false;
+  var fb = null, dbi = null, auth = null, curUser = null, sharedAi = null, copia = false, copiaOk = false;
   var overlay = document.getElementById('login');
   var msgEl = document.getElementById('loginMsg');
   var btnEl = document.getElementById('loginBtn');
@@ -2454,12 +2478,12 @@ body.v-cal .top #stats, body.v-onb .top #stats { display: none; }
       setLogin('error', 'Falta pegar la configuración de Firebase en el archivo firebase-config.js (está explicado en la guía).');
       return Promise.resolve(null);
     }
-    return (window.__FB_MOCK ? Promise.resolve(window.__FB_MOCK) : loadSdk()).then(function (m) {
+    return (window.__FB_MOCK ? Promise.resolve(window.__FB_MOCK) : Promise.all([loadSdk(), copiaMia()]).then(function (x) { return x[0]; })).then(function (m) {
       fb = m;
       var app = fb.initializeApp(cfg);
       auth = fb.getAuth(app);
-      copia = conCopia();
-      try { dbi = fb.initializeFirestore(app, copia ? { ignoreUndefinedProperties: true, localCache: fb.persistentLocalCache({ tabManager: fb.persistentMultipleTabManager() }) } : { ignoreUndefinedProperties: true }); }
+      copia = copiaOk && conCopia();
+      try { dbi = fb.initializeFirestore(app, copia ? { ignoreUndefinedProperties: true, localCache: fb.persistentLocalCache({ tabManager: fb.persistentSingleTabManager({}) }) } : { ignoreUndefinedProperties: true }); }
       catch (e) { copia = false; dbi = fb.initializeFirestore(app, { ignoreUndefinedProperties: true }); }
       try {
         if (fb.isSignInWithEmailLink && fb.isSignInWithEmailLink(auth, location.href)) {
@@ -2478,7 +2502,7 @@ body.v-cal .top #stats, body.v-onb .top #stats { display: none; }
       return new Promise(function (resolve) {
         var done = false;
         fb.onAuthStateChanged(auth, function (u) { window.__fbUser = u;
-          if (!u) { curUser = null; if (!done) setLogin('signin'); return; }
+          if (!u) { curUser = null; if (!done) setLogin('signin'); else olvida().then(function () { location.reload(); }); return; }
           curUser = u; setLogin('loading');
           fb.setDoc(fb.doc(dbi, 'perfiles', u.uid), { name: u.displayName || u.email || '', email: u.email || '' }, { merge: true }).catch(function () {});
           var em = String(u.email || '').toLowerCase();
@@ -2601,7 +2625,7 @@ body.v-cal .top #stats, body.v-onb .top #stats { display: none; }
   /* ----- copia local de la base -----
      Si la página se vuelve a abrir dentro de la media hora, se baja solo lo que cambió (cada documento que se baja cuenta para el cupo). En iPhone y
      Safari no se usa, porque ahí a veces se corta sola. Se apaga para todos con «sinCopia» en los ajustes de gestión. */
-  function conCopia() { try { return !window.__FB_MOCK && !!fb.persistentLocalCache && !!fb.persistentMultipleTabManager && localStorage.getItem('juntos-sin-copia') !== '1' && /Chrome\/|Firefox\//.test(navigator.userAgent) && !/iPhone|iPad/.test(navigator.userAgent); } catch (e) { return false; } }
+  function conCopia() { try { return !window.__FB_MOCK && !!fb.persistentLocalCache && !!fb.persistentSingleTabManager && localStorage.getItem('juntos-sin-copia') !== '1' && /Chrome\/|Firefox\//.test(navigator.userAgent) && !/iPhone|iPad/.test(navigator.userAgent); } catch (e) { return false; } }
   /* primero llega lo guardado y enseguida lo del servidor. Se espera lo del servidor, así nada se decide con datos viejos; en el portal, si la conexión
      no contesta en 4 segundos, se muestra lo guardado */
   function oye(r, cb, err) {
@@ -2613,6 +2637,14 @@ body.v-cal .top #stats, body.v-onb .top #stats { display: none; }
       if (s.docs ? s.docChanges().length : JSON.stringify(s.data() || null) !== js) pasa(s);
     }, err);
     return function () { clearTimeout(t); fin(); };
+  }
+  /* la copia la usa una sola pestaña: la primera que se abre. Las demás trabajan directo con el servidor. Compartida era peor: la segunda esperaba los
+     datos de la primera, que de fondo el navegador la frena, y podía tardar más de 10 segundos */
+  function copiaMia() {
+    return new Promise(function (si) {
+      var L = navigator.locks, t = setTimeout(si, 800); function ya() { clearTimeout(t); si(); } if (!L || !L.request) return ya();
+      try { L.request('juntos-copia', { ifAvailable: true }, function (l) { copiaOk = !!l; ya(); return l ? new Promise(function () {}) : null; }).catch(ya); } catch (e) { ya(); }
+    });
   }
   /* al salir, la copia se borra: en una computadora compartida no queda nada de quien la usó */
   function olvida() { return copia ? fb.terminate(dbi).then(function () { return fb.clearIndexedDbPersistence(dbi); }).catch(function () {}) : Promise.resolve(); }
@@ -3751,7 +3783,7 @@ body.v-cal .top #stats, body.v-onb .top #stats { display: none; }
         last && el('span', { class: 'card-note', text: last })),
       tags.length ? el('div', { class: 'card-tags' }, tags) : null,
       el('div', { class: 'card-foot' },
-        el('span', { class: 'ago', text: t ? 'Última nota ' + ago(t) : '' }),
+        el('span', { class: 'ago', title: t ? 'Última nota ' + ago(t) : null, text: t ? 'Nota ' + ago(t) : '' }),
         el('span', { class: 'card-actions' },
           wa && el('a', { class: 'icon-btn', href: 'https://wa.me/' + wa, target: '_blank', rel: 'noopener', 'aria-label': 'WhatsApp a ' + name, title: 'WhatsApp' }, icon('chat', 16)),
           el('button', { type: 'button', class: 'icon-btn', 'data-focus': 'move:' + id, 'aria-label': 'Mover a ' + name + ' a otra etapa', 'aria-haspopup': 'menu', onclick: function (ev) { moveMenu(ev.currentTarget, id); } }, 'Mover', icon('chev', 14)))));
@@ -6109,7 +6141,7 @@ body.v-cal .top #stats, body.v-onb .top #stats { display: none; }
   var COMP = { no: 'Sin compartir', red: 'Compartida dentro de la red', fuera: 'Compartida fuera de la red', directo: 'Otra parte sin inmobiliaria' };
   var COMP_SHORT = { no: 'Propia', red: 'Dentro de la red', fuera: 'Fuera de la red', directo: 'Parte directa' };
   var gF = { res: 'vigentes', resQ: '', resA: '', resSort: 'reciente', cieY: new Date().getFullYear(), cieM: 0, cieQ: '', cieA: '', aseY: new Date().getFullYear(), aseF: 'activos', aseSort: 'ritmo', aseMode: 'tarjetas' };
-  try { var gfs = JSON.parse(lsGet('embudo-g-filtros') || 'null'); if (gfs) ['res', 'resSort', 'aseF', 'aseSort', 'aseMode'].forEach(function (k) { if (gfs[k]) gF[k] = gfs[k]; }); } catch (e) {}
+  try { var gfs = JSON.parse(lsGet('embudo-g-filtros') || 'null'); if (gfs) ['res', 'resSort', 'aseF', 'aseSort', 'aseMode'].forEach(function (k) { if (gfs[k] && !/^(proj:|revisar$)/.test(gfs[k])) gF[k] = gfs[k]; }); } catch (e) {}
   function gKeepF() { lsSet('embudo-g-filtros', JSON.stringify({ res: gF.res, resSort: gF.resSort, aseF: gF.aseF, aseSort: gF.aseSort, aseMode: gF.aseMode })); }
   var gOpen = null, gDirty = false;
 
@@ -6127,8 +6159,8 @@ body.v-cal .top #stats, body.v-onb .top #stats { display: none; }
       var c = gCols[n] = gDb.collection(n);
       c.onSnapshot(function (sn) {
         G[n] = sn.docs.map(function (d) { var o = clone(d.data() || {}); o.id = d.id; return o; });
-        gReady[n] = true; gRefresh();
-      }, function () { gReady[n] = true; gRefresh(); });
+        gReady[n] = true; gRefreshS();
+      }, function () { gReady[n] = true; gRefreshS(); });
     });
     gCols.ajustes = gDb.collection('ajustes');
     gCols.ajustes.onSnapshot(function (sn) {
@@ -6136,9 +6168,10 @@ body.v-cal .top #stats, body.v-onb .top #stats { display: none; }
       var _rs = sn.docs.filter(function (d) { return d.id === 'respaldo'; })[0]; gConf.respaldoAuto = _rs ? (_rs.data() || {}) : {};
       var _im = sn.docs.filter(function (d) { return d.id === 'inmob'; })[0], _imd = _im ? (_im.data() || {}) : null; if (_imd && Array.isArray(_imd.lista)) gConf.inmobiliarias = _imd.lista; else if (gConf.inmobiliarias && gConf.inmobiliarias.length && gDb && !window.ASE_MODE) { try { gCols.ajustes.doc('inmob').set({ lista: JSON.parse(JSON.stringify(gConf.inmobiliarias)), t: new Date().toISOString() }); } catch (e) {} }
       gReady.ajustes = true;
-      gRefresh();
+      gRefreshS();
     }, function () {});
   }
+  var gRefT = 0; function gRefreshS() { if (!gRefT) gRefT = setTimeout(function () { gRefT = 0; gRefresh(); }, 40); }
   function gRefresh() {
     if (G_VIEWS[view]) gRenderView();
     gCountBadges();
@@ -12046,10 +12079,9 @@ body.v-cal .top #stats, body.v-onb .top #stats { display: none; }
       var nd = G.captaciones.filter(function (p) { return capEsDup(p) && p.estado !== 'baja'; }).length, ndAll = G.captaciones.filter(capEsDup).length;
       if (!ndAll) return;
       var tabs = box.querySelector('.onb-chips[role="tablist"]'); if (!tabs) return;
-      var b = el('button', { type: 'button', class: 'chip' + (gF.capDup ? ' on' : ''), 'aria-pressed': String(!!gF.capDup), title: 'La misma propiedad publicada más de una vez a la vez (otro barrio, otro título…)', onclick: function () { gF.capDup = !gF.capDup; gKeepF(); gRenderView(); } },
+      var b = el('button', { type: 'button', class: 'linkish', 'aria-pressed': String(!!gF.capDup), title: 'La misma propiedad publicada más de una vez a la vez (otro barrio, otro título…)', onclick: function () { gF.capDup = !gF.capDup; gKeepF(); gRenderView(); } },
         gF.capDup ? 'Ocultar avisos repetidos' : 'Mostrar avisos repetidos (' + ndAll + ')');
-      tabs.append(b);
-      box.querySelector('.kpis') && box.querySelector('.kpis').after(el('p', { class: 'sm', text: gF.capDup ? 'Se cuentan todos los avisos, también los que repiten la misma propiedad.' : 'Los totales, el listing y las altas del mes cuentan cada propiedad una sola vez, aunque esté publicada en varios avisos.' }));
+      box.querySelector('.kpis') && box.querySelector('.kpis').after(el('p', { class: 'sm', text: gF.capDup ? 'Se cuentan todos los avisos, también los que repiten la misma propiedad.' : 'Los totales, el listing y las altas del mes cuentan cada propiedad una sola vez, aunque esté publicada en varios avisos.' }, ' ', b));
     } catch (e) {}
   }; })(renderCap);
   aseResumen = (function (o) { return function (a, s, y) { var self = this, args = arguments; return withUnicas(function () { return o.apply(self, args); }); }; })(aseResumen);
@@ -14685,7 +14717,7 @@ body.v-cal .top #stats, body.v-onb .top #stats { display: none; }
     ['Cargar propiedades', 'En Captaciones → Cargar y cambiar, con las fotos y los papeles, y de ahí a Tokko con un botón. Se crea una ficha nueva: las que ya están en Tokko no se tocan. Cuando quieras, habilitás que cada asesor las cargue desde su portal, también con el celular.'],
     ['Arreglado', 'El botón «+ Audiovisual» de cada captación había dejado de abrir. Ya funciona.']
     ] }, { id: '2026-12-21num', t: 'Planilla «Mis números»', items: [ ['Las cuatro planillas del AMP, en una', 'Gastos personales, gastos del negocio, ahorro y objetivo quedan en un solo Excel, y los totales pasan solos de una hoja a la otra. Al final dice cuántos contactos hacer por semana y qué cargar en «Mi hora y metas».'], ['Dónde está', 'Los asesores la bajan desde «Mi onboarding», en la tarea del Encuentro 2, y desde «Mi hora y metas». También está al abrir los encuentros 1 y 2 en Onboarding.'] ] }, { id: '2026-12-21sem', t: 'Contactos y reuniones de la semana', items: [ ['Tu semana, en Mi negocio', 'Cada asesor carga cuántos contactos hizo por día y ve sus reuniones contra su meta semanal. Es el «doble juego» del AMP. Las reuniones se suman solas y quedan las semanas anteriores con el promedio.'], ['El marcador de cada encuentro', 'Desde el Encuentro 3, al abrirlo en Onboarding se ven los contactos, reuniones, pre-listings, tasaciones y visitas que hizo cada uno desde el encuentro anterior.'], ['Meta de contactos', 'En «Mi hora y metas» se puede cambiar la meta de contactos por semana. Viene en 25: los 5 por día que pide el AMP.'] ] }, { id: '2026-12-21onb', t: 'Onboarding nuevo', items: [ ['Los 12 encuentros de la inducción', 'Onboarding ahora sigue los 12 encuentros presenciales. Con el día del Encuentro 1 y los días de la semana, la plataforma arma las 12 fechas y saltea feriados.'], ['Tomar lista', 'Al tocar un encuentro se ve quién trajo lo que tenía que traer, se marca la asistencia y se abre la presentación.'],
-    ['Presentaciones y fichas', 'El botón «Presentaciones» abre cualquiera de las 12. En los encuentros con role-play están las fichas de cada papel, para mandarlas por WhatsApp a quien lo hace.'], ['Cursos de la Academia', 'Cada encuentro dice qué ver antes: el AMP repartido por módulos, Tokko, ACM con IA y los manuales. Después de la inducción siguen 90 días con hitos.'], ['Portal del asesor', '«Mi onboarding» muestra el próximo encuentro, qué traer y qué se va a practicar. El asesor tilda lo que hace y suma las fechas a su calendario. La primera tasación, el primer pre-listing y otras cargas se tildan solas.'] ] }, { id: '2026-12-21x', t: 'ABAO y reservas caídas', items: [ ['Cuánto le queda al asesor', 'En las reservas y cierres que pagan ABAO, el detalle muestra lo que le queda al asesor después de restar su mitad.'], ['Dos checks para el ABAO', 'En el checklist del cierre, el ABAO ahora se marca por separado: lo retenido al asesor y lo descontado de la oficina. Los que ya estaban marcados quedaron con los dos.'], ['Alquileres que se caen', 'Al pasar un alquiler a «Caída», los motivos son los propios de un alquiler: perfil no aceptado, seguro de caución, garantía, locatario o locador que se echó para atrás y otros.'] ] }, { id: '2026-12-21herr', t: 'Accesos a herramientas', items: [ ['Portal del asesor', 'En Inicio y en el menú lateral, los asesores tienen accesos directos a Tokko Broker, BlueSoft (carga de vendidos), la Academia Coldwell Banker y Contractia. Se abren en una pestaña nueva.'] ] }, { id: '2026-12-17abao', t: 'ABAO en el checklist', items: [ ['Cierres', 'En las operaciones que pagan ABAO, el checklist incluye un paso para que Erica marque que separó el monto para el Colegio de Martilleros.'] ] }, { id: '2026-12-17t', t: 'Tipo de operación', items: [ ['Reservas y cierres', 'Cada operación muestra si es Compra-venta (tenemos las dos puntas), Venta compartida (nuestra captación con comprador de otra inmobiliaria) o Compra (nuestra búsqueda).'] ] }, { id: '2026-12-17k', t: 'Comisión en Reservas', items: [ ['Nueva columna', 'El listado de reservas muestra la comisión bruta de cada operación, al lado del dinero de la reserva: la de la precarga o el cierre si ya existe, y si no, la estimada.'] ] }, { id: '2026-12-17f', t: 'Fechas que faltan', items: [ ['Reservas', 'Las reservas activas sin fecha de firma muestran «Sin fecha de firma» y hay un filtro rápido con la cantidad.'], ['Cierres', 'Arriba de la lista, «Datos que faltan» filtra los cierres sin fecha de firma o sin fecha de reserva, de cualquier mes.'] ] }, { id: '2026-12-17x', t: '¡Felices fiestas!', items: [ ['Modo navideño', 'Hasta el 1 de enero, el logo lleva gorro de Papá Noel y el menú tiene luces y nieve. Después vuelve solo a la normalidad.'] ] }, { id: '2026-12-17c', t: '17 de diciembre', items: [ ['Dinero en custodia', 'En Reservas, la tarjeta muestra cuánto hay en la oficina, en el banco y en manos de los asesores, además del total.'] ] }, { id: '2026-12-17r', t: '17 de diciembre · revisión a fondo', items: [ ['Reservas nuevas', 'Se agregó el campo «Fecha de la reserva»: sin él no se podían guardar reservas nuevas desde la noche del 16.'], ['Celular', 'Inicio, Reservas, Reclutamiento, Guardias y el portal del asesor se ven más prolijos y compactos en el celular.'], ['Cierres', 'Un cierre precargado muestra «Precarga» en el encabezado, y precargar uno del año que viene ya no cambia el año de la lista.'], ['Portal del asesor', 'Las reservas en proceso muestran la comisión estimada.'], ['Detalles', 'Buscador más prolijo, secciones de los paneles más compactas y textos en singular cuando es uno («1 reserva»).'] ] }, { id: '2026-12-16q', t: '16 de diciembre · revisión general', items: [ ['Guardias en el celular', 'Ahora se ven día por día, empezando por hoy, con los nombres completos.'], ['Onboarding en el celular', 'Los filtros ya no se salen de la pantalla.'], ['Respaldo automático', 'Inicio muestra el último respaldo automático de Drive y avisa si falla.'], ['Reservas para revisar', 'Con «Ver cuáles» se listan las reservas importadas que tienen la marca «Revisar».'], ['Tasaciones', 'Avisa cuando ya hay otra tasación de la misma dirección, y se pueden ocultar las que no tienen dirección.'] ] }, { id: '2026-12-16i', t: '16 de diciembre', items: [ ['Fechas obligatorias', 'Para guardar una reserva nueva hace falta la firma prevista, y para un cierre, la fecha de firma y la de reserva. Las reservas activas que no la tienen muestran un aviso al abrirlas.'], ['Proyectado en Cierres', 'Cierres también muestra los cierres proyectados de los próximos 3 meses según la firma prevista de las reservas.'] ] }, { id: '2026-12-16h', t: '16 de diciembre', items: [ ['Lectura de facturas más precisa', 'Al adjuntar una factura se leen mejor el cliente (receptor), el neto, el IVA y el total, y se compara con lo que correspondía facturar. Si una ya estaba adjunta, tocá «Volver a leer los datos».'] ] }, { id: '2026-12-16g', t: '16 de diciembre', items: [ ['Precargas siempre a la vista', 'Arriba de Cierres hay una tarjeta Precargas con todos los cierres sin confirmar, de cualquier mes. Antes aparecían solo en el mes de la firma prevista.'] ] }, { id: '2026-12-16f', t: '16 de diciembre', items: [ ['Ayuda', 'Nueva sección Ayuda (en el menú de la izquierda) con preguntas frecuentes y guías paso a paso, con buscador y capturas. Hay una parte para administradores y otra para asesores, que también la ven en su portal. Además, junto al título de cada sector hay un botón «?» con una explicación rápida.'] ] }, { id: '2026-12-16e', t: '16 de diciembre', items: [ ['Pedidos de retiro y cambio', 'Los asesores, desde Mis operaciones, pueden pedirle a la oficina que tenga el dinero de una reserva (o el refuerzo) para un día y horario, y avisar si necesitan cambio. Los pedidos aparecen arriba de Reservas, en Inicio y dentro de cada reserva: los confirmás, proponés otro horario o decís que no, y al asesor le llega un mail.'] ] }, { id: '2026-12-16d', t: '16 de diciembre', items: [ ['Mejor en el celular', 'Reservas y cierres se ven como tarjetas ordenadas (dirección, operación, asesor, montos y estado) sin textos encimados. Los filtros ocupan menos lugar y, en la ficha de cada operación, las secciones se recorren deslizando de costado.'] ] }, { id: '2026-12-16c', t: '16 de diciembre', items: [ ['Facturar a una sola punta', 'En la facturación de un cierre con las dos puntas, en ¿A quién se le factura? podés destildar uno de los clientes. Se recalculan las facturas del martillero y de los asesores, IIBB, ABAO y la regalía.'] ] }, { id: '2026-12-16b', t: '16 de diciembre', items: [ ['Tasaciones más claras', 'En Comparables, lo primero es cómo instalar el botón «★ Enviar a Juntos» (paso a paso, con el botón para arrastrar); una vez instalado se achica a una línea. Después vienen los portales y BlueSoft, con el usuario y la contraseña a la vista para copiar.'] ] }, { id: '2026-12-16', t: '16 de diciembre', items: [ ['Logo de Coldwell Banker Juntos', 'La plataforma ahora usa el logo de la oficina en el inicio de sesión, en la barra lateral y como ícono de la app en el celular. Si ya la tenías instalada, puede tardar unos días en tomar el ícono nuevo (o quitala y volvé a agregarla).'] ] }, { id: '2026-12-15g', t: '15 de diciembre', items: [ ['Volver una reserva a vigente', 'Si una reserva quedó cerrada por error, en el menú ⋯ de la reserva está Volver a reserva vigente. Si tenía un cierre cargado, pasa a precarga.'], ['Aviso de firma vencida', 'En Inicio aparecen las reservas aceptadas cuya firma prevista ya pasó, para que actualices la fecha o cargues el cierre. Una reserva nunca se cierra sola por la fecha.'] ] }, { id: '2026-12-15f', t: '15 de diciembre', items: [ ['Precargar el cierre desde la reserva', 'Desde una reserva aceptada podés Precargar el cierre (queda como borrador con la firma prevista) o Cargar el cierre definitivo. Con la precarga, la reserva sigue vigente y muestra Cierre precargado; pasa a Cerrada recién cuando confirmás el cierre.'] ] }, { id: '2026-12-15e', t: '15 de diciembre', items: [ ['Fechas más fáciles de escribir', 'Todas las fechas se pueden tipear directo: 151226 o 15/12/26 (sin año toma el actual; también entiende hoy y mañana). El calendario sigue en el ícono de la derecha.'], ['Se queda donde estabas', 'Al refrescar la página, vuelve a la sección en la que estabas trabajando.'], ['% de referidos con desplegable', 'Elegís 10, 15, 20, 25, 30, 35, 40 o 50%, o Otro para un % distinto solo en esa operación.'] ] }, { id: '2026-12-15d', t: '15 de diciembre', items: [ ['Referidos de ex asesores', 'En los referidos de reservas y cierres, además de oficinas e inmobiliarias, podés elegir un ex asesor (los dados de baja aparecen solos) o escribir el nombre de otro.'] ] }, { id: '2026-12-15c', t: '15 de diciembre', items: [ ['Alquileres: mensual × meses', 'En reservas y cierres de alquiler cargás el alquiler inicial por mes y la duración, y el total del contrato (y la comisión) se calcula solo. También podés cargar el total directo.'], ['Tokko cada 10 minutos', 'Las captaciones de Tokko se actualizan solas cada 10 minutos desde Google, aunque nadie tenga abierta la plataforma.'] ] }, { id: '2026-12-15b', t: '15 de diciembre', items: [ ['Cotización provisoria en operaciones en pesos', 'Las reservas y cierres en pesos muestran la etiqueta Cotización provisoria hasta que se carga la definitiva que pasa Coldwell y se tilda Es la cotización definitiva. Buscando provisoria en Cierres aparecen todas las pendientes.'], ['Comisiones con desplegable', 'En cierres los % de comisión ahora se eligen de una lista. Si una operación tiene un % distinto, elegí Otro y escribilo: queda solo en esa operación.'], ['Captaciones de Tokko al día', 'Se actualizan solas cada 20 minutos mientras un administrador tiene abierta la plataforma. Y si una propiedad no aparece, podés buscarla por dirección.'] ] }, { id: '2026-12-15', t: '15 de diciembre', items: [ ['Localidades ordenadas por jurisdicción', 'En reservas y cierres primero elegís la jurisdicción (Provincia o CABA) y después la localidad, agrupada por partido. Ya vienen los 48 barrios de CABA y las localidades de toda la zona norte; los nombres repetidos (V. Ballester, Ballester…) se unificaron solos.'] ] }, { id: '2026-12-14', t: '14 de diciembre', items: [ ['Referidos en reservas y cierres', 'Podés marcar que una punta vino referida por otra oficina o inmobiliaria (y qué % le corresponde), o que la operación la referimos nosotros. Se descuenta antes de dividir con el asesor.'], ['Detalle de comisiones al asesor', 'Desde cada cierre, incluso en precarga, le mandás por WhatsApp o Gmail el detalle: honorarios con IVA, su parte, qué tiene que facturar y el saldo si la reserva va a cuenta de honorarios.'], ['Firma prevista desde el inicio', 'Al cargar una reserva nueva ya podés poner la fecha probable de firma.'], ['Recorrido del onboarding', 'Cada asesor nuevo tiene un mapa con su avance hacia el día 90, en Onboarding, en su perfil y en su portal.'] ] }, { id: '2026-12-04', t: '4 de diciembre', items: [ ['Precargas de cierres', 'Un cierre con fecha de firma futura queda como precarga: aparece en gris, no suma a la facturación y se confirma con un botón.'], ['Pendientes de BlueSoft', 'Andrea ve en Cierres y en Para hoy la lista de cierres confirmados que faltan cargar.'], ['Sección Inmobiliarias', 'Lista propia en el menú, con porcentajes y notas. Las que no comparten aparecen en rojo.'], ['Referidos en reclutamiento', 'Al cargar un candidato referido elegís qué asesor lo refirió, y hay estadísticas por asesor.'], ['Fecha de reserva obligatoria', 'Los cierres nuevos no se guardan sin la fecha de reserva.'] ] } ]; function novVisto() { try { return localStorage.getItem('juntos-nov-visto') || ''; } catch (e) { return ''; } } function novMarcar() { try { localStorage.setItem('juntos-nov-visto', NOVEDADES[0].id); } catch (e) {} } function novPuede() { return !window.ASE_MODE && !(typeof esRecep === 'function' && esRecep()) && canGestion(); } function novShow(todas) { var v = novVisto(), kv = NOVEDADES.map(function (n) { return n.id; }).indexOf(v), L = todas ? NOVEDADES : kv >= 0 ? NOVEDADES.slice(0, kv) : NOVEDADES.filter(function (n) { return !v || n.id > v; }); if (!todas && !v) L = NOVEDADES.slice(0, 1); if (!L.length) L = NOVEDADES.slice(0, 1); showModal('Novedades de Juntos Gestión', el('div', { class: 'nov' }, L.map(function (n) { return el('section', { class: 'nov-g' }, el('h4', { text: n.t }), el('ul', {}, n.items.map(function (x) { return el('li', {}, el('b', { text: x[0] }), el('span', { text: x[1] })); }))); }), !todas && NOVEDADES.length > L.length ? el('button', { type: 'button', class: 'linkish', text: 'Ver novedades anteriores', onclick: function () { closeModal(null); setTimeout(function () { novShow(true); }, 60); } }) : null), [el('button', { type: 'button', class: 'btn primary', text: 'Entendido', onclick: function () { closeModal(true); } })]); novMarcar(); } var _novIni = false; gRefresh = (function (o) { return function () { var r = o.apply(this, arguments); try { if (!_novIni && gReady.asesores && gReady.ajustes && novPuede()) { _novIni = true; if (novVisto() !== NOVEDADES[0].id) setTimeout(function () { if (!document.querySelector('#modal:not([hidden]) .nov, .modal.open')) novShow(false); }, 1500); } } catch (e) {} return r; }; })(gRefresh); window.__novShow = novShow; /* ===================== Actualización automática de la página ===================== */ window.__JVER='8af2cf67b176';
+    ['Presentaciones y fichas', 'El botón «Presentaciones» abre cualquiera de las 12. En los encuentros con role-play están las fichas de cada papel, para mandarlas por WhatsApp a quien lo hace.'], ['Cursos de la Academia', 'Cada encuentro dice qué ver antes: el AMP repartido por módulos, Tokko, ACM con IA y los manuales. Después de la inducción siguen 90 días con hitos.'], ['Portal del asesor', '«Mi onboarding» muestra el próximo encuentro, qué traer y qué se va a practicar. El asesor tilda lo que hace y suma las fechas a su calendario. La primera tasación, el primer pre-listing y otras cargas se tildan solas.'] ] }, { id: '2026-12-21x', t: 'ABAO y reservas caídas', items: [ ['Cuánto le queda al asesor', 'En las reservas y cierres que pagan ABAO, el detalle muestra lo que le queda al asesor después de restar su mitad.'], ['Dos checks para el ABAO', 'En el checklist del cierre, el ABAO ahora se marca por separado: lo retenido al asesor y lo descontado de la oficina. Los que ya estaban marcados quedaron con los dos.'], ['Alquileres que se caen', 'Al pasar un alquiler a «Caída», los motivos son los propios de un alquiler: perfil no aceptado, seguro de caución, garantía, locatario o locador que se echó para atrás y otros.'] ] }, { id: '2026-12-21herr', t: 'Accesos a herramientas', items: [ ['Portal del asesor', 'En Inicio y en el menú lateral, los asesores tienen accesos directos a Tokko Broker, BlueSoft (carga de vendidos), la Academia Coldwell Banker y Contractia. Se abren en una pestaña nueva.'] ] }, { id: '2026-12-17abao', t: 'ABAO en el checklist', items: [ ['Cierres', 'En las operaciones que pagan ABAO, el checklist incluye un paso para que Erica marque que separó el monto para el Colegio de Martilleros.'] ] }, { id: '2026-12-17t', t: 'Tipo de operación', items: [ ['Reservas y cierres', 'Cada operación muestra si es Compra-venta (tenemos las dos puntas), Venta compartida (nuestra captación con comprador de otra inmobiliaria) o Compra (nuestra búsqueda).'] ] }, { id: '2026-12-17k', t: 'Comisión en Reservas', items: [ ['Nueva columna', 'El listado de reservas muestra la comisión bruta de cada operación, al lado del dinero de la reserva: la de la precarga o el cierre si ya existe, y si no, la estimada.'] ] }, { id: '2026-12-17f', t: 'Fechas que faltan', items: [ ['Reservas', 'Las reservas activas sin fecha de firma muestran «Sin fecha de firma» y hay un filtro rápido con la cantidad.'], ['Cierres', 'Arriba de la lista, «Datos que faltan» filtra los cierres sin fecha de firma o sin fecha de reserva, de cualquier mes.'] ] }, { id: '2026-12-17x', t: '¡Felices fiestas!', items: [ ['Modo navideño', 'Hasta el 1 de enero, el logo lleva gorro de Papá Noel y el menú tiene luces y nieve. Después vuelve solo a la normalidad.'] ] }, { id: '2026-12-17c', t: '17 de diciembre', items: [ ['Dinero en custodia', 'En Reservas, la tarjeta muestra cuánto hay en la oficina, en el banco y en manos de los asesores, además del total.'] ] }, { id: '2026-12-17r', t: '17 de diciembre · revisión a fondo', items: [ ['Reservas nuevas', 'Se agregó el campo «Fecha de la reserva»: sin él no se podían guardar reservas nuevas desde la noche del 16.'], ['Celular', 'Inicio, Reservas, Reclutamiento, Guardias y el portal del asesor se ven más prolijos y compactos en el celular.'], ['Cierres', 'Un cierre precargado muestra «Precarga» en el encabezado, y precargar uno del año que viene ya no cambia el año de la lista.'], ['Portal del asesor', 'Las reservas en proceso muestran la comisión estimada.'], ['Detalles', 'Buscador más prolijo, secciones de los paneles más compactas y textos en singular cuando es uno («1 reserva»).'] ] }, { id: '2026-12-16q', t: '16 de diciembre · revisión general', items: [ ['Guardias en el celular', 'Ahora se ven día por día, empezando por hoy, con los nombres completos.'], ['Onboarding en el celular', 'Los filtros ya no se salen de la pantalla.'], ['Respaldo automático', 'Inicio muestra el último respaldo automático de Drive y avisa si falla.'], ['Reservas para revisar', 'Con «Ver cuáles» se listan las reservas importadas que tienen la marca «Revisar».'], ['Tasaciones', 'Avisa cuando ya hay otra tasación de la misma dirección, y se pueden ocultar las que no tienen dirección.'] ] }, { id: '2026-12-16i', t: '16 de diciembre', items: [ ['Fechas obligatorias', 'Para guardar una reserva nueva hace falta la firma prevista, y para un cierre, la fecha de firma y la de reserva. Las reservas activas que no la tienen muestran un aviso al abrirlas.'], ['Proyectado en Cierres', 'Cierres también muestra los cierres proyectados de los próximos 3 meses según la firma prevista de las reservas.'] ] }, { id: '2026-12-16h', t: '16 de diciembre', items: [ ['Lectura de facturas más precisa', 'Al adjuntar una factura se leen mejor el cliente (receptor), el neto, el IVA y el total, y se compara con lo que correspondía facturar. Si una ya estaba adjunta, tocá «Volver a leer los datos».'] ] }, { id: '2026-12-16g', t: '16 de diciembre', items: [ ['Precargas siempre a la vista', 'Arriba de Cierres hay una tarjeta Precargas con todos los cierres sin confirmar, de cualquier mes. Antes aparecían solo en el mes de la firma prevista.'] ] }, { id: '2026-12-16f', t: '16 de diciembre', items: [ ['Ayuda', 'Nueva sección Ayuda (en el menú de la izquierda) con preguntas frecuentes y guías paso a paso, con buscador y capturas. Hay una parte para administradores y otra para asesores, que también la ven en su portal. Además, junto al título de cada sector hay un botón «?» con una explicación rápida.'] ] }, { id: '2026-12-16e', t: '16 de diciembre', items: [ ['Pedidos de retiro y cambio', 'Los asesores, desde Mis operaciones, pueden pedirle a la oficina que tenga el dinero de una reserva (o el refuerzo) para un día y horario, y avisar si necesitan cambio. Los pedidos aparecen arriba de Reservas, en Inicio y dentro de cada reserva: los confirmás, proponés otro horario o decís que no, y al asesor le llega un mail.'] ] }, { id: '2026-12-16d', t: '16 de diciembre', items: [ ['Mejor en el celular', 'Reservas y cierres se ven como tarjetas ordenadas (dirección, operación, asesor, montos y estado) sin textos encimados. Los filtros ocupan menos lugar y, en la ficha de cada operación, las secciones se recorren deslizando de costado.'] ] }, { id: '2026-12-16c', t: '16 de diciembre', items: [ ['Facturar a una sola punta', 'En la facturación de un cierre con las dos puntas, en ¿A quién se le factura? podés destildar uno de los clientes. Se recalculan las facturas del martillero y de los asesores, IIBB, ABAO y la regalía.'] ] }, { id: '2026-12-16b', t: '16 de diciembre', items: [ ['Tasaciones más claras', 'En Comparables, lo primero es cómo instalar el botón «★ Enviar a Juntos» (paso a paso, con el botón para arrastrar); una vez instalado se achica a una línea. Después vienen los portales y BlueSoft, con el usuario y la contraseña a la vista para copiar.'] ] }, { id: '2026-12-16', t: '16 de diciembre', items: [ ['Logo de Coldwell Banker Juntos', 'La plataforma ahora usa el logo de la oficina en el inicio de sesión, en la barra lateral y como ícono de la app en el celular. Si ya la tenías instalada, puede tardar unos días en tomar el ícono nuevo (o quitala y volvé a agregarla).'] ] }, { id: '2026-12-15g', t: '15 de diciembre', items: [ ['Volver una reserva a vigente', 'Si una reserva quedó cerrada por error, en el menú ⋯ de la reserva está Volver a reserva vigente. Si tenía un cierre cargado, pasa a precarga.'], ['Aviso de firma vencida', 'En Inicio aparecen las reservas aceptadas cuya firma prevista ya pasó, para que actualices la fecha o cargues el cierre. Una reserva nunca se cierra sola por la fecha.'] ] }, { id: '2026-12-15f', t: '15 de diciembre', items: [ ['Precargar el cierre desde la reserva', 'Desde una reserva aceptada podés Precargar el cierre (queda como borrador con la firma prevista) o Cargar el cierre definitivo. Con la precarga, la reserva sigue vigente y muestra Cierre precargado; pasa a Cerrada recién cuando confirmás el cierre.'] ] }, { id: '2026-12-15e', t: '15 de diciembre', items: [ ['Fechas más fáciles de escribir', 'Todas las fechas se pueden tipear directo: 151226 o 15/12/26 (sin año toma el actual; también entiende hoy y mañana). El calendario sigue en el ícono de la derecha.'], ['Se queda donde estabas', 'Al refrescar la página, vuelve a la sección en la que estabas trabajando.'], ['% de referidos con desplegable', 'Elegís 10, 15, 20, 25, 30, 35, 40 o 50%, o Otro para un % distinto solo en esa operación.'] ] }, { id: '2026-12-15d', t: '15 de diciembre', items: [ ['Referidos de ex asesores', 'En los referidos de reservas y cierres, además de oficinas e inmobiliarias, podés elegir un ex asesor (los dados de baja aparecen solos) o escribir el nombre de otro.'] ] }, { id: '2026-12-15c', t: '15 de diciembre', items: [ ['Alquileres: mensual × meses', 'En reservas y cierres de alquiler cargás el alquiler inicial por mes y la duración, y el total del contrato (y la comisión) se calcula solo. También podés cargar el total directo.'], ['Tokko cada 10 minutos', 'Las captaciones de Tokko se actualizan solas cada 10 minutos desde Google, aunque nadie tenga abierta la plataforma.'] ] }, { id: '2026-12-15b', t: '15 de diciembre', items: [ ['Cotización provisoria en operaciones en pesos', 'Las reservas y cierres en pesos muestran la etiqueta Cotización provisoria hasta que se carga la definitiva que pasa Coldwell y se tilda Es la cotización definitiva. Buscando provisoria en Cierres aparecen todas las pendientes.'], ['Comisiones con desplegable', 'En cierres los % de comisión ahora se eligen de una lista. Si una operación tiene un % distinto, elegí Otro y escribilo: queda solo en esa operación.'], ['Captaciones de Tokko al día', 'Se actualizan solas cada 20 minutos mientras un administrador tiene abierta la plataforma. Y si una propiedad no aparece, podés buscarla por dirección.'] ] }, { id: '2026-12-15', t: '15 de diciembre', items: [ ['Localidades ordenadas por jurisdicción', 'En reservas y cierres primero elegís la jurisdicción (Provincia o CABA) y después la localidad, agrupada por partido. Ya vienen los 48 barrios de CABA y las localidades de toda la zona norte; los nombres repetidos (V. Ballester, Ballester…) se unificaron solos.'] ] }, { id: '2026-12-14', t: '14 de diciembre', items: [ ['Referidos en reservas y cierres', 'Podés marcar que una punta vino referida por otra oficina o inmobiliaria (y qué % le corresponde), o que la operación la referimos nosotros. Se descuenta antes de dividir con el asesor.'], ['Detalle de comisiones al asesor', 'Desde cada cierre, incluso en precarga, le mandás por WhatsApp o Gmail el detalle: honorarios con IVA, su parte, qué tiene que facturar y el saldo si la reserva va a cuenta de honorarios.'], ['Firma prevista desde el inicio', 'Al cargar una reserva nueva ya podés poner la fecha probable de firma.'], ['Recorrido del onboarding', 'Cada asesor nuevo tiene un mapa con su avance hacia el día 90, en Onboarding, en su perfil y en su portal.'] ] }, { id: '2026-12-04', t: '4 de diciembre', items: [ ['Precargas de cierres', 'Un cierre con fecha de firma futura queda como precarga: aparece en gris, no suma a la facturación y se confirma con un botón.'], ['Pendientes de BlueSoft', 'Andrea ve en Cierres y en Para hoy la lista de cierres confirmados que faltan cargar.'], ['Sección Inmobiliarias', 'Lista propia en el menú, con porcentajes y notas. Las que no comparten aparecen en rojo.'], ['Referidos en reclutamiento', 'Al cargar un candidato referido elegís qué asesor lo refirió, y hay estadísticas por asesor.'], ['Fecha de reserva obligatoria', 'Los cierres nuevos no se guardan sin la fecha de reserva.'] ] } ]; function novVisto() { try { return localStorage.getItem('juntos-nov-visto') || ''; } catch (e) { return ''; } } function novMarcar() { try { localStorage.setItem('juntos-nov-visto', NOVEDADES[0].id); } catch (e) {} } function novPuede() { return !window.ASE_MODE && !(typeof esRecep === 'function' && esRecep()) && canGestion(); } function novShow(todas) { var v = novVisto(), kv = NOVEDADES.map(function (n) { return n.id; }).indexOf(v), L = todas ? NOVEDADES : kv >= 0 ? NOVEDADES.slice(0, kv) : NOVEDADES.filter(function (n) { return !v || n.id > v; }); if (!todas && !v) L = NOVEDADES.slice(0, 1); if (!L.length) L = NOVEDADES.slice(0, 1); showModal('Novedades de Juntos Gestión', el('div', { class: 'nov' }, L.map(function (n) { return el('section', { class: 'nov-g' }, el('h4', { text: n.t }), el('ul', {}, n.items.map(function (x) { return el('li', {}, el('b', { text: x[0] }), el('span', { text: x[1] })); }))); }), !todas && NOVEDADES.length > L.length ? el('button', { type: 'button', class: 'linkish', text: 'Ver novedades anteriores', onclick: function () { closeModal(null); setTimeout(function () { novShow(true); }, 60); } }) : null), [el('button', { type: 'button', class: 'btn primary', text: 'Entendido', onclick: function () { closeModal(true); } })]); novMarcar(); } var _novIni = false; gRefresh = (function (o) { return function () { var r = o.apply(this, arguments); try { if (!_novIni && gReady.asesores && gReady.ajustes && novPuede()) { _novIni = true; if (novVisto() !== NOVEDADES[0].id) setTimeout(function () { if (!document.querySelector('#modal:not([hidden]) .nov, .modal.open')) novShow(false); }, 1500); } } catch (e) {} return r; }; })(gRefresh); window.__novShow = novShow; /* ===================== Actualización automática de la página ===================== */ window.__JVER='dfb8e02b5135';
 (function () {
   if (!window.FIREBASE_CONFIG || !window.fetch || window.__FB_MOCK && !window.__updTest) return;
   var marca = null, nueva = '', texto = null, textoT = 0, oculto = 0, aviso = null;
@@ -15568,7 +15600,7 @@ var USO_DUENO = ['zcfQpUFPjeXXCUdWtLufzer5em33', 'a3poPcaHXuW4GlM18eCQeAQ9Us53']
 function usoEsDueno() { try { return !!window.__usoUid && USO_DUENO.indexOf(window.__usoUid()) >= 0; } catch (e) { return false; } }
 (function () {
   /* --- registro: solo cuando entra un asesor de verdad (no la vista previa) --- */
-  var ACC = { tasaciones: 'Tasaciones', guardias: 'Guardias', retiros: 'Pedidos de retiro', actividad: 'Mi negocio: actividad', negocio: 'Mi negocio: metas', prelistings: 'Prelistings', resseg: 'Seguimiento de reservas', tasfotos: 'Tasaciones: fotos', avisos: 'Avisos', captaciones: 'Captaciones' };
+  var ACC = { tasaciones: 'Tasaciones', guardias: 'Guardias', retiros: 'Pedidos de retiro', actividad: 'Mi negocio: actividad', negocio: 'Mi negocio: metas', prelistings: 'Prelistings', resseg: 'Seguimiento de reservas', tasfotos: 'Tasaciones: fotos', avisos: 'Avisos', captaciones: 'Captaciones', buzonKeys: 'Botón de portales', cargas: 'Propiedades: cargas y cambios', cararch: 'Propiedades: fotos', consultas: 'Consultas: notas', dia: 'Seguimientos y visitas', dispositivos: 'Avisos en el celular', duenos: 'Dueños directos', cola: 'Pase a Tokko' }; window.__usoNom = ACC;
   var st = null;
   function hoyAR() { var d = new Date(Date.now() - 3 * 3600e3); return d.toISOString().slice(0, 10); }
   function seccion() {
@@ -15636,7 +15668,7 @@ function renderUso(box) {
     var tbl = el('table', { class: 'g-rank uso-t' }, el('thead', {}, el('tr', {}, ['Asesor', 'Último ingreso', 'Días que entró', 'Sesiones', 'Tiempo', 'Más usa', 'Acciones'].map(function (h) { return el('th', { text: h }); }))),
       el('tbody', {}, L.map(function (p) {
         var vt = Object.keys(p.vistas).sort(function (a, b) { return p.vistas[b] - p.vistas[a]; }).slice(0, 2).join(', ');
-        var ac = Object.keys(p.acc).sort(function (a, b) { return p.acc[b] - p.acc[a]; }).map(function (k) { return k + ' (' + p.acc[k] + ')'; }).slice(0, 3).join(', ');
+        var ac = Object.keys(p.acc).sort(function (a, b) { return p.acc[b] - p.acc[a]; }).map(function (k) { return ((window.__usoNom || {})[k] || k) + ' (' + p.acc[k] + ')'; }).slice(0, 3).join(', ');
         var nd = Object.keys(p.dias).length;
         return el('tr', { class: !p.ses && !p.seg ? 'uso-nunca' : '' },
           el('th', { scope: 'row', 'data-l': 'Asesor' }, el('span', { class: 'uso-n' }, aseAv ? aseAv(p.a.id) : null, el('span', { text: aseFull ? aseFull(p.a) : p.a.nombre }))),
@@ -15689,7 +15721,7 @@ function renderMart(box) {
   var pend = conf.filter(function (x) { return !x.ch.martHon && x.f >= '2026-01-01'; });
   var futuro = pre.concat(est);
   var ylist = {}; conf.forEach(function (x) { ylist[x.f.slice(0, 4)] = 1; }); ylist[+hoy.slice(0, 4)] = 1; ylist[y] = 1;
-  var ysel = el('select', { 'aria-label': 'Año' }, Object.keys(ylist).filter(Boolean).sort().reverse().map(function (v) { return el('option', { value: v, text: v }); })); ysel.value = String(y);
+  var ysel = el('select', { class: 'btn', 'aria-label': 'Año' }, Object.keys(ylist).filter(Boolean).sort().reverse().map(function (v) { return el('option', { value: v, text: v }); })); ysel.value = String(y);
   ysel.addEventListener('change', function () { window.__martY = +ysel.value; renderMart(box); });
   box.append(gHead('Mis honorarios', 'Privado: solo lo ves vos. ' + pctTxt(rate) + ' de la comisión bruta de cada operación, en dólares. No incluye alquileres de Provincia.', ysel));
   box.append(el('div', { class: 'kpis' },
@@ -16055,12 +16087,23 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   /* cuántas consultas hubo entre dos momentos (hace "a" días y hace "b" días) */
   function consCuenta(rows, a, b) { var d = isoDia(a), h = b ? isoDia(b) : '9'; return rows.reduce(function (s, r) { return s + r.fs.filter(function (f) { return f >= d && f < h; }).length; }, 0); }
   function capPorTid(tid) { return gGet('captaciones', 'tk' + tid) || ((window.ASE_MODE && window.ASE_MODE.portal && window.ASE_MODE.portal.cap) || []).filter(function (c) { return +c.tid === +tid; })[0] || null; }
-  function dirPub(d) { d = String(d || '').trim(); var m = /^(.*?[a-záéíóúüñ.]\s+)(\d{2,5})\b/i.exec(d); if (!m) return d.split(/\s+Piso\s/i)[0]; var n = Math.floor(+m[2] / 100) * 100; return m[1].trim() + ' al ' + (n || m[2]); }
-  function dirCorta(d) { return String(d || '').replace(/\s+Piso\s+/i, ' · Piso ').replace(/\s+Departamento\s+/i, ' ').trim(); }
-  function consNombre(x) { var n = String(x.n || '').trim(); return !n || /^contact$/i.test(n) ? 'Sin nombre' : n; }
+  /* la dirección como se lee: sin espacios de más, sin «N°», sin el 0 ni el «S/N» que deja Tokko y sin palabras todas en mayúscula */
+  function dirLimpia(d) {
+    d = String(d || '').replace(/\s+/g, ' ').replace(/\s*([,;])\s*/g, '$1 ').replace(/\s+n(?:ro)?[°º.]\s*(?=al\s+\d|\d)/i, ' ').replace(/(?:\s+(?:s\/n|0+))+(?=\s*(?:$|,|·|\sPiso\s))/gi, '')
+      .replace(/[A-ZÁÉÍÓÚÜÑ]{4,}/g, function (w) { return /^[IVXLCDM]+$/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase(); }).replace(/[\s,;]+$/, '').trim();
+    return d.charAt(0).toUpperCase() + d.slice(1);
+  }
+  /* para mandarle a alguien de afuera: «Av. Callao al 1000», nunca la altura exacta */
+  function dirPub(d) {
+    d = dirLimpia(d).split(/\s+Piso\s|\s·\s/i)[0].trim(); var c = d.split(', ')[0], al = /^(.*?)\s+al\s+(\d{1,5})\b/i.exec(c), tal = d.split(', ').slice(0, 2).join(', ');
+    function cien(n) { return n >= 100 ? Math.floor(n / 100) * 100 : 0; }
+    if (al) return al[1] + ' al ' + (cien(+al[2]) || al[2]); if (/\b(ruta|km|lote|barrio|[aá]rea|uf|manzana|mz|parcela|country|chacra)\b/i.test(c) || /^calle\s+\d+$/i.test(c)) return tal;
+    var m = /^(.*?[a-záéíóúüñ.)]\s+)(\d{2,5})\b/i.exec(c); return !m ? tal : cien(+m[2]) ? m[1].trim() + ' al ' + cien(+m[2]) : m[1].trim();
+  }
+  function dirCorta(d) { return dirLimpia(d).replace(/\s+Piso\s+/i, ' · Piso ').replace(/\s+Departamento\s+/i, ' ').trim(); }
+  function consNombre(x) { var n = String(x.n || '').trim().replace(/@\S+$/, ''); return !n || /^contact$/i.test(n) ? 'Sin nombre' : n; }
   function consMsg(x) {
-    var n = String(x.n || '').trim().split(/\s+/)[0] || '', M = window.ASE_MODE, yo = M ? aseName(M.asesorId) : meName();
-    if (/\d|@/.test(n) || /^contact$/i.test(n) || n.length < 3) n = ''; else n = n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
+    var n = pri(x.n), M = window.ASE_MODE, yo = M ? aseName(M.asesorId) : meName();
     return 'Hola' + (n ? ' ' + n : '') + ', soy ' + (yo || '') + ', de Coldwell Banker Juntos. Te escribo por tu consulta' + (x.d ? ' de ' + dirPub(x.d) : '') + '.';
   }
   function consFecha(f) { var h = todayStr(), d = String(f).slice(0, 10); return (d === h ? 'Hoy' : d === addDaysStr(h, -1) ? 'Ayer' : dmy(d).slice(0, 5)) + ' ' + String(f).slice(11, 16); }
@@ -16243,7 +16286,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
     var kp = el('div', { class: 'kpis' },
       kpi('Visualizaciones', con.length ? fmtN(tv) : '–', con.length ? 'Zonaprop y Mercado Libre, desde que se publicaron' : 'Se traen con el botón de Tokko'),
       kpi('Interesados por cada 100 vistas', tv ? String(Math.round(ti * 1000 / tv) / 10).replace('.', ',') : '–', 'Mensajes, WhatsApp y teléfonos vistos'),
-      kpi('Consultas en 30 días', String(L.reduce(function (s, o) { return s + o.c30; }, 0)), 'Promedio ' + String(Math.round(L.reduce(function (s, o) { return s + o.c30; }, 0) * 10 / L.length) / 10).replace('.', ',') + ' por propiedad'),
+      kpi('Consultas en 30 días', String(L.reduce(function (s, o) { return s + o.c30; }, 0)), 'De las publicadas hoy, ' + String(Math.round(L.reduce(function (s, o) { return s + o.c30; }, 0) * 10 / L.length) / 10).replace('.', ',') + ' por propiedad'),
       kpi('Para revisar', String((cd['Se ve poco'] || 0) + (cd['La miran y no consultan'] || 0) + (cd['Sin consultas en 30 días'] || 0)), 'Se ven poco, no consultan o llevan 30 días sin consultas'));
     var q = norm(gE.q), R = L.filter(function (o) {
       if (gE.op === 'venta' && !capVenta(o.p)) return false; if (gE.op === 'alquiler' && !o.p.ops.some(function (x) { return /alquiler/i.test(x.op); })) return false;
@@ -16675,11 +16718,14 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   }
   /* el pase de los cambios a Tokko: lo ve y lo prende solo Ramiro */
   function carPaseLlave() {
-    if (typeof usoEsDueno !== 'function' || !usoEsDueno()) return null; var on = edPaseOn();
-    return el('div', { class: 'tk-act' }, el('div', {}, el('b', { text: on ? 'Los cambios pasan a Tokko con el favorito' : 'El pase de los cambios a Tokko está apagado' }), el('span', { class: 'sm', text: on ? 'Desde una computadora de la oficina, con «★ Juntos en Tokko». Esto lo ves solo vos.' : 'Se hacen a mano en la ficha y la plataforma controla que hayan quedado. Prendelo cuando Tokko te lo autorice. Esto lo ves solo vos.' })),
-      el('button', { type: 'button', class: 'btn' + (on ? ' ghost' : ''), text: on ? 'Apagar' : 'Prender', onclick: async function () {
-        if (!on && !(await confirmBox('¿Prender el pase de los cambios a Tokko?', 'Los términos de Tokko no permiten usar herramientas propias en su sitio sin permiso. Prendelo si ya te autorizaron.', 'Prender', false))) return;
-        gSaveConf(on ? { tkPase: false, tkSolo: false } : { tkPase: true }); toast(on ? 'Apagado. Los cambios se hacen a mano en la ficha.' : 'Listo. Los cambios ya se pueden pasar con el favorito.'); gRenderView(); } }));
+    if (typeof usoEsDueno !== 'function' || !usoEsDueno()) return null; if (!edPaseOn()) return null;   /* apagado: se conecta Tokko directo, o se prende desde «…» */
+    return el('div', { class: 'tk-act' }, el('div', {}, el('b', { text: 'Los cambios pasan a Tokko con el favorito' }), el('span', { class: 'sm', text: 'Desde una computadora de la oficina, con «★ Juntos en Tokko». Esto lo ves solo vos.' })),
+      el('button', { type: 'button', class: 'btn ghost', text: 'Apagar', onclick: carPaseCambia }));
+  }
+  async function carPaseCambia() {
+    var on = edPaseOn();
+    if (!on && !(await confirmBox('¿Prender el pase de los cambios a Tokko?', 'Los términos de Tokko no permiten usar herramientas propias en su sitio sin permiso. Prendelo si ya te autorizaron.', 'Prender', false))) return;
+    gSaveConf(on ? { tkPase: false, tkSolo: false } : { tkPase: true }); toast(on ? 'Apagado. Los cambios se hacen a mano en la ficha.' : 'Listo. Los cambios ya se pueden pasar con el favorito.'); gRenderView();
   }
   /* a los 3 días de pasada a Tokko se borran de acá las fotos y los documentos (ya están allá) */
   var carLimpT = 0;
@@ -17523,7 +17569,11 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   function isoLoc(d) { d = d || new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }
   function haceD(f) { return -dayDiff(String(f).slice(0, 10)); }
   function haceTx(n) { return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : 'hace ' + n + ' días'; }
-  function pri(n) { n = String(n || '').trim().split(/\s+/)[0] || ''; return /\d|@/.test(n) || n.length < 2 || /^contact$/i.test(n) ? '' : n.charAt(0).toUpperCase() + n.slice(1).toLowerCase(); }
+  /* el nombre para saludar: sin «Sr.» ni «Familia», y nada si en Tokko dice «Propietario» o «Dueño» */
+  function pri(n) {
+    n = String(n || '').trim().split(/\s+/).filter(function (w) { return !/^(sr|sra|srta|sres|dr|dra|lic|arq|ing|don|doña|flia|familia)\.?$/i.test(w); })[0] || '';
+    return /[\d@\/]/.test(n) || n.length < 2 || /^(contact[oa]?|propietari[oa]s?|due[ñn][oa]s?|client[ea]s?|titular|inquilin[oa]s?|interesad[oa]|vendedora?|compradora?|inmobiliaria|sin|test|prueba)$/i.test(n) ? '' : n.charAt(0).toUpperCase() + n.slice(1).toLowerCase();
+  }
   function hhmm(f) { return String(f || '').slice(11, 16); }
   function capsDe(aid) { var a = gGet('asesores', aid) || { id: aid }; return capUnicas((aseCapList(a) || []).filter(function (p) { return p.estado !== 'baja'; })); }
   function capLinea(p) { return [dirCorta(p.dir || p.titulo || ''), capPrecioTxt(p)].filter(Boolean).join(' · '); }
@@ -17872,7 +17922,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
     if (R.length && R.length <= 2) R.forEach(function (i) { add(68, 'chat', 'n', 'Volver a hablar con ' + i.n, i.s, 'Abrir', function () { segRepasa(aid, [i]); }); }); else if (R.length) add(68, 'chat', 'n', R.length + ' personas para volver a contactar', R.slice(0, 3).map(function (i) { return i.n; }).join(', ') + ' y otras', 'Repasar', function () { segRepasa(aid, R); });
     /* propiedades: vencimientos, informes e interesados */
     vtoProx(aid).slice(0, 3).forEach(function (x) { add(x.i.d <= 5 ? 86 : x.i.d <= 15 ? 72 : 52, 'alert', x.i.d <= 5 ? 'l' : 'a', x.i.d < 0 ? 'Autorización vencida' : 'Vence una autorización', dirCorta(x.p.dir || '') + ', ' + (x.i.d < 0 ? haceTx(-x.i.d) : x.i.d === 0 ? 'hoy' : 'en ' + x.i.d + (x.i.d === 1 ? ' día' : ' días')), 'Renovar', function () { vtoForm(aid, x.p); }); });
-    var I = capsDe(aid).filter(function (p) { return infToca(aid, p); }); if (I.length && I.length <= 2) I.forEach(function (p) { var o = estDe(p), d = duenoDe(aid, p.tid); add(58, 'send', 'o', 'Mandarle el informe a ' + (d && pri(d.n) ? pri(d.n) : 'tu propietario'), dirCorta(p.dir || '') + ': ' + o.c30 + (o.c30 === 1 ? ' consulta' : ' consultas') + ' en 30 días' + (o.vistas ? ', ' + fmtN(o.vistas) + ' vistas' : ''), 'Mandar', function () { infForm(aid, p); }); });
+    var I = capsDe(aid).filter(function (p) { return infToca(aid, p); }); if (I.length && I.length <= 2) I.forEach(function (p) { var o = estDe(p), d = duenoDe(aid, p.tid); add(58, 'send', 'o', 'Mandarle el informe ' + (d && pri(d.n) ? 'a ' + pri(d.n) : 'al propietario'), dirCorta(p.dir || '') + ': ' + o.c30 + (o.c30 === 1 ? ' consulta' : ' consultas') + ' en 30 días' + (o.vistas ? ', ' + fmtN(o.vistas) + ' vistas' : ''), 'Mandar', function () { infForm(aid, p); }); });
     else if (I.length) add(58, 'send', 'o', I.length + ' informes para tus propietarios', I.slice(0, 3).map(function (p) { return dirPub(p.dir || ''); }).join(', '), 'Mandar', function () { infCola(aid, I, 0); });
     novInter(aid).slice(0, 2).forEach(function (o) { add(56, 'target', 'o', (o.L.length === 1 ? '1 persona' : o.L.length + ' personas') + ' para ofrecerle ' + (o.p.dir || 'una propiedad nueva'), (o.p.de ? 'Bajó de precio' : 'Entró ' + haceTx(haceD(o.p.f))) + ' · ' + [capPrecioTxt(o.p), o.p.loc].filter(Boolean).join(' · '), 'Ver', function () { novVer(aid, o); }); });
     postCierre(aid).slice(0, 3).forEach(function (o) { add(o.tipo === 'alq' ? (o.d <= 30 ? 74 : 48) : 40, o.tipo === 'alq' ? 'home' : 'gift', o.tipo === 'alq' ? 'a' : 'o', o.t, o.s, o.tipo === 'alq' ? 'Escribirle' : 'Saludar', function () { postVer(aid, o); }); });
@@ -18023,12 +18073,13 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   function angosta() { var t = $('#top'); if (!t || window.ASE_MODE) return; var w = t.clientWidth; document.body.classList.toggle('gv-chica', window.innerWidth > 760 && w > 0 && w < 860); }
   try { if (window.ResizeObserver && $('#top')) new ResizeObserver(function () { angosta(); }).observe($('#top')); } catch (e) {}
   gRenderView = (function (o) { return function () { var r = o.apply(this, arguments); try { cabeza(); ofiNavSync(); filtArma($('#gview')); } catch (e) { console.error(e); } return r; }; })(gRenderView);
-  ['renderRes', 'renderCie', 'renderAse', 'renderInm', 'renderCc'].forEach(function () {});
+  /* un filtro o un orden vuelven a dibujar solo la sección: el título y los botones suben igual al encabezado, antes de que se vea */
+  try { if (window.MutationObserver && $('#gview')) new MutationObserver(function () { if (window.ASE_MODE) return; var b = $('#gview'), h = b.querySelector(':scope > .g-head'); if (!h || h.__cab) return; try { cabeza(); filtArma(b); } catch (e) { console.error(e); } }).observe($('#gview'), { childList: true }); } catch (e) {}
   render = (function (o) { return function () { var r = o.apply(this, arguments); try { cabeza(); ofiNavSync(); } catch (e) { console.error(e); } return r; }; })(render);
 
   openMenu = (function (o) { return function (anchor, items) {
     if (anchor && anchor.id === 'more') {
-      var ges = canGestion(), A = ges ? [{ label: 'Pantalla para la reunión', fn: function () { pantalla(); } }, { label: 'Quién se ocupa de qué', fn: function () { hoyQuienForm(); } }, { label: 'Link para pedir reseñas', fn: function () { resenaForm(); } }] : []; if (ges && view === 'cap') A.unshift({ label: 'Conexión con Tokko (solo lectura)', fn: capConfig });
+      var ges = canGestion(), A = ges ? [{ label: 'Pantalla para la reunión', fn: function () { pantalla(); } }, { label: 'Quién se ocupa de qué', fn: function () { hoyQuienForm(); } }, { label: 'Link para pedir reseñas', fn: function () { resenaForm(); } }] : []; if (ges && view === 'cap') A.unshift({ label: 'Conexión con Tokko (solo lectura)', fn: capConfig }); if (ges && view === 'cap' && typeof usoEsDueno === 'function' && usoEsDueno() && !edPaseOn() && !(typeof robOn === 'function' && robOn())) A.push({ label: 'Pasar los cambios a Tokko con el favorito', fn: carPaseCambia });
       if (view === 'hoy') A.push({ label: 'Copiar el resumen del día', fn: function () { copyText(hoyResumen(hoyItems())); } }, { label: 'Mandar el resumen por mail', fn: function () { window.open('https://mail.google.com/mail/?view=cm&fs=1&su=' + encodeURIComponent('Resumen del día · ' + dmy(todayStr())) + '&body=' + encodeURIComponent(hoyResumen(hoyItems())), '_blank', 'noopener'); } });
       items = A.concat(A.length ? [{ sep: true }] : [], items.filter(function (x) { return view === 'tablero' || !/^(Resumen y estad|Ver (todos los|solo) )/.test(x.label || ''); }));
     } return o.apply(this, [anchor, items].concat(Array.prototype.slice.call(arguments, 2)));
@@ -18119,7 +18170,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   };
   /* una fila por propiedad: foto, precio, cómo viene y lo que hay que mirar. Lo demás, en «…» */
   function capEstadoTag(p, o) {
-    var av = avDe(p), i = vtoInfo(capAse(p), p), S = capSalud(p).filter(function (x) { return x[0] === 'warn'; }); if (av.length) return ['late', av[0].txt]; if (i && i.d <= 15) return [i.d <= 5 ? 'late' : 'warn', i.txt]; if (S.length) return ['warn', S[S.length - 1][1]]; if (i && i.d <= 30) return ['warn', i.txt];
+    var av = avDe(p), i = vtoInfo(capAse(p), p), S = capSalud(p).filter(function (x) { return x[0] === 'warn'; }); if (av.length) return ['late', av.length > 1 ? av.length + ' advertencias' : 'Con advertencia', av.map(function (x) { return x.txt; }).join(' · ')]; if (i && i.d <= 15) return [i.d <= 5 ? 'late' : 'warn', i.txt]; if (S.length) return ['warn', S[S.length - 1][1]]; if (i && i.d <= 30) return ['warn', i.txt];
     return o.diag && o.diag[0] !== 'muted' ? [o.diag[0], o.diag[1]] : o.dias < 7 ? ['soon', 'Recién publicada'] : null;
   }
   function capFila(p, viejo) {
@@ -18129,7 +18180,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
       el('div', { class: 'cap-as' }, aid && gGet('asesores', aid) ? [aseAv(aid), el('span', { text: aseName(aid) })] : el('button', { type: 'button', class: 'chip al r', text: 'Sin asesor', onclick: function () { gC.sin = true; gF.capTab = 'cons'; gRenderView(); } })),
       el('div', { class: 'cap-pr' }, el('b', { text: capPrecioTxt(p).replace(/^(Venta|Alquiler) /, '') || '–' }), el('span', { class: 'sm', text: [v && m2 ? usd(toUSD(v.precio, v.mon) / m2) + '/m²' : !v ? 'por mes' : '', baj].filter(Boolean).join(' · ') })),
       el('div', { class: 'cap-co' }, el('span', {}, el('b', { text: String(o.c30) }), o.c30 === 1 ? ' consulta en 30 días' : ' consultas en 30 días'), el('span', { class: 'sm', text: [o.vistas ? fmtN(o.vistas) + ' vistas' : '', vs ? vs + (vs === 1 ? ' visita' : ' visitas') : '', o.dias + (o.dias === 1 ? ' día' : ' días')].filter(Boolean).join(' · ') })),
-      el('div', { class: 'cap-t' }, t ? el('span', { class: 'tag ' + t[0], title: t[1], text: t[1] }) : null),
+      el('div', { class: 'cap-t' }, t ? el('span', { class: 'tag ' + t[0], title: t[2] || t[1], text: t[1] }) : null, t && t[2] ? el('span', { class: 'sm cap-av', title: t[2], text: t[2] }) : null),
       el('div', { class: 'cap-b' }, el('button', { type: 'button', class: 'btn sm-btn', text: 'Abrir', onclick: function () { propVer(p); } }), moreBtn([ca ? { label: 'Cambiar datos, precio o estado', fn: function () { ca.click(); } } : null, p.url ? { label: 'Ver el aviso', fn: function () { window.open(p.url, '_blank', 'noopener'); } } : null, { label: 'Ver sus consultas', fn: function () { consVer(p.tid); } }, { label: 'Agregar una advertencia', fn: function () { showModal('Advertencia en ' + dirCorta(p.dir || ''), advForm(p.tid, function () { closeModal(true); }), [el('button', { type: 'button', class: 'btn ghost', text: 'Cerrar', onclick: function () { closeModal(null); } })]); } }, au ? { label: 'Producción audiovisual', fn: function () { au.click(); } } : null])));
   }
   capRow = (function (o) { return function (p) { var n = o.apply(this, arguments); try { n.setAttribute('data-tid', p.tid); if (!window.ASE_MODE && canGestion() && p.estado !== 'baja' && view === 'cap' && EN_VISTA) return capFila(p, n); } catch (e) { console.error(e); } return n; }; })(capRow);
@@ -18204,16 +18255,21 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   };
   function partesTx(r) { var P = r.partes || {}; return ['v', 'c'].map(function (k) { return (P[k] || []).map(function (x) { return [x.n, x.dni, x.t].join(' '); }).join(' '); }).join(' '); }
   /* quién es: todas las consultas de una persona, de cualquier asesor */
-  function persVer(L) { var x = L[0]; showModal(consNombre(x), el('div', { class: 'pv' }, el('p', { class: 'sm', text: [x.t, x.m].filter(Boolean).join(' · ') }), el('div', { class: 'cs-list' }, L.map(function (y) { return consFila(y, true); }))), [el('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: function () { closeModal(null); } })]); }
+  function persVer(L) { var x = L[0]; showModal(consNombre(x), el('div', { class: 'pv' }, el('p', { class: 'sm', text: [telLee(x.t), x.m].filter(Boolean).join(' · ') }), el('div', { class: 'cs-list' }, L.map(function (y) { return consFila(y, true); }))), [el('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: function () { closeModal(null); } })]); }
 
   /* ----- la propiedad, de un vistazo: precio, consultas, visitas, dueño y a quién ofrecérsela ----- */
+  /* un teléfono como se lee: «11 5701-4896» */
+  function telLee(t) {
+    var d = String(t || '').replace(/\D/g, '').replace(/^0+/, '').replace(/^54/, '').replace(/^9(?=\d{10}$)/, '');
+    if (!/^\d{10}$/.test(d)) return String(t || '').trim(); var n = /^11/.test(d) ? 2 : /^(2(2[013]|3[067]|49|6[01346]|80|9[14789])|3(36|4[1-58]|5[138]|6[24]|7[069]|8[0135-8]))/.test(d) ? 3 : 4, r = d.slice(n); return d.slice(0, n) + ' ' + r.slice(0, -4) + '-' + r.slice(-4);
+  }
   function propVer(p) {
     var aid = capAse(p) || '', o = estDe(p), m2 = capM2(p), v = capVenta(p), d = duenoDe(aid, p.tid), i = vtoInfo(aid, p), vs = visDe('', p.tid), R = consDeProp(p.tid), I = p.estado === 'baja' ? [] : interesados(p, consAll()), av = avDe(p), C = infConsejo(aid, p, o), pr = (p.precios || []).slice(-6);
     function dato(t, x, s) { return x ? el('div', { class: 'pv-d' }, el('span', { class: 'sm', text: t }), el('b', { text: x }), s ? el('span', { class: 'sm', text: s }) : null) : null; }
     var body = el('div', { class: 'pv' },
       el('div', { class: 'seg-q' }, p.foto ? el('img', { src: p.foto, alt: '', referrerpolicy: 'no-referrer' }) : null, el('div', {}, el('b', { text: dirCorta(p.dir || p.titulo || '') }), el('span', { class: 'sm', text: [p.tipo, p.loc, p.amb ? p.amb + ' amb.' : '', m2 ? m2 + ' m²' : ''].filter(Boolean).join(' · ') }), el('span', { class: 'sm', text: (aid ? aseName(aid) : 'Sin asesor') + ' · ' + (p.estado === 'baja' ? 'dada de baja el ' + dmy(p.baja) : (o.dias || 0) + ' días publicada') }))),
       av.length ? avCaja(av) : null,
-      el('div', { class: 'pv-g' }, dato('Precio', capPrecioTxt(p), v && m2 ? usd(toUSD(v.precio, v.mon) / m2) + ' el m²' : ''), dato('Consultas en 30 días', String(o.c30), o.cT + ' en 6 meses'), dato('Vistas', o.vistas ? fmtN(o.vistas) : ''), dato('Visitas', vs.length ? String(visHechas(vs).length) : '', visResumen(vs).replace(/^\d+ visitas?:? ?/, '')), dato('Autorización', i ? 'Vence el ' + dmy(i.v) : ''), dato('Propietario', d && (d.n || d.t) ? d.n || d.t : '', d && d.n ? d.t : '')),
+      el('div', { class: 'pv-g' }, dato((p.ops || []).length === 1 && p.ops[0].op === 'Alquiler' ? 'Alquiler por mes' : 'Precio', (p.ops || []).length === 1 ? capPrecioTxt(p).replace(/^(Venta|Alquiler) /, '') : capPrecioTxt(p), v && m2 ? usd(toUSD(v.precio, v.mon) / m2) + ' el m²' : ''), dato('Consultas en 30 días', String(o.c30), o.cT + ' en 6 meses'), dato('Vistas', o.vistas ? fmtN(o.vistas) : ''), dato('Visitas', vs.length ? String(visHechas(vs).length) : '', visResumen(vs).replace(/^\d+ visitas?:? ?/, '')), dato('Autorización', i ? 'Vence el ' + dmy(i.v) : ''), dato('Propietario', d && (d.n || d.t) ? d.n || telLee(d.t) : '', d && d.n && d.t ? telLee(d.t) : '')),
       C.length ? el('div', { class: 'inf-c' }, C.map(function (t) { return el('p', { text: t }); })) : null,
       pr.length > 1 ? el('p', { class: 'sm', text: 'Precios: ' + pr.map(function (x) { return dmy(x.f).slice(0, 5) + ' ' + (x.ops || []).map(function (q) { return money(q.precio, q.mon); }).join(' / '); }).join(' → ') }) : null,
       I.length ? el('details', { class: 'pv-i' }, el('summary', {}, el('b', { text: I.length + (I.length === 1 ? ' persona preguntó' : ' personas preguntaron') + ' por algo parecido' }), el('span', { class: 'sm', text: 'De ' + Object.keys(I.reduce(function (s, x) { s[consKN(consK(x))] = 1; return s; }, {})).slice(0, 4).join(', ') })), el('div', { class: 'cs-list' }, I.slice(0, 30).map(function (x) { return el('div', { class: 'ofr-r' }, el('div', {}, el('b', { text: consNombre(x) }), el('span', { class: 'sm', text: [x.d ? dirPub(x.d) : '', haceTx(haceD(x.f)), consKN(consK(x))].filter(Boolean).join(' · ') })), x.t ? el('a', { class: 'btn sm-btn', href: waLink(x.t, ofrMsg(x, p)), target: '_blank', rel: 'noopener', text: 'WhatsApp' }) : null); }))) : null);
@@ -18513,7 +18569,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
     var sg = segItems(a.id).length; if (sg >= 5) add(5, sg + ' personas para volver a contactar', 'Las ve en su Inicio, con el mensaje listo', 'Ponerse al día con los seguimientos');
     var sa = saldos(a.id), de = Object.keys(sa).filter(function (k) { return sa[k] < -1; }); if (de.length) add(4, 'Debe en la cuenta corriente', de.map(function (k) { return money(-sa[k], k); }).join(' y '), 'Pagar lo que debe de la cuenta corriente');
     try { var ob = aseOnbData(a); if (ob && !ob.viejo && !ob.fin && ob.late) add(7, ob.late === 1 ? '1 tarea de la inducción vencida' : ob.late + ' tareas de la inducción vencidas', '', 'Completar las tareas de la inducción'); } catch (e) {}
-    var pf = perfilFalta(a); if (pf.length) add(2, 'Le falta completar ' + pf.join(', ').replace(/, ([^,]*)$/, ' y $1'), 'Lo carga él en su portal', 'Completar sus datos');
+    var pf = perfilFalta(a); if (pf.length) add(2, 'Le falta completar ' + pf.join(', ').replace(/, ([^,]*)$/, ' y $1'), 'Se completa desde su portal', 'Completar sus datos');
     return L.sort(function (x, y) { return y[0] - x[0]; });
   }
   function reuOk(a, r, i) { return !!r.comp[i].ok || !!((diaDe(a.id).comp || {})[r.f + '_' + i]); }
@@ -18994,6 +19050,43 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   aseSideSync = (function (o) { return function () { var r = o.apply(this, arguments); try { var m = document.querySelector('#aseSide .ase-side-me'); if (m && !m.getAttribute('role') && aseLive()) { m.setAttribute('role', 'button'); m.tabIndex = 0; m.title = 'Tus datos y tu foto'; m.setAttribute('aria-label', 'Tus datos y tu foto'); m.append(icon('edit', 15)); } } catch (e) {} return r; }; })(aseSideSync);
   function sideMe(e) { var m = e.target && e.target.closest && e.target.closest('#aseSide .ase-side-me[role="button"]'), a = m && gGet('asesores', window.ASE_MODE && window.ASE_MODE.asesorId); if (!a || e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); perfilForm(a); }
   document.addEventListener('click', sideMe); document.addEventListener('keydown', sideMe);
+  /* ===================== Que la pantalla no se mueva sola =====================
+     Cada vez que alguien guarda algo, la sección abierta se vuelve a dibujar. Acá se cuida lo que uno está haciendo: el cursor del buscador, el
+     desplegable abierto, el botón que se está apretando, lo que se dejó desplegado y hasta dónde se corrieron las pestañas. */
+  var QT = { sel: 0, ptr: 0, t: 0, r: 0, v: '' };
+  document.addEventListener('pointerdown', function (e) { var t = e.target; QT.ptr = Date.now(); QT.sel = t && t.tagName === 'SELECT' && !t.disabled ? Date.now() : 0; }, true);
+  ['pointerup', 'pointercancel', 'dragend', 'blur'].forEach(function (k) { window.addEventListener(k, function (e) { if (k !== 'blur' || e.target === window) QT.ptr = 0; }, true); });
+  document.addEventListener('change', function (e) { if (e.target && e.target.tagName === 'SELECT') QT.sel = 0; }, true);
+  function quietoEsp() {
+    var a = document.activeElement, g = $('#gview'); if (QT.sel && Date.now() - QT.sel < 2e4 && a && a.tagName === 'SELECT' && g && g.contains(a)) return 700;
+    return QT.ptr && Date.now() - QT.ptr < 2e3 ? 200 : 0;
+  }
+  function buscadorDe(g, h) { return Array.prototype.slice.call(g.querySelectorAll('input[type=search]')).filter(function (x) { return x.placeholder === h; })[0]; }
+  /* vuelve a dibujar sin sacarle el cursor al buscador ni perder lo que se siguió escribiendo */
+  keepFocusRender = function (fn) {
+    var g = $('#gview'), a = document.activeElement, f = g && a && a.tagName === 'INPUT' && a.type === 'search' && g.contains(a) ? { v: a.value, p: a.selectionStart, h: a.placeholder } : null, r = fn(), n = f && buscadorDe(g, f.h);
+    if (n && n !== a) try { if (n.value !== f.v) { n.value = f.v; n.dispatchEvent(new Event('input', { bubbles: true })); } if (document.activeElement !== n) n.focus({ preventScroll: true }); n.setSelectionRange(f.p, f.p); } catch (e) {}
+    return r;
+  };
+  gRefresh = (function (o) { return function () {
+    var d = quietoEsp(); if (d) { if (!QT.r) QT.r = setTimeout(function () { QT.r = 0; gRefresh(); }, d); return; }
+    return o.apply(this, arguments);
+  }; })(gRefresh);
+  var QT_C = '.pst, .onb-chips, .kpis, .tabs, .g-months, .tbl-wrap, .mx-wrap, .g-table';
+  gRenderView = (function (o) { return function () {
+    var yo = this, A = arguments, g = $('#gview'), igual = QT.v === view && !!g, C = [], D = {}, d = igual ? quietoEsp() : 0;
+    if (d) { if (!QT.t) QT.t = setTimeout(function () { QT.t = 0; gRenderView(); }, d); return; }
+    if (igual) {
+      g.querySelectorAll(QT_C).forEach(function (x, i) { if (x.scrollLeft > 4) C.push([i, x.className, x.scrollLeft]); });
+      g.querySelectorAll('details').forEach(function (x) { var s = x.querySelector('summary'); if (s) D[s.textContent] = x.open; });
+    }
+    var r = igual ? keepFocusRender(function () { return o.apply(yo, A); }) : o.apply(yo, A); QT.v = view;
+    if (igual) try {
+      if (C.length) { var L = g.querySelectorAll(QT_C); C.forEach(function (c) { if (L[c[0]] && L[c[0]].className === c[1]) L[c[0]].scrollLeft = c[2]; }); }
+      g.querySelectorAll('details').forEach(function (x) { var s = x.querySelector('summary'), k = s && s.textContent; if (k in D && x.open !== D[k]) x.open = D[k]; });
+    } catch (e) { console.error(e); }
+    return r;
+  }; })(gRenderView);
   document.querySelectorAll('[data-icon]').forEach(function (n) { n.replaceWith(icon(n.getAttribute('data-icon'), +n.getAttribute('data-size') || 18)); });
   collapsed = loadCols();
   loadTeam();

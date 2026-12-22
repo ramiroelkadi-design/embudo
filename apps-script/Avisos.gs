@@ -60,7 +60,11 @@ function avDiario_() {
   if (of5.length) avOfi_('cart').forEach(function (p) { L.push({ a: p, q: 'vto', g: 'vto5', u: 'vto', ti: of5.length === 1 ? 'En 5 días vence la autorización de ' + of5[0] : 'En 5 días vencen ' + of5.length + ' autorizaciones', tx: of5.length === 1 ? '' : of5.join(', ') }); });
   pushA_(L);
 }
-function avDir_(t) { return String(t || '').split(/,| · /)[0].replace(/\s+/g, ' ').trim().slice(0, 46) || 'una propiedad'; }
+// la dirección como se lee: sin «N°», sin el 0 ni el «S/N» que deja Tokko y sin palabras todas en mayúscula
+function avDir_(t) {
+  return String(t || '').split(/,| · /)[0].replace(/\s+/g, ' ').replace(/ n(?:ro)?[°º.] ?(?=al \d|\d)/i, ' ').trim().replace(/(?: (?:s\/n|0+))+$/i, '')
+    .replace(/[A-ZÁÉÍÓÚÜÑ]{4,}/g, function (w) { return /^[IVXLCDM]+$/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase(); }).slice(0, 46) || 'una propiedad';
+}
 /* quién se ocupa de cada cosa en la oficina: lo mismo que se elige en la plataforma («Quién se ocupa de qué») */
 var AV_QUIEN_ = { aprob: ['rami'], papeles: ['rami'], plata: ['rami', 'eri'], liq: ['eri'], cart: ['rami', 'vero'] };
 function avOfi_(q) { var c = {}; try { c = doc_(pedir_(base_() + 'ajustes/gestion')).hoyQuien || {}; } catch (e) {} return (Array.isArray(c[q]) ? c[q] : AV_QUIEN_[q] || []).map(function (p) { return 'of:' + p; }); }

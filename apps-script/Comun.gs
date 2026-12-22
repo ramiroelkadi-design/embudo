@@ -30,7 +30,12 @@ function comun_(G, gConf) {
     if (!(key in ix.memo)) ix.memo[key] = (p.pmail && ix.mail[p.pmail]) || (p.prod && ix.name[norm(p.prod)]) || '';
     return ix.memo[key] || p.ase || '';
   }
-  function dirCorta(d) { return String(d || '').replace(/\s+Piso\s+/i, ' · Piso ').replace(/\s+Departamento\s+/i, ' ').trim(); }
+  function dirLimpia(d) {
+    d = String(d || '').replace(/\s+/g, ' ').replace(/\s*([,;])\s*/g, '$1 ').replace(/\s+n(?:ro)?[°º.]\s*(?=al\s+\d|\d)/i, ' ').replace(/(?:\s+(?:s\/n|0+))+(?=\s*(?:$|,|·|\sPiso\s))/gi, '')
+      .replace(/[A-ZÁÉÍÓÚÜÑ]{4,}/g, function (w) { return /^[IVXLCDM]+$/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase(); }).replace(/[\s,;]+$/, '').trim();
+    return d.charAt(0).toUpperCase() + d.slice(1);
+  }
+  function dirCorta(d) { return dirLimpia(d).replace(/\s+Piso\s+/i, ' · Piso ').replace(/\s+Departamento\s+/i, ' ').trim(); }
   capAse = (function (o) { return function (p) { var m = p && p.aseM; return m && m.a && m.prod === (p.prod || '') ? m.a : o.apply(this, arguments); }; })(capAse);
   function capAseTk(p) { var ix = capIndex(); return ix.map[p.prod] || (p.pmail && ix.mail[p.pmail]) || (p.prod && ix.name[norm(p.prod)]) || ''; }
   var CAR_TIPOS = [['2', 'Departamento'], ['3', 'Casa'], ['13', 'PH'], ['1', 'Terreno'], ['31', 'Monoambiente'], ['5', 'Oficina'], ['7', 'Local'], ['10', 'Cochera'], ['14', 'Depósito'], ['24', 'Galpón'], ['4', 'Quinta'], ['15', 'Fondo de comercio'], ['8', 'Edificio comercial'], ['33', 'Edificio residencial'], ['9', 'Campo'], ['12', 'Nave industrial'], ['21', 'Isla']];
