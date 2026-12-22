@@ -340,6 +340,7 @@ function respaldoDiario_() {
   var cols = (pedir_(raiz + ':listCollectionIds', { method: 'post', payload: JSON.stringify({ pageSize: 300 }) }).collectionIds || []);
   var subs = {};
   cols.forEach(function (c) {
+    if (c === 'cararch') return;   // fotos y archivos de las cargas: son temporales, hasta que la propiedad está en Tokko
     var docs = listaCruda_(c); datos[c] = docs; n += docs.length;
     docs.slice(0, 25).forEach(function (d) {
       try { (pedir_(base_() + c + '/' + d.id + ':listCollectionIds', { method: 'post', payload: JSON.stringify({ pageSize: 100 }) }).collectionIds || []).forEach(function (s) { subs[s] = 1; }); } catch (e) {}
@@ -392,7 +393,10 @@ function tkSlim_(p) {
 }
 function sincronizarTokko() {
   var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
-  try { sincronizarTokko_(); } finally { lock.releaseLock(); }
+  try {
+    try { sincronizarTokko_(); } catch (e) { console.error(e); }
+    try { sincronizarConsultas_(); } catch (e) { console.error(e); }
+  } finally { lock.releaseLock(); }
 }
 function sincronizarTokko_() {
   var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim();
@@ -407,6 +411,9 @@ function sincronizarTokko_() {
     off += objs.length;
     if (!objs.length || (total != null && off >= total) || (!(d.meta && d.meta.next) && objs.length < lim)) break;
   }
+  // si no cambió nada en Tokko desde la última pasada (y pasaron menos de 6 horas), no se relee la base
+  var props = PropertiesService.getScriptProperties(), huella = huella_(JSON.stringify(out) + JSON.stringify(conf.tokkoMap || {}) + Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd'));
+  if (props.getProperty('tkHuella') === huella && Date.now() - (+props.getProperty('tkPase') || 0) < 6 * 36e5) { tokkoMarca_(out.length); return; }
   // asesores: por nombre de Tokko asignado a mano, por mail o por nombre
   var mapa = conf.tokkoMap || {}, porMail = {}, porNom = {};
   lista_('asesores').forEach(function (a) { if (a.mail) porMail[String(a.mail).toLowerCase()] = a.id; var k = normTxt_(a.nombre || a.apodo || ''); if (k && !porNom[k]) porNom[k] = a.id; });
@@ -429,10 +436,135 @@ function sincronizarTokko_() {
   var activas = Object.keys(exist).filter(function (id) { return exist[id].estado !== 'baja'; });
   if (out.length >= Math.max(1, activas.length * 0.5)) activas.forEach(function (id) { if (!visto[id]) { escribir(id, { estado: 'baja', baja: hoy, ase: exist[id].ase || aseDe(exist[id]) }); nBaja++; } });
   for (var i = 0; i < writes.length; i += 400) pedir_(base_().replace(/\/documents\/$/, '/documents:commit'), { method: 'post', payload: JSON.stringify({ writes: writes.slice(i, i + 400) }) });
-  var t = new Date().toISOString();
-  pedir_(base_() + 'ajustes/gestion?updateMask.fieldPaths=tokkoT&updateMask.fieldPaths=tokkoN', { method: 'patch', payload: JSON.stringify({ fields: { tokkoT: { stringValue: t }, tokkoN: { integerValue: String(out.length) } } }) });
+  tokkoMarca_(out.length);
+  props.setProperties({ tkHuella: huella, tkPase: String(Date.now()) });
   console.log('Tokko: ' + out.length + ' propiedades (Tokko informa ' + total + ') · ' + nNew + ' nuevas · ' + nUpd + ' actualizadas · ' + nBaja + ' bajas');
 }
+function tokkoMarca_(n) {
+  pedir_(base_() + 'ajustes/gestion?updateMask.fieldPaths=tokkoT&updateMask.fieldPaths=tokkoN', { method: 'patch', payload: JSON.stringify({ fields: { tokkoT: { stringValue: new Date().toISOString() }, tokkoN: { integerValue: String(n) } } }) });
+}
+function huella_(txt) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, txt, Utilities.Charset.UTF_8)); }
+
+/* ======================= Consultas de Tokko (cada 10 minutos) ======================= */
+// Cada consulta de los portales entra a Tokko como un contacto. Acá se leen los contactos nuevos, se deduce por qué
+// propiedad preguntaron (agente + operación + zona + tipo) y se guardan por mes y asesor en la colección "consultas":
+// un documento por mes y asesor, con un renglón (texto JSON) por contacto. Los propietarios y los contactos cargados a mano no entran.
+var ZONA_AR_ = 'America/Argentina/Buenos_Aires';
+function tkGet_(key, ruta) {
+  var url = 'https://www.tokkobroker.com/api/v1/' + ruta + (ruta.indexOf('?') < 0 ? '?' : '&') + 'format=json&lang=es_ar&key=' + encodeURIComponent(key);
+  for (var i = 0; i < 3; i++) {
+    var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }), c = r.getResponseCode();
+    if (c < 300) return JSON.parse(r.getContentText());
+    if (c === 401 || c === 403) break;
+    Utilities.sleep(1200 * (i + 1));
+  }
+  throw new Error('Tokko respondió ' + c + ' en ' + ruta.split('?')[0]);
+}
+function tkTipo_(s) {
+  s = normTxt_(s);
+  return /monoamb|depart|loft|duplex/.test(s) ? 'depto' : /^ph\b/.test(s) ? 'ph' : /casa|chalet|quinta/.test(s) ? 'casa' : /local/.test(s) ? 'local' : /oficina/.test(s) ? 'oficina' : /terreno|lote/.test(s) ? 'terreno' : /cochera|garage/.test(s) ? 'cochera' : /galpon|deposito|nave/.test(s) ? 'galpon' : /fondo de com/.test(s) ? 'fondo' : '';
+}
+/* índice de TODAS las propiedades (también reservadas, no disponibles y en tasación) y de los asesores; se rehace cada hora */
+function tkIndice_(key, conf) {
+  var c = CacheService.getScriptCache(), g = c.get('tkIndice'); if (g) return JSON.parse(g);
+  var tipos = []; for (var t = 1; t <= 40; t++) tipos.push(t);
+  var data = encodeURIComponent(JSON.stringify({ with_custom_tags: [], current_localization_id: 0, current_localization_type: 'country', price_from: 0, price_to: 999999999, operation_types: [1, 2, 3], property_types: tipos, currency: 'ANY', filters: [], only_available: false, append_available: 'checked' }));
+  var P = [], off = 0;
+  for (var i = 0; i < 60; i++) { var d = tkGet_(key, 'property/search/?limit=50&offset=' + off + '&data=' + data), o = d.objects || []; P = P.concat(o); off += o.length; if (o.length < 50) break; }
+  var est = {}, props = P.map(function (p) {
+    var z = [p.location && p.location.name].concat(String((p.location && p.location.full_location) || '').split('|')).map(normTxt_).filter(function (x, k, L) { return x && L.indexOf(x) === k; });
+    est[p.id] = +p.status || 0;
+    return { i: p.id, s: +p.status || 0, a: [p.producer && p.producer.id, p.lead_receiver_user && p.lead_receiver_user.id].filter(function (x, k, L) { return x && L.indexOf(x) === k; }), o: (p.operations || []).map(function (x) { return normTxt_(x.operation_type).slice(0, 6); }), z: z, t: tkTipo_(p.type && p.type.name), d: String(p.address || p.real_address || p.fake_address || p.publication_title || '').slice(0, 60) };
+  });
+  var ase = { mail: {}, nom: {}, map: conf.tokkoMap || {} };
+  lista_('asesores').forEach(function (a) { if (a.mail) ase.mail[String(a.mail).toLowerCase()] = a.id; [a.nombre, a.apodo].forEach(function (n) { var k = normTxt_(n || ''); if (k && !ase.nom[k]) ase.nom[k] = a.id; }); });
+  var ix = { p: props, a: ase };
+  try { c.put('tkIndice', JSON.stringify(ix), 3600); } catch (e) { console.warn('Índice sin caché: ' + e.message); }
+  // estado de cada propiedad en Tokko (1 tasación, 2 disponible, 3 reservada, 4 no disponible): lo usa la carga de propiedades
+  var js = JSON.stringify(est), pr = PropertiesService.getScriptProperties(), h = huella_(js);
+  if (pr.getProperty('tkEstados') !== h) { pedir_(base_() + 'tkdatos/estados', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: js }, t: { stringValue: new Date().toISOString() } } }) }); pr.setProperty('tkEstados', h); }
+  return ix;
+}
+function tkAse_(ag, A) { if (!ag) return ''; return A.map[ag.name] || (ag.email && A.mail[String(ag.email).toLowerCase()]) || A.nom[normTxt_(ag.name)] || ''; }
+var ZONA_GEN_ = /^(argentina|capital federal|g\.?b\.?a)/;
+function tkDeduce_(c, ix, zonas) {
+  if (!c.agent) return [];
+  var T = (c.tags || []).map(function (t) { return String(t.name || ''); }), op = [], z = [], ty = [];
+  T.forEach(function (t) {
+    var n = normTxt_(t); if (/^(venta|alquiler)/.test(n)) op.push(n.slice(0, 6));
+    t.split('|').forEach(function (q) { var m = normTxt_(q); if (zonas[m] && !ZONA_GEN_.test(m) && z.indexOf(m) < 0) z.push(m); });
+    var k = tkTipo_(t); if (k && ty.indexOf(k) < 0) ty.push(k);
+  });
+  var L = ix.p.filter(function (p) { return p.s !== 1 && p.a.indexOf(c.agent.id) >= 0; });
+  if (op.length) L = L.filter(function (p) { return p.o.some(function (x) { return op.indexOf(x) >= 0; }); });
+  if (!z.length) return L.length === 1 ? L : [];
+  L = L.filter(function (p) { return p.z.some(function (x) { return z.indexOf(x) >= 0; }); });
+  if (ty.length) L = L.filter(function (p) { return !p.t || ty.indexOf(p.t) >= 0; });
+  if (L.length > 1) { var disp = L.filter(function (p) { return p.s === 2; }); if (disp.length) L = disp; }
+  return L;
+}
+/* un contacto de Tokko → renglón de consulta (o null si no es una consulta) */
+function tkConsulta_(c, ix, zonas) {
+  if (!c || c.is_owner) return null;
+  var T = c.tags || [], por = T.filter(function (t) { return t.group_name === 'Origen de contacto'; }).map(function (t) { return t.name; }), nombres = T.map(function (t) { return normTxt_(t.name); });
+  if (!por.length && nombres.indexOf('web') < 0) return null;
+  var f = new Date(String(c.created_at).slice(0, 19) + 'Z'), fl = Utilities.formatDate(f, ZONA_AR_, "yyyy-MM-dd'T'HH:mm"), L = tkDeduce_(c, ix, zonas);
+  var x = { n: String(c.name || '').slice(0, 60), t: String(c.cellphone || c.phone || c.other_phone || '').slice(0, 30), m: String(c.email || c.other_email || '').slice(0, 80), f: fl, p: por, st: c.lead_status || '', ag: (c.agent && c.agent.name) || '' };
+  if (nombres.indexOf('contacto por whatsapp') >= 0) x.w = 1; if (nombres.indexOf('vio telefono') >= 0) x.v = 1;
+  T.forEach(function (t) { var n = normTxt_(t.name); if (/^(venta|alquiler)/.test(n) && !x.op) x.op = t.name; else if (tkTipo_(t.name) && !x.ty) x.ty = t.name; else String(t.name).split('|').forEach(function (q) { var m = normTxt_(q); if (zonas[m] && !ZONA_GEN_.test(m) && !x.z) x.z = q.trim(); }); });
+  if (L.length === 1) { x.tid = L[0].i; x.d = L[0].d; } else if (L.length > 1 && L.length < 7) x.c = L.map(function (p) { return p.i; });
+  Object.keys(x).forEach(function (k) { if (x[k] === '' || (Array.isArray(x[k]) && !x[k].length)) delete x[k]; });
+  var ase = tkAse_(c.agent, ix.a);
+  return { doc: fl.slice(0, 7) + '_' + (ase || 'sin'), ase: ase, mes: fl.slice(0, 7), x: x };
+}
+function sincronizarConsultas_() {
+  var t0 = Date.now(), conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim(); if (!key) return;
+  var ahora = new Date(), hora = +Utilities.formatDate(ahora, ZONA_AR_, 'H'), hoy = Utilities.formatDate(ahora, ZONA_AR_, 'yyyy-MM-dd');
+  // lo ya guardado: { contacto: [huella, documento] } de los últimos 75 días
+  var est = {}; try { est = JSON.parse(doc_(pedir_(base_() + 'tkdatos/sync')).j || '{}'); } catch (e) { est = {}; }
+  var antes = JSON.stringify(est), V = est.v || {}, nuevo = !est.v;
+  // cuánto revisar: siempre lo último; cada hora, dos semanas; una vez por día, 75 días. La primera vez, todo el historial.
+  var dias = nuevo || est.bf ? 9999 : est.dia !== hoy && hora >= 3 ? 75 : Date.now() - (est.h || 0) > 55 * 6e4 ? 14 : 0;
+  var corte = Utilities.formatDate(new Date(Date.now() - Math.min(dias, 3000) * 864e5), 'UTC', "yyyy-MM-dd'T'HH:mm:ss");
+  var ix = tkIndice_(key, conf), zonas = {}; ix.p.forEach(function (p) { p.z.forEach(function (z) { zonas[z] = 1; }); });
+  var off = dias === 9999 ? (est.bf || 0) : 0, porDoc = {}, nNew = 0, nUpd = 0, fin = false, vistos = 0;
+  for (var g = 0; g < 80; g++) {
+    if (Date.now() - t0 > 150000) break;
+    var d = tkGet_(key, 'contact/?order_by=-created_at&limit=50&offset=' + off), L = d.objects || []; if (!L.length) { fin = true; break; }
+    var alguno = false;
+    L.forEach(function (c) {
+      vistos++; var r = tkConsulta_(c, ix, zonas); if (!r) return;
+      var id = String(c.id), js = JSON.stringify(r.x), h = huella_(js).slice(0, 8), prev = V[id];
+      if (prev && prev[0] === h && prev[1] === r.doc) return;
+      // si antes se había deducido la propiedad y ahora no (cambió o se borró en Tokko), se mantiene la que ya estaba
+      if (prev && prev[2] && !r.x.tid && prev[1] === r.doc) { r.x.tid = prev[2]; delete r.x.c; js = JSON.stringify(r.x); if (huella_(js).slice(0, 8) === prev[0]) return; h = huella_(js).slice(0, 8); }
+      alguno = true;
+      var D = porDoc[r.doc] = porDoc[r.doc] || { ase: r.ase, mes: r.mes, set: {}, del: [] }; D.set[id] = js;
+      if (prev && prev[1] !== r.doc) { var Q = porDoc[prev[1]] = porDoc[prev[1]] || { ase: prev[1].slice(8) === 'sin' ? '' : prev[1].slice(8), mes: prev[1].slice(0, 7), set: {}, del: [] }; Q.del.push(id); }
+      prev ? nUpd++ : nNew++;
+      V[id] = r.x.tid ? [h, r.doc, r.x.tid] : [h, r.doc];
+    });
+    off += L.length;
+    if (L.length < 50) { fin = true; break; }
+    if (dias !== 9999 && String(L[L.length - 1].created_at) < corte && (dias || !alguno)) { fin = true; break; }
+    if (dias === 0 && !alguno) { fin = true; break; }
+  }
+  var t = new Date().toISOString(), W = Object.keys(porDoc).map(function (id) {
+    var D = porDoc[id], f = {}, mask = ['ase', 'mes', 't'];
+    Object.keys(D.set).forEach(function (k) { f[k] = { stringValue: D.set[k] }; mask.push('i.`' + k + '`'); });
+    D.del.forEach(function (k) { if (!f[k]) mask.push('i.`' + k + '`'); });
+    return { update: { name: 'projects/' + PROJECT_ID + '/databases/(default)/documents/consultas/' + id, fields: { ase: { stringValue: D.ase }, mes: { stringValue: D.mes }, t: { stringValue: t }, i: { mapValue: { fields: f } } } }, updateMask: { fieldPaths: mask } };
+  });
+  for (var i = 0; i < W.length; i += 20) pedir_(base_().replace(/\/documents\/$/, '/documents:commit'), { method: 'post', payload: JSON.stringify({ writes: W.slice(i, i + 20) }) });
+  // se recuerda lo de los últimos 75 días (lo anterior ya no se vuelve a revisar)
+  var lim = Utilities.formatDate(new Date(Date.now() - 80 * 864e5), ZONA_AR_, 'yyyy-MM'); Object.keys(V).forEach(function (k) { if (V[k][1].slice(0, 7) < lim) delete V[k]; });
+  est.v = V; if (dias === 9999) est.bf = fin ? 0 : off; if (dias >= 14) est.h = Date.now(); if (dias >= 75) est.dia = hoy;
+  if (JSON.stringify(est) !== antes) pedir_(base_() + 'tkdatos/sync', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify(est) }, t: { stringValue: t } } }) });
+  if (nNew || nUpd || dias) console.log('Consultas: ' + vistos + ' contactos revisados · ' + nNew + ' nuevas · ' + nUpd + ' actualizadas · ' + W.length + ' documentos · ' + Math.round((Date.now() - t0) / 1000) + ' s' + (est.bf ? ' · sigue en la próxima pasada desde ' + est.bf : ''));
+}
+/** Para volver a leer todas las consultas desde cero (no borra nada: las vuelve a escribir). */
+function releerConsultas() { try { pedir_(base_() + 'tkdatos/sync', { method: 'delete' }); } catch (e) {} CacheService.getScriptCache().remove('tkIndice'); sincronizarConsultas_(); }
+
 /** Para revisar a mano: escribí parte de la dirección y mirá el registro de ejecución. */
 function buscarEnTokko() {
   var texto = 'italia 461';

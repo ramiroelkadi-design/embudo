@@ -103,6 +103,24 @@ service cloud.firestore {
       allow read: if esAsesor();
     }
 
+    // CONSULTAS DE TOKKO: las trae la tarea automática. Cada asesor lee solo las suyas (y no las puede cambiar).
+    match /consultas/{id} {
+      allow read: if esAsesor() && resource.data.ase == miAsesorId();
+    }
+    // CARGA DE PROPIEDADES: cada asesor arma las suyas y las cambia mientras la oficina no las aprueba. No puede aprobarlas.
+    match /cargas/{id} {
+      allow read: if esAsesor() && resource.data.ase == miAsesorId();
+      allow create: if esAsesor() && request.resource.data.ase == miAsesorId() && request.resource.data.estado in ['borrador', 'revision'];
+      allow update: if esAsesor() && resource.data.ase == miAsesorId() && request.resource.data.ase == miAsesorId()
+        && resource.data.estado in ['borrador', 'revision', 'observada'] && request.resource.data.estado in ['borrador', 'revision', 'observada'];
+      allow delete: if esAsesor() && resource.data.ase == miAsesorId() && resource.data.estado in ['borrador', 'observada'];
+    }
+    // Fotos y documentación de esas cargas (se borran cuando la propiedad ya está en Tokko).
+    match /cararch/{id} {
+      allow read, delete: if esAsesor() && resource.data.ase == miAsesorId();
+      allow create: if esAsesor() && request.resource.data.ase == miAsesorId();
+    }
+
     // PEDIDOS DE RETIRO O CAMBIO: cada asesor crea y ve solo los suyos.
     match /retiros/{id} {
       allow read: if esAsesor() && resource.data.ase == miAsesorId();
