@@ -15447,7 +15447,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   }
   function consOir(q) {
     if (!q || !q.onSnapshot) { CONS.listo = true; return; }
-    q.onSnapshot(function (sn) { CONS.docs = sn.docs.map(function (d) { var x = clone(d.data() || {}); x.id = d.id; return x; }); CONS.listo = true; CONS.v++; tkRepinta(); }, function () { CONS.listo = true; });
+    q.onSnapshot(function (sn) { CONS.docs = sn.docs.map(function (d) { var x = clone(d.data() || {}); x.id = d.id; return x; }); CONS.listo = true; CONS.err = ''; CONS.v++; tkRepinta(); }, function (e) { CONS.listo = true; CONS.err = (e && e.code) || 'error'; tkRepinta(); });
   }
   /* de a un documento: «tkdatos/sync» es interno de la sincronización, cambia seguido y pesa */
   function tkdOir(db) {
@@ -15482,7 +15482,8 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   var CP_COL = { 'Zonaprop': '#ff6a00', 'Mercado Libre': '#e5b800', 'Argenprop': '#1b6ec2', 'Proppit': '#7a4fd0', 'Red Tokko': '#c8232c' };
   function cpNom(p) { return CP_NOM[norm(p)] || p || 'Otro'; }
   function cpTag(p) { var n = cpNom(p); return el('span', { class: 'cp-tag' }, el('i', { style: 'background:' + (CP_COL[n] || 'var(--ink-2)') }), n); }
-  function consG(x) { var s = norm(x.st); return !s || /^(pendiente contactar|sin contactar)$/.test(s) ? 'sin' : /^(cerrado|congelado)$/.test(s) ? 'cer' : 'seg'; }
+  /* sd: vino del asistente y todavía no se sabe el estado (lo completa la sincronización) */
+  function consG(x) { if (x.sd) return 'sd'; var s = norm(x.st); return !s || /^(pendiente contactar|sin contactar)$/.test(s) ? 'sin' : /^(cerrado|congelado)$/.test(s) ? 'cer' : 'seg'; }
   function consAll() {
     if (CONS.c && CONS.c.v === CONS.v) return CONS.c.rows;
     var its = {}, exs = [], rows = [], g = {};
@@ -15494,7 +15495,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
     /* con el dato exacto que trae el asistente de Tokko (propiedad y mensaje) */
     exs.forEach(function (e) {
       var it = its[e.c], k = (e.c || 'w' + e.w) + '|' + e.p, r = g[k];
-      if (!r) { r = g[k] = Object.assign({ st: '', p: [] }, it || { n: e.n, ag: e.ag }, { id: e.c || '', tid: +e.p || 0, d: e.d || (it && it.tid === +e.p && it.d) || '', f: e.f, fs: [], msg: '', exacta: true, ase: (it && it.ase) || e.ase }); r.p = e.o ? [e.o] : (r.p || []).slice(); delete r.c; rows.push(r); }
+      if (!r) { r = g[k] = Object.assign({ st: '', p: [], w: e.wa ? 1 : 0, v: e.v ? 1 : 0 }, it || { n: e.n, ag: e.ag, sd: 1 }, { id: e.c || '', tid: +e.p || 0, d: e.d || (it && it.tid === +e.p && it.d) || '', f: e.f, fs: [], msg: '', exacta: true, ase: (it && it.ase) || e.ase }); r.p = e.o ? [e.o] : (r.p || []).slice(); delete r.c; rows.push(r); }
       r.fs.push(e.f); if (e.f >= r.f) { r.f = e.f; if (e.m) r.msg = e.m; } else if (e.m && !r.msg) r.msg = e.m;
       if (e.o && r.p.map(cpNom).indexOf(cpNom(e.o)) < 0) r.p.push(e.o);
       if (it) it.usado = 1;
@@ -15528,7 +15529,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
       el('div', { class: 'cs-main' }, el('b', { text: consNombre(x) }), prop,
         x.msg ? el('span', { class: 'cs-msg', text: '«' + x.msg + '»' }) : null,
         el('span', { class: 'cs-tags' }, (x.p.length ? x.p : ['']).slice(0, 3).map(function (p) { return p ? cpTag(p) : null; }), x.w ? el('span', { class: 'sm', text: 'por WhatsApp' }) : x.v ? el('span', { class: 'sm', text: 'vio el teléfono' }) : null, x.fs.length > 1 ? el('span', { class: 'sm', text: x.fs.length + ' veces' }) : null, conAse ? el('span', { class: 'sm cs-ase', text: x.ase ? aseName(x.ase) : x.ag || 'Sin asignar' }) : null)),
-      el('span', { class: 'cs-st' }, tag(g === 'sin' ? 'late' : g === 'seg' ? 'soon' : 'muted', g === 'sin' ? 'Sin contactar' : x.st)),
+      el('span', { class: 'cs-st' }, g === 'sd' ? el('span', { class: 'sm', text: 'Estado en Tokko' }) : tag(g === 'sin' ? 'late' : g === 'seg' ? 'soon' : 'muted', g === 'sin' ? 'Sin contactar' : x.st)),
       el('div', { class: 'cs-acts' },
         wa ? el('a', { class: 'btn icon sm-btn', href: wa, target: '_blank', rel: 'noopener', title: 'WhatsApp', 'aria-label': 'WhatsApp a ' + consNombre(x) }, icon('chat', 17)) : null,
         tel ? el('a', { class: 'btn icon sm-btn', href: 'tel:' + tel, title: 'Llamar ' + x.t, 'aria-label': 'Llamar a ' + consNombre(x) }, icon('phone', 16)) : null,
@@ -15545,6 +15546,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   function consVista(aid, repinta) {
     var ofi = !aid, all = consDeAse(aid), D = gC.dias, desde = isoDia(D), box = el('div', { class: 'tk-pane' });
     if (!CONS.listo) return el('div', { class: 'tk-pane' }, el('p', { class: 'hint', text: 'Cargando las consultas…' }));
+    if (!all.length && CONS.err) return el('div', { class: 'tk-pane' }, el('div', { class: 'empty' }, el('h2', { text: 'No se pudieron leer las consultas' }), el('p', { text: 'Recargá la página en unos minutos. En Tokko están todas.' })));
     if (!all.length) return el('div', { class: 'tk-pane' }, el('div', { class: 'empty' }, el('h2', { text: ofi ? 'Todavía no hay consultas' : 'Todavía no tenés consultas' }), el('p', { text: 'Las consultas que entran a Tokko desde Zonaprop, Mercado Libre, Argenprop y los demás portales aparecen acá solas, a los pocos minutos.' })));
     var per = all.filter(function (x) { return x.f >= desde; }), n = consCuenta(all, D), ant = consCuenta(all, D * 2, D), sin = per.filter(function (x) { return consG(x) === 'sin'; });
     var hayAnt = all.length && all[all.length - 1].f < isoDia(D * 2 - 3), dif = hayAnt && ant ? n / ant - 1 : null;
@@ -15576,7 +15578,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
       if (gC.prop && String(x.tid) !== String(gC.prop) && !(x.c || []).some(function (t) { return String(t) === String(gC.prop); })) return false;
       return !q || norm([x.n, x.d, x.t, x.m, x.z, x.msg].join(' ')).indexOf(q) >= 0;
     });
-    var E = { todas: per.length, sin: 0, seg: 0, cer: 0 }; per.forEach(function (x) { E[consG(x)]++; });
+    var E = { todas: per.length, sin: 0, seg: 0, cer: 0, sd: 0 }; per.forEach(function (x) { E[consG(x)]++; });
     var cp0 = gC.prop ? capPorTid(gC.prop) : null;
     var tools = el('div', { class: 'onb-tools' },
       el('div', { class: 'onb-chips', role: 'group', 'aria-label': 'Estado' }, [['todas', 'Todas'], ['sin', 'Sin contactar'], ['seg', 'En seguimiento'], ['cer', 'Cerradas']].map(function (e) { return el('button', { type: 'button', class: 'chip' + (gC.est === e[0] ? ' on' : ''), 'aria-pressed': String(gC.est === e[0]), onclick: function () { set('est', e[0]); } }, e[1], el('span', { class: 'n', text: E[e[0]] })); })),
