@@ -15441,6 +15441,10 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   var CONS = { docs: [], listo: false, v: 0, c: null }, CONS_MESES = 6;   /* se leen los últimos 6 meses */
   var TKD = { st: {}, stT: '', stPor: '', hist: {}, est: {}, estT: '', listo: false };
   function tkJson(t) { try { return JSON.parse(t || '{}') || {}; } catch (e) { return {}; } }
+  /* de quién es la consulta: el asesor de la plataforma o, si no está cargado acá, el nombre que tiene en Tokko */
+  function consK(x) { return x.ase || (x.ag ? 'tk:' + x.ag : ''); }
+  function consKN(k) { return !k ? 'Sin asesor' : /^tk:/.test(k) ? k.slice(3) : aseName(k); }
+  function consOtros(L) { var S = {}; L.forEach(function (x) { if (!x.ase) S[consK(x)] = 1; }); return Object.keys(S).sort().map(function (k) { return [k || '_sin', k ? consKN(k) + ' (en Tokko)' : 'Sin asesor']; }); }
   function mesMenos(n) { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
   function tkRepinta() {
     if (view === 'cap' && ['cons', 'est', 'carga'].indexOf(gF.capTab) >= 0) { var a = document.activeElement; if (a && a.closest && a.closest('.tk-pane') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; gRenderView(); }
@@ -15568,14 +15572,14 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
     var c2 = el('section', { class: 'g-sec g-card' }, el('h3', { class: 'g-sec-h', text: 'De dónde vienen' }), el('div', { class: 'hbars' }, pk.slice(0, 6).map(function (k) { return el('button', { type: 'button', class: 'hbar' + (gC.por === k ? ' on' : ''), title: 'Ver solo las de ' + k, onclick: function () { set('por', gC.por === k ? '' : k); } }, el('span', { class: 'hbar-l', text: k }), el('span', { class: 'hbar-t' }, el('i', { style: 'width:' + Math.max(2, Math.round(por[k] * 100 / mx)) + '%;background:' + (CP_COL[k] || 'var(--accent)') })), el('b', { text: String(por[k]) })); })));
     var porAse = null;
     if (ofi) {
-      var A = {}; per.forEach(function (x) { var k = x.ase || ''; A[k] = A[k] || { n: 0, s: 0, d: 0 }; A[k].n++; if (x.sd) A[k].d++; if (consG(x) === 'sin') A[k].s++; });
+      var A = {}; per.forEach(function (x) { var k = consK(x); A[k] = A[k] || { n: 0, s: 0, d: 0 }; A[k].n++; if (x.sd) A[k].d++; if (consG(x) === 'sin') A[k].s++; });
       var ks = Object.keys(A).sort(function (a, b) { return A[b].n - A[a].n; }), mxA = ks.length ? A[ks[0]].n : 1;
       porAse = el('section', { class: 'g-sec g-card cs-ases' }, el('div', { class: 'g-card-h' }, el('h3', { class: 'g-sec-h', text: 'Por asesor' }), el('span', { class: 'sm', text: 'Personas que consultaron en el período' })),
-        el('div', { class: 'cs-ase-l' }, ks.map(function (k) { var a = A[k], w = a.n ? a.s / a.n : 0; return el('button', { type: 'button', class: 'cs-ase-r' + (gC.ase === (k || '_sin') ? ' on' : ''), onclick: function () { set('ase', gC.ase === (k || '_sin') ? '' : (k || '_sin')); } }, el('span', { class: 'cs-ase-n' }, k ? aseAv(k) : null, k ? aseName(k) : 'Sin asesor vinculado'), el('span', { class: 'cs-ase-b' + (sinEst ? ' vol' : ''), title: sinEst ? a.n + ' consultaron' : a.s + ' sin contactar de ' + a.n }, el('i', { style: 'width:' + Math.round((sinEst ? a.n / mxA : 1 - w - a.d / a.n) * 100) + '%' })), el('b', { text: String(a.n) }), el('span', { class: 'sm' + (w > 0.5 && a.s > 3 ? ' warn' : ''), text: sinEst ? '' : a.s ? a.s + ' sin contactar' : a.d ? '' : 'todas contactadas' })); })));
+        el('div', { class: 'cs-ase-l' }, ks.map(function (k) { var a = A[k], w = a.n ? a.s / a.n : 0; return el('button', { type: 'button', class: 'cs-ase-r' + (gC.ase === (k || '_sin') ? ' on' : ''), onclick: function () { set('ase', gC.ase === (k || '_sin') ? '' : (k || '_sin')); } }, el('span', { class: 'cs-ase-n', title: /^tk:/.test(k) ? 'Tiene consultas en Tokko, pero no está cargado como asesor en la plataforma' : null }, k ? (/^tk:/.test(k) ? el('span', { class: 'gav', style: '--h:220', 'aria-hidden': 'true', text: consKN(k).split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() }) : aseAv(k)) : null, consKN(k)), el('span', { class: 'cs-ase-b' + (sinEst ? ' vol' : ''), title: sinEst ? a.n + ' consultaron' : a.s + ' sin contactar de ' + a.n }, el('i', { style: 'width:' + Math.round((sinEst ? a.n / mxA : 1 - w - a.d / a.n) * 100) + '%' })), el('b', { text: String(a.n) }), el('span', { class: 'sm' + (w > 0.5 && a.s > 3 ? ' warn' : ''), text: sinEst ? '' : a.s ? a.s + ' sin contactar' : a.d ? '' : 'todas contactadas' })); })));
     }
     var q = norm(gC.q), L = per.filter(function (x) {
       if (!sinEst && gC.est !== 'todas' && consG(x) !== gC.est) return false;
-      if (ofi && gC.ase && (gC.ase === '_sin' ? x.ase : x.ase !== gC.ase)) return false;
+      if (ofi && gC.ase && (consK(x) || '_sin') !== gC.ase) return false;
       if (gC.por && (x.p.length ? x.p.map(cpNom) : ['Otro']).indexOf(gC.por) < 0) return false;
       if (gC.prop && String(x.tid) !== String(gC.prop) && !(x.c || []).some(function (t) { return String(t) === String(gC.prop); })) return false;
       return !q || norm([x.n, x.d, x.t, x.m, x.z, x.msg].join(' ')).indexOf(q) >= 0;
@@ -15585,7 +15589,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
     var tools = el('div', { class: 'onb-tools' },
       sinEst ? null : el('div', { class: 'onb-chips', role: 'group', 'aria-label': 'Estado' }, [['todas', 'Todas'], ['sin', 'Sin contactar'], ['seg', 'En seguimiento'], ['cer', 'Cerradas']].map(function (e) { return el('button', { type: 'button', class: 'chip' + (gC.est === e[0] ? ' on' : ''), 'aria-pressed': String(gC.est === e[0]), onclick: function () { set('est', e[0]); } }, e[1], el('span', { class: 'n', text: E[e[0]] })); })),
       searchBox(gC.q, 'Buscar nombre, teléfono o dirección', function (v) { gC.q = v; gC.n = 30; repinta(true); }),
-      ofi ? selectEl('Asesor', [['', 'Todos los asesores'], ['_sin', 'Sin asesor vinculado']].concat(G.asesores.filter(function (a) { return all.some(function (x) { return x.ase === a.id; }); }).sort(function (a, b) { return aseFull(a).localeCompare(aseFull(b), 'es'); }).map(function (a) { return [a.id, aseFull(a)]; })), gC.ase, function (v) { set('ase', v); }) : null,
+      ofi ? selectEl('Asesor', [['', 'Todos los asesores']].concat(G.asesores.filter(function (a) { return all.some(function (x) { return x.ase === a.id; }); }).sort(function (a, b) { return aseFull(a).localeCompare(aseFull(b), 'es'); }).map(function (a) { return [a.id, aseFull(a)]; }), consOtros(all)), gC.ase, function (v) { set('ase', v); }) : null,
       gC.prop || gC.por ? el('button', { type: 'button', class: 'chip on', onclick: function () { gC.por = ''; set('prop', ''); } }, 'Quitar filtro: ' + (gC.prop ? dirCorta((cp0 && (cp0.dir || cp0.titulo)) || gC.prop) : gC.por) + ' ×') : null);
     var vis = L.slice(0, gC.n);
     box.append(el('div', { class: 'tk-top' }, dSel, el('p', { class: 'sm', text: 'Entran solas desde Tokko cada 10 minutos. El estado (sin contactar, en seguimiento…) es el que tiene cada una en Tokko.' })),
@@ -16164,7 +16168,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
     var L = o.apply(this, arguments);
     try {
       if (!canGestion() || !CONS.docs.length) return L; var d = isoDia(7), S = consAll().filter(function (x) { return x.f >= d && consG(x) === 'sin'; }); if (!S.length) return L;
-      var A = {}; S.forEach(function (x) { var k = x.ase ? aseName(x.ase) : 'Sin asesor'; A[k] = (A[k] || 0) + 1; });
+      var A = {}; S.forEach(function (x) { var k = consKN(consK(x)); A[k] = (A[k] || 0) + 1; });
       L.push({ n: 1, txt: S.length + (S.length === 1 ? ' consulta de esta semana sin contactar' : ' consultas de esta semana sin contactar'), sub: Object.keys(A).sort(function (a, b) { return A[b] - A[a]; }).slice(0, 4).map(function (k) { return k + ' ' + A[k]; }).join(' · '), fn: function () { gC.dias = 7; gC.est = 'sin'; gC.ase = gC.por = gC.q = gC.prop = ''; gF.capTab = 'cons'; setView('cap'); }, btn: 'Ver' });
       L.sort(function (a, b) { return b.n - a.n; });
     } catch (e) {}
