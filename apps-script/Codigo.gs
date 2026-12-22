@@ -550,7 +550,7 @@ function tkTipo_(s) {
 }
 /* índice de TODAS las propiedades (también reservadas, no disponibles y en tasación) y de los asesores; se rehace cada hora */
 function tkIndice_(key, conf) {
-  var c = CacheService.getScriptCache(), g = c.get('tkIndice'); if (g) return JSON.parse(g);
+  var c = CacheService.getScriptCache(), g = c.get('tkIndice'); if (g) { g = JSON.parse(g); if ((g.v || '') === (conf.tkIxT || '')) return g; }   /* tkIxT cambia cuando la oficina pasa una propiedad a otro asesor: se rehace */
   var P = tkTodas_(key), est = {}, props = P.map(function (p) {
     var z = [p.location && p.location.name].concat(String((p.location && p.location.full_location) || '').split('|')).map(normTxt_).filter(function (x, k, L) { return x && L.indexOf(x) === k; });
     est[p.id] = +p.status || 0;

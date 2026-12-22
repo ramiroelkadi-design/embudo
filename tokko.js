@@ -79,7 +79,7 @@
   }
 
   /* ---------- lecturas: lista cerrada ---------- */
-  var LEER = [/^\/api3\/users\/me$/, /^\/portals\/api\/v1\/publication\/\?portal_id=\d+&limit=\d+&offset=\d+$/, /^\/portals\/\d+\/publication\/\d+\/stats_detail\/$/, /^\/marketing\/webcontact\/(assigned|new)\/\?$/, /^\/marketing\/more_webcontact_(assigned|new)\/\?last_id=\d+$/, /^\/search\/\?searchword=[^&]+$/, /^\/(user|branch)\/list_json\?default=0$/, /^\/multiuploader\/property\/\d+\/photo\/list$/, /^\/property\/\d+\/$/, /^\/company\/lead\/status$/];
+  var LEER = [/^\/api3\/users\/me$/, /^\/portals\/api\/v1\/publication\/\?portal_id=\d+&limit=\d+&offset=\d+$/, /^\/portals\/\d+\/publication\/\d+\/stats_detail\/$/, /^\/marketing\/webcontact\/(assigned|new)\/\?$/, /^\/marketing\/more_webcontact_(assigned|new)\/\?last_id=\d+$/, /^\/search\/\?searchword=[^&]+$/, /^\/(user|branch)\/list_json\?default=0$/, /^\/multiuploader\/property\/\d+\/photo\/list$/, /^\/property\/\d+\/$/];
   async function leer(u, tipo) {
     if (!LEER.some(function (r) { return r.test(u); })) throw new Error('Consulta no permitida.');
     for (var i = 0; ; i++) {
@@ -287,20 +287,6 @@
       ch.length ? el('div', { class: 'av' }, el('p', { text: 'Alguien cambió esto en Tokko después del pedido:' }), el('ul', {}, ch.map(function (y) { return el('li', { style: 'display:list-item', text: y.n + ': ahora dice ' + y.cho }); }))) : null,
       el('p', { class: 'sm', text: 'Se cambia solo esto, y solo en esta propiedad.' }), el('div', { class: 'fl' }, el('button', { type: 'button', class: 'btn pr', text: ch.length ? 'Pasar igual' : 'Cambiar en Tokko', onclick: function () { cambiar(M); } }), volver()));
   }
-  /* estado de las consultas que se marcaron en la plataforma. Tercer candado: solo los contactos de esa lista */
-  var LEADS = {};
-  function escribirLead(ids, st) { if (!ids.length || !/^\d+$/.test(st) || ids.some(function (i) { return LEADS[i] !== 1; })) throw new Error('Candado: esa consulta no está en la lista.'); return manda('/contacts/set_lead_status', { method: 'POST', body: forma({ ids: JSON.stringify(ids.map(Number)), status_id: st }) }); }
-  async function pasaLeads() {
-    var L = (await pide('leads', {}, 20000)).L || [], id = {}, g = {}, ok = []; if (!L.length) return 0;
-    var E = await leer('/company/lead/status', 'json'); (Array.isArray(E) ? E : Object.keys(E).map(function (k) { return E[k]; })).forEach(function (s) { id[norm(s.name)] = String(s.id); }); LEADS = {};
-    L.forEach(function (x) { var i = id[norm(x.e)]; if (i && /^\d+$/.test(x.c)) { LEADS[x.c] = 1; (g[i] = g[i] || []).push(x.c); } });
-    for (var k in g) for (var a = 0; a < g[k].length; a += 40) { var T = g[k].slice(a, a + 40); try { await escribirLead(T, k); ok = ok.concat(T); } catch (e) { if (/Candado|sesión/.test(e.message)) throw e; } }
-    LEADS = {}; await pide('leads-fin', { ok: ok }, 20000); return ok.length;
-  }
-  async function verLeads() {
-    if (ocupado) return; ocupado = true; pinta(el('p', { text: 'Pasando el estado de las consultas…' })); var n = 0, e1 = ''; try { n = await pasaLeads(); } catch (e) { e1 = e.message; } ocupado = false;
-    pinta(e1 ? el('p', { class: 'er', text: e1 }) : el('p', { class: 'ok' }, el('b', { text: 'Listo. ' }), n + (n === 1 ? ' consulta actualizada' : ' consultas actualizadas') + ' en Tokko.'), el('div', { class: 'fl' }, volver('Seguir')));
-  }
   /* pase automático: hace de a uno todo lo aprobado y queda esperando */
   var visto = {}, enCola = false, masCola = false, hechos = [], prox = '';
   function sigueProx() { var id = prox; prox = ''; if (id && !EST.solo && !enCola && !ocupado) { EST.tarea = ''; EST.id = ''; verCambio({ id: id }, true); } }
@@ -309,7 +295,7 @@
     try {
       for (var vuelta = 0; vuelta < 60; vuelta++) {
         masCola = false; var E = await pide('hola', {}, 15000); toma(E); if (!E.solo) break;
-        var c = (E.cambios || []).filter(function (y) { return !y.choque && !visto[y.id + y.t]; })[0], p = c ? null : (E.cargas || []).filter(function (y) { return !visto[y.id + y.t]; })[0]; if (!c && !p) { if (masCola) continue; if (E.leads) { try { var nl = await pasaLeads(); if (nl) hechos.unshift(nl + (nl === 1 ? ' consulta actualizada' : ' consultas actualizadas')); } catch (e) { hechos.unshift(e.message); } } break; }
+        var c = (E.cambios || []).filter(function (y) { return !y.choque && !visto[y.id + y.t]; })[0], p = c ? null : (E.cargas || []).filter(function (y) { return !visto[y.id + y.t]; })[0]; if (!c && !p) { if (masCola) continue; break; }
         if (c) {
           visto[c.id + c.t] = 1; pinta(el('p', { text: 'Mirando ' + c.dir + '…' })); var x = null; try { x = await pide('cambio', { id: c.id }, 45000); } catch (e) { hechos.unshift(c.dir + ': ' + e.message); continue; }
           if (x.listo) { hechos.unshift(c.dir + ': ya estaba'); continue; } if (x.m.items.some(function (y) { return y.cho; })) { try { await pide('cambio-fin', { id: c.id, choque: true, mal: ['ase', 'docs', 'elevator_amount', 'floors_in_building'], malDoc: [], nom: [], nf: {} }, 40000); } catch (e) {} hechos.unshift(c.dir + ': cambió algo en Tokko, hay que revisarlo'); continue; }
@@ -328,7 +314,7 @@
     var t = EST.tarea, id = EST.id; EST.tarea = ''; EST.id = '';
     if (t === 'stats') { traer(); return; }
     if (t === 'cambio' && id) { verCambio({ id: id }, true); return; }
-    if (EST.solo && ((EST.cambios || []).length || (EST.cargas || []).length || EST.leads || t === 'cola')) { cola(); return; }
+    if (EST.solo && ((EST.cambios || []).length || (EST.cargas || []).length || t === 'cola')) { cola(); return; }
     if (t === 'carga' && id) { var c = (EST.cargas || []).filter(function (x) { return x.id === id; })[0]; if (c) { detalle(c); return; } }
     inicio();
   }
@@ -340,7 +326,6 @@
       K.length ? el('h3', { text: 'Cambios aprobados' }) : null, K.map(function (c) { return el('button', { type: 'button', class: 'c', onclick: function () { verCambio(c); } }, c.th ? el('img', { src: c.th, alt: '', referrerpolicy: 'no-referrer' }) : el('i'), el('span', {}, el('b', { text: c.dir }), el('span', { class: 'sm', text: [c.res, c.ase].filter(Boolean).join(' · ') }))); }),
       el('h3', { text: 'Propiedades nuevas aprobadas' }),
       L.length ? L.map(function (c) { return el('button', { type: 'button', class: 'c', onclick: function () { detalle(c); } }, c.th ? el('img', { src: c.th, alt: '' }) : el('i'), el('span', {}, el('b', { text: c.dir || 'Sin dirección' }), el('span', { class: 'sm', text: [c.op, c.tipo, c.zona, c.ase].filter(Boolean).join(' · ') }))); }) : el('p', { class: 'sm', text: 'No hay ninguna aprobada.' + (EST.rev ? ' Hay ' + EST.rev + ' para revisar en la plataforma.' : ' Se cargan en Juntos Gestión → Captaciones → Cargar y cambiar.') }),
-      EST.leads ? [el('h3', { text: 'Estado de las consultas' }), el('p', { class: 'sm', text: EST.leads + (EST.leads === 1 ? ' consulta que marcaron' : ' consultas que marcaron') + ' en la plataforma todavía figura distinta en Tokko.' }), el('div', { class: 'fl' }, el('button', { type: 'button', class: 'btn', text: 'Pasar a Tokko', onclick: verLeads }))] : null,
       el('h3', { text: 'Estadísticas y consultas' }), el('p', { class: 'sm', text: 'Visualizaciones de Zonaprop y Mercado Libre, consejos de Zonaprop y el mensaje de cada consulta: ' + hace(EST.stT) + '.' }),
       el('div', { class: 'fl' }, el('button', { type: 'button', class: 'btn' + (L.length ? '' : ' pr'), text: 'Traer a la plataforma', onclick: traer })));
   }
