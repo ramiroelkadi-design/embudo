@@ -196,7 +196,7 @@
     var ok = ED && (ED.X[u] === 1 || ED.R.some(function (r) { var m = r[0].exec(u), id = m && (m[1] || m[2] || m[3]); return !!id && ED[r[1]][id] === 1; }));
     if (!ok) throw new Error('Candado: eso no está en el cambio aprobado.'); return manda(u, o);
   }
-  function tituloU(i, v) { return '/property/' + i + '/update_publication_title?publication_title=' + encodeURIComponent(llano(v)); }
+  function tituloU(i, v) { return '/property/' + i + '/update_publication_title?title=' + encodeURIComponent(llano(v).trim().slice(0, 100)); }
   function dicho(t) { return ((/message['"]?\s*:\s*(['"])(.*?)\1/.exec(t) || [])[2] || '').replace(/<[^>]+>/g, ' ').trim(); }
   async function campoED(k, v) { var r = await escribirED('/property/' + ED.id + '/?' + k + '=:)', { method: 'POST', body: forma({ value: k === 'division_and_zipcode' ? v : llano(v) }) }), t = (await r.text()).trim(); if (k !== 'division_and_zipcode' && t && t.length < 300 && !/^</.test(t)) throw new Error(t.replace(/^"|"$/g, '')); }
   async function fotosDe(i) { return (await leer('/multiuploader/property/' + i + '/photo/list', 'json')).map(function (x) { var d = x.data || {}; return { id: +x.id, u: d.url || x.url || x.file, pl: /action-active/.test(d.is_blueprint || '') }; }); }
@@ -231,7 +231,7 @@
     if (s.t === 'op') { await escribirED(B + '?' + s.q + '=' + s.v); return; }
     if (s.t === 'campo') return campoED(s.c, s.v);
     if (s.t === 'tag') { await escribirED(B + 'add_remove_tag?tag=' + (+s.id) + '&action=' + s.ac); return; }
-    if (s.t === 'titulo') { t = await (await escribirED(tituloU(i, s.v))).text(); if (/success['"]?\s*:\s*false/i.test(t)) throw new Error(dicho(t) || 'Tokko no aceptó el título'); return; }
+    if (s.t === 'titulo') { t = await (await escribirED(tituloU(i, s.v))).text(); if (/success['"]?\s*:\s*false/i.test(t)) throw new Error(dicho(t) || 'Tokko no aceptó el título'); try { r = JSON.parse(t).publication_title; } catch (e) { r = null; } if (r != null && norm(r) !== norm(llano(s.v).trim().slice(0, 100))) throw new Error('Tokko no guardó el título'); return; }
     if (s.t === 'desc') { var fd = new FormData(); fd.append('value', html(s.v)); await escribirED(B + '?description=:)', { method: 'POST', body: fd }); return; }
     if (s.t === 'dir') {   /* se manda la dirección completa: lo que no cambia va como está en la ficha */
       var D = new DOMParser().parseFromString(await leer(B, 'text'), 'text/html'), o = {}; D.querySelectorAll('#modal_address_inputs_container input[name]').forEach(function (x) { o[x.getAttribute('name')] = x.getAttribute('data-init') || x.getAttribute('value') || ''; });
