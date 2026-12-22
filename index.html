@@ -16053,7 +16053,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
 
   /* ----- listas ----- */
   function carCard(c, ofi) {
-    var F = carFalta(c), e = CAR_EST[c.estado] || CAR_EST.borrador, f0 = (c.fotos || [])[0], es = c.estado === 'tokko' ? TKD.est[c.tid] : 0, n = F.E.length;
+    var F = carFalta(c), e = CAR_EST[c.estado] || CAR_EST.borrador, f0 = (c.fotos || [])[0], es = c.estado === 'tokko' ? TKD.est[c.tid] || (carNoEsta(c) ? 0 : +c.tkEst) : 0, n = F.E.length;
     if (es === 2) e = ['ok', 'Publicada en Tokko']; else if (es === 1) e = ['soon', 'En Tokko, en tasación']; else if (carNoEsta(c)) e = ['late', 'Ya no está en Tokko'];
     var ob = c.estado === 'observada' ? (c.obs || []).slice(-1)[0] : null;
     return el('div', { class: 'car-card' }, el('button', { type: 'button', class: 'car-cb', onclick: function () { carAbrir(c.id, c.estado === 'borrador' ? (gOpen && gOpen.tab === 'x' ? 'dat' : 'dat') : 'env'); } },

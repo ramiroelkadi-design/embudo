@@ -517,7 +517,9 @@ function tkIndice_(key, conf) {
   try { c.put('tkIndice', JSON.stringify(ix), 3600); } catch (e) { console.warn('Índice sin caché: ' + e.message); }
   // estado de cada propiedad en Tokko (1 tasación, 2 disponible, 3 reservada, 4 no disponible): lo usa la carga de propiedades
   var js = JSON.stringify(est), pr = PropertiesService.getScriptProperties(), h = huella_(js);
-  if (pr.getProperty('tkEstados') !== h) { pedir_(base_() + 'tkdatos/estados', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: js }, t: { stringValue: new Date().toISOString() } } }) }); pr.setProperty('tkEstados', h); }
+  // la fecha se actualiza siempre: así la plataforma sabe que una ficha que no figura en la lista se borró en Tokko
+  var cambio = pr.getProperty('tkEstados') !== h, campos = { t: { stringValue: new Date().toISOString() } }; if (cambio) campos.j = { stringValue: js };
+  pedir_(base_() + 'tkdatos/estados?' + Object.keys(campos).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&'), { method: 'patch', payload: JSON.stringify({ fields: campos }) }); if (cambio) pr.setProperty('tkEstados', h);
   return ix;
 }
 function tkAse_(ag, A) { if (!ag) return ''; return A.map[ag.name] || (ag.email && A.mail[String(ag.email).toLowerCase()]) || A.nom[normTxt_(ag.name)] || ''; }
