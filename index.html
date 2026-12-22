@@ -7057,8 +7057,10 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
   }
 
   /* ===== ASESOR: panel ===== */
+  /* con cuánto arrancan los asesores nuevos */
+  var SPLIT_NUEVO = 0.45;
   function openAse(id, tab) {
-    gPanelOpen({ t: 'ase', id: id, tab: id ? (tab || 'resumen') : 'datos', draft: { activo: true, split: 0.5, ingreso: todayStr(), objetivos: {} } });
+    gPanelOpen({ t: 'ase', id: id, tab: id ? (tab || 'resumen') : 'datos', draft: { activo: true, split: SPLIT_NUEVO, ingreso: todayStr(), objetivos: {} } });
   }
   function fillAse() {
     var a = gRec(), isNew = !a, d = isNew ? gOpen.draft : a, y = gF.aseY;
@@ -7346,7 +7348,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
   function addAseFromCand(c) {
     var ex = aseFromCand(c); if (ex) { setView('ase'); openAse(ex.id); return; }
     var id = gNewId('asesores');
-    gSet('asesores', id, { nombre: c.nombre || '', mail: c.email || '', tel: c.telefono || '', ingreso: validDate(c.obInicio) || validDate(String(c.incorporadoEl || '').slice(0, 10)) || todayStr(), split: 0.5, activo: true, objetivos: {}, candidatoId: c.id, creado: new Date().toISOString() });
+    gSet('asesores', id, { nombre: c.nombre || '', mail: c.email || '', tel: c.telefono || '', ingreso: validDate(c.obInicio) || validDate(String(c.incorporadoEl || '').slice(0, 10)) || todayStr(), split: SPLIT_NUEVO, activo: true, objetivos: {}, candidatoId: c.id, creado: new Date().toISOString() });
     toast((c.nombre || 'El agente') + ' se agregó a la nómina. Completá split y objetivo.', { action: { label: 'Abrir', fn: function () { setView('ase'); lastFocus = null; openAse(id); } } });
   }
 
@@ -8868,7 +8870,7 @@ input.need { border-color: #C62828 !important; box-shadow: 0 0 0 2px rgba(198,40
         if (ex) { if (!ex.candidatoId) gUpd('asesores', ex.id, { candidatoId: c.id }); sweepDone[c.id] = 1; return; }
         var id = 'cand-' + c.id; if (gGet('asesores', id)) { sweepDone[c.id] = 1; return; }
         sweepDone[c.id] = 1;
-        gSet('asesores', id, { nombre: c.nombre || '', mail: c.email || '', tel: c.telefono || '', ingreso: validDate(c.obInicio) || validDate(String(c.incorporadoEl || '').slice(0, 10)) || todayStr(), split: 0.5, activo: true, objetivos: {}, candidatoId: c.id, creado: new Date().toISOString(), historial: [{ t: new Date().toISOString(), por: meName(), txt: 'Perfil creado al incorporarse (desde el tablero de candidatos)' }] });
+        gSet('asesores', id, { nombre: c.nombre || '', mail: c.email || '', tel: c.telefono || '', ingreso: validDate(c.obInicio) || validDate(String(c.incorporadoEl || '').slice(0, 10)) || todayStr(), split: SPLIT_NUEVO, activo: true, objetivos: {}, candidatoId: c.id, creado: new Date().toISOString(), historial: [{ t: new Date().toISOString(), por: meName(), txt: 'Perfil creado al incorporarse (desde el tablero de candidatos)' }] });
         toast('Se creó el perfil de asesor de ' + (c.nombre || 'el agente') + '. Completá su split y objetivo.', { action: { label: 'Abrir', fn: function () { setView('ase'); openAse(id, 'datos'); } } });
       });
     }, 800);
