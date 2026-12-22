@@ -161,7 +161,13 @@
     await manda('/api3/files/items/' + encodeURIComponent(id) + '/upload-complete/', { method: 'POST', headers: J, body: '{}' });
   }
   async function listaTk(que) { var t = await leer('/' + que + '/list_json?default=0', 'text'), L = [], re = /['"]_?(\d+)['"]\s*:\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g, m; while ((m = re.exec(t))) L.push({ id: m[1], n: (m[2] != null ? m[2] : m[3]).replace(/\\u([0-9a-f]{4})/gi, function (x, h) { return String.fromCharCode(parseInt(h, 16)); }).replace(/\\(.)/g, '$1') }); return L; }
-  function busca(L, nombres) { for (var i = 0; i < nombres.length; i++) { var k = norm(nombres[i]); if (!k) continue; var x = L.filter(function (y) { return norm(y.n) === k; }); if (x.length === 1) return x[0]; } return null; }
+/* mismo nombre; si no, el que tenga el mismo nombre de pila y todas las palabras del más corto («Juan Grasso» y «Juan Fernando Grasso»), siempre que sea uno solo */
+  function busca(L, nombres) {
+    function pal(t) { return norm(t).split(' ').filter(function (w) { return w.length > 1; }); }
+    var i, k, x; for (i = 0; i < nombres.length; i++) { k = norm(nombres[i]); if (!k) continue; x = L.filter(function (y) { return norm(y.n) === k; }); if (x.length === 1) return x[0]; }
+    for (i = 0; i < nombres.length; i++) { var a = pal(nombres[i]); if (a.length < 2) continue; x = L.filter(function (y) { var b = pal(y.n), c = a.length <= b.length ? a : b, d = c === a ? b : a; return c.length > 1 && c[0] === d[0] && c.every(function (w) { return d.indexOf(w) >= 0; }); }); if (x.length === 1) return x[0]; }
+    return null;
+  }
 
   /* ---------- pantallas ---------- */
   function sigue() {

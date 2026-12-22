@@ -14853,8 +14853,8 @@ var AYU = [
     tips: ['Cada guardia tomada genera una invitación al calendario del asesor y un recordatorio 48 hs antes.'] },
   { id: 'adm-carga', a: 'adm', tema: 'Captaciones y tasaciones', t: '¿Cómo paso una propiedad a Tokko desde la plataforma?', vista: 'cap', img: 'adm-carga',
     r: 'En Captaciones → «Cargar propiedad». Se carga ahí, o la carga el asesor en su portal, y se pasa con un botón. Se crea una ficha nueva: las propiedades que ya están en Tokko no se tocan.',
-    p: ['Para que las carguen los asesores, tocá «Habilitar para los asesores». Te llega un mail cuando mandan una.', 'Abrí la que está en «Para revisar»: en una pantalla ves los documentos, las fotos y los datos.', 'Tocá «Aprobar», o «Devolver con observaciones» para que el asesor la corrija. Le aparece en Inicio y en Avisos.', 'Tocá «Pasar a Tokko». La primera vez en cada computadora te pide arrastrar el favorito «★ Juntos en Tokko» a la barra.', 'En la pestaña de Tokko, tocá ese favorito y después «Crear en Tokko». Sube los datos, las fotos y los documentos, y le asigna el asesor.', 'Queda en Tasación, sin publicar. Si está todo bien, tocá «Pasar a Disponible» y elegí los portales en la ficha.', 'Si algo no entró, te dice qué completar a mano.'],
-    tips: ['También podés cargarla vos con «+ Cargar propiedad» y elegir el asesor.', 'A los 3 días de pasarla se borran de acá las fotos y los documentos, porque ya están en Tokko.', 'Pasarla a Tokko se hace desde una computadora. Cargarla y revisarla, también desde el celular.'] },
+    p: ['Para que las carguen los asesores, tocá «Habilitar para los asesores». Te llega un mail cuando mandan una.', 'Abrí la que está en «Para revisar»: en una pantalla ves los documentos, las fotos y los datos.', 'Tocá «Aprobar», o «Devolver con observaciones» para que el asesor la corrija. Le aparece en Inicio y en Avisos.', 'Tocá «Pasar a Tokko». La primera vez en cada computadora te pide arrastrar el favorito «★ Juntos en Tokko» a la barra.', 'En la pestaña de Tokko, tocá ese favorito y después «Crear en Tokko». Sube los datos, las fotos y los documentos, y le asigna el asesor. Si la dirección ya está en Tokko, te avisa antes.', 'Queda en Tasación, sin publicar. Si está todo bien, tocá «Pasar a Disponible» y elegí los portales en la ficha.', 'Si algo no entró, te dice qué completar a mano.'],
+    tips: ['También podés cargarla vos con «+ Cargar propiedad» y elegir el asesor.', 'Si el propietario ya es un contacto de Tokko (mismo mail o celular), usa ese. Si no, lo crea a nombre del asesor.', 'A los 3 días de pasarla se borran de acá las fotos y los documentos, porque ya están en Tokko.', 'Pasarla a Tokko se hace desde una computadora. Cargarla y revisarla, también desde el celular.'] },
   { id: 'adm-cons', a: 'adm', tema: 'Captaciones y tasaciones', t: '¿Dónde veo las consultas de los portales?', vista: 'cap', img: 'adm-cons',
     r: 'En Captaciones → «Consultas». Entran solas desde Tokko cada 10 minutos, con la persona, la propiedad, el portal y el asesor.',
     p: ['Elegí el período y filtrá por asesor, portal o estado.', 'Desde cada una podés escribir por WhatsApp, llamar o mandar un mail.', 'El estado (sin contactar, en seguimiento, cerrada) es el de Tokko. Se cambia allá, con el botón «Tokko», y acá se actualiza solo.', 'Cada asesor ve las suyas en «Consultas» de su portal.'],
@@ -15439,12 +15439,13 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   ICONS.send = '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>';
   ICONS.file = '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>';
   var CONS = { docs: [], listo: false, v: 0, c: null }, CONS_MESES = 6;   /* se leen los últimos 6 meses */
-  var TKD = { st: {}, stT: '', stPor: '', hist: {}, est: {}, listo: false };
+  var TKD = { st: {}, stT: '', stPor: '', hist: {}, est: {}, estT: '', listo: false };
   function tkJson(t) { try { return JSON.parse(t || '{}') || {}; } catch (e) { return {}; } }
   function mesMenos(n) { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
   function tkRepinta() {
     if (view === 'cap' && ['cons', 'est', 'carga'].indexOf(gF.capTab) >= 0) { var a = document.activeElement; if (a && a.closest && a.closest('.tk-pane') && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; gRenderView(); }
     if (gOpen && !$('#gp').hidden && gOpen.t === 'ase' && ['con', 'cap'].indexOf(gOpen.tab) >= 0) tasAseRefreshSafe();
+    if (gOpen && gOpen.t === 'car' && !$('#gp').hidden && (gGet('cargas', gOpen.id) || {}).estado === 'tokko') carFill();
   }
   function consOir(q) {
     if (!q || !q.onSnapshot) { CONS.listo = true; return; }
@@ -15457,7 +15458,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
     ['stats', 'estados', 'hist'].forEach(function (k) {
       db.collection('tkdatos').doc(k).onSnapshot(function (d) {
         var ex = d && (typeof d.exists === 'function' ? d.exists() : d.exists), x = ex ? d.data() || {} : {};
-        if (k === 'stats') { TKD.st = tkJson(x.j); TKD.stT = x.t || ''; TKD.stPor = x.por || ''; } else if (k === 'hist') TKD.hist = tkJson(x.j); else TKD.est = tkJson(x.j);
+        if (k === 'stats') { TKD.st = tkJson(x.j); TKD.stT = x.t || ''; TKD.stPor = x.por || ''; } else if (k === 'hist') TKD.hist = tkJson(x.j); else { TKD.est = tkJson(x.j); TKD.estT = x.t || ''; }
         ok(k); tkRepinta();
       }, function () { ok(k); });
     });
@@ -15734,6 +15735,8 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   }
   function carPuedeEditar(c) { if (!window.ASE_MODE) return canGestion() && c.estado !== 'tokko'; return aseLive() && ['borrador', 'revision', 'observada'].indexOf(c.estado || 'borrador') >= 0; }
   function carTot(c) { var s = c.sup || {}; if (+s.tot) return +s.tot; return Math.round(((+s.cub || 0) + (+s.semi || 0) + (+s.desc || 0)) * 100) / 100 || null; }
+  /* la lista de estados de Tokko trae todas las fichas (también las que están en tasación): si no figura, la borraron allá */
+  function carNoEsta(c) { return c.estado === 'tokko' && +c.tid > 0 && !!c.tkT && !!TKD.estT && new Date(TKD.estT) - new Date(c.tkT) > 3e5 && Object.keys(TKD.est).length > 20 && !TKD.est[c.tid]; }
   function carM2(v) { v = Math.round(+v * 100) / 100; return fmtN(v, (String(v).split('.')[1] || '').length); }
   /* qué falta: lo obligatorio y lo recomendado */
   function carFalta(c) {
@@ -16004,10 +16007,10 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
       if (est === 'revision' || est === 'aprobada') pie.push(el('button', { type: 'button', class: 'btn', text: 'Devolver con observaciones', onclick: function () { carDevolver(c); } }));
       if (est === 'aprobada') pie.unshift(el('button', { type: 'button', class: 'btn primary', onclick: function () { tkAbrir('carga', c.id); } }, icon('ext', 15), 'Pasar a Tokko'));
       if (est === 'aprobada') pie.push(el('button', { type: 'button', class: 'btn ghost', text: 'La cargué a mano', title: 'Si ya la cargaste vos en Tokko, sin el botón', onclick: function () { carAMano(c); } }));
-      if (est !== 'tokko') pie.push(el('button', { type: 'button', class: 'btn ghost danger', text: 'Borrar', onclick: function () { carEliminar(c); } }));
+      pie.push(el('button', { type: 'button', class: 'btn ghost danger', text: est === 'tokko' ? 'Quitar de la lista' : 'Borrar', onclick: function () { carEliminar(c); } }));
     }
     if (est === 'tokko' && ofi && !c.tkOk && !c.vio && gConf.tokkoKey) { c.vio = 1; tkVerifica(c, c.tid).then(function (v) { if (v) carSet(c, { tkOk: true, tkMal: v.mal }).then(function () { if (gOpen && gOpen.id === c.id) carFill(); }); }, function () {}); }
-    if (est === 'tokko') { var es = TKD.est[c.tid] || c.tkEst; k.prepend(el('div', { class: 'tk-act' }, el('div', {}, el('b', { text: 'Ya está en Tokko' + (es ? ': ' + ['', 'en tasación', 'disponible', 'reservada', 'no disponible'][es] : '') }), el('span', { class: 'sm', text: ['N.º ' + c.tid, c.tkPor ? 'la pasó ' + c.tkPor : '', c.tkT ? dmy(c.tkT) : ''].filter(Boolean).join(' · ') }), (c.tkMal || []).length ? el('span', { class: 'sm warn', text: 'Quedó para completar a mano: ' + c.tkMal.join(', ') }) : null, !c.tkOk ? el('span', { class: 'sm warn', text: 'No llegó a terminar: puede faltar algo. Completala en Tokko, o borrala allá y volvé a pasarla.' }) : null), el('span', { class: 'row-wrap' }, el('a', { class: 'btn', href: 'https://www.tokkobroker.com/property/' + c.tid + '/', target: '_blank', rel: 'noopener', text: 'Abrir en Tokko ↗' }), ofi && (!c.tkOk || /cortó a la mitad/.test((c.tkMal || []).join(' '))) && !c.limpio ? el('button', { type: 'button', class: 'btn', text: 'Volver a pasarla', onclick: async function () { if (!(await confirmBox('¿Volver a pasarla?', 'Se va a crear otra ficha en Tokko. Antes borrá allá la que quedó incompleta (N.º ' + c.tid + '), así no queda repetida.', 'Ya la borré, seguir', false))) return; carSet(c, { estado: 'aprobada', tid: null, tkOk: null, tkMal: [], tkEst: 0, pasa: null }).then(function () { carFill(); }); } }) : null))); }
+    if (est === 'tokko') { var es = TKD.est[c.tid] || c.tkEst, ida = carNoEsta(c); k.prepend(el('div', { class: 'tk-act' }, el('div', {}, el('b', { text: ida ? 'Ya no está en Tokko' : 'Ya está en Tokko' + (es ? ': ' + ['', 'en tasación', 'disponible', 'reservada', 'no disponible'][es] : '') }), el('span', { class: 'sm', text: ['N.º ' + c.tid, c.tkPor ? 'la pasó ' + c.tkPor : '', c.tkT ? dmy(c.tkT) : ''].filter(Boolean).join(' · ') }), ida ? el('span', { class: 'sm warn', text: 'La ficha se borró allá.' + (ofi && !c.limpio ? ' Podés volver a pasarla.' : '') }) : null, !ida && (c.tkMal || []).length ? el('span', { class: 'sm warn', text: 'Quedó para completar a mano: ' + c.tkMal.join(', ') }) : null, !ida && !c.tkOk ? el('span', { class: 'sm warn', text: 'No llegó a terminar: puede faltar algo. Completala en Tokko, o borrala allá y volvé a pasarla.' }) : null), el('span', { class: 'row-wrap' }, ida ? null : el('a', { class: 'btn', href: 'https://www.tokkobroker.com/property/' + c.tid + '/', target: '_blank', rel: 'noopener', text: 'Abrir en Tokko ↗' }), ofi && (ida || !c.tkOk || /cortó a la mitad/.test((c.tkMal || []).join(' '))) && !c.limpio ? el('button', { type: 'button', class: 'btn', text: 'Volver a pasarla', onclick: async function () { if (!ida && !(await confirmBox('¿Volver a pasarla?', 'Se va a crear otra ficha en Tokko. Antes borrá allá la que quedó incompleta (N.º ' + c.tid + '), así no queda repetida.', 'Ya la borré, seguir', false))) return; carSet(c, { estado: 'aprobada', tid: null, tkOk: null, tkMal: [], tkEst: 0, pasa: null }).then(function () { carFill(); }); } }) : null))); }
     if (acts.childNodes.length) k.append(acts); if (pie.length) setTimeout(function () { if (gOpen && gOpen.t === 'car' && gOpen.id === c.id && gOpen.tab === 'env') gFoot(pie); }, 0);
     if ((c.obs || []).length) k.append(sect('Observaciones', [el('div', { class: 'g-links' }, c.obs.slice().reverse().map(function (o) { return el('div', { class: 'car-ob' }, el('p', { text: o.x }), el('span', { class: 'sm', text: [o.por, dmy(o.t)].filter(Boolean).join(' · ') })); }))]));
     return k;
@@ -16024,7 +16027,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
     carSet(c, { estado: 'observada', obs: (cur.obs || []).concat([{ x: v, por: meName(), t: new Date().toISOString() }]) }).then(function () { carFill(); toast('Devuelta a ' + (c.ase ? aseName(c.ase) : 'quien la cargó') + '.'); });
   }
   async function carEliminar(c) {
-    if (!(await confirmBox('¿Borrar esta carga?', 'Se borran los datos, las fotos y los documentos que se subieron acá. En Tokko no se toca nada.', 'Borrar', true))) return;
+    if (!(await confirmBox(c.estado === 'tokko' ? '¿Quitarla de la lista?' : '¿Borrar esta carga?', 'Se borran los datos, las fotos y los documentos que se subieron acá. En Tokko no se toca nada.', c.estado === 'tokko' ? 'Quitar' : 'Borrar', true))) return;
     (c.fotos || []).concat(c.docs || []).forEach(carBorrar); carVolver(); gDel('cargas', c.id); toast('Carga borrada.'); setTimeout(function () { if (view === 'cap') gRenderView(); else if (window.ASE_MODE) carFill(); }, 50);
   }
   /* ----- traer los datos de una tasación ----- */
@@ -16047,7 +16050,7 @@ setTimeout(honSync, 10000); setInterval(honSync, 60000);
   /* ----- listas ----- */
   function carCard(c, ofi) {
     var F = carFalta(c), e = CAR_EST[c.estado] || CAR_EST.borrador, f0 = (c.fotos || [])[0], es = c.estado === 'tokko' ? TKD.est[c.tid] : 0, n = F.E.length;
-    if (es === 2) e = ['ok', 'Publicada en Tokko']; else if (es === 1) e = ['soon', 'En Tokko, en tasación'];
+    if (es === 2) e = ['ok', 'Publicada en Tokko']; else if (es === 1) e = ['soon', 'En Tokko, en tasación']; else if (carNoEsta(c)) e = ['late', 'Ya no está en Tokko'];
     var ob = c.estado === 'observada' ? (c.obs || []).slice(-1)[0] : null;
     return el('div', { class: 'car-card' }, el('button', { type: 'button', class: 'car-cb', onclick: function () { carAbrir(c.id, c.estado === 'borrador' ? (gOpen && gOpen.tab === 'x' ? 'dat' : 'dat') : 'env'); } },
       f0 && f0.th ? el('span', { class: 'car-ci' }, carImg(f0)) : c.foto0 ? el('span', { class: 'car-ci' }, el('img', { src: c.foto0, alt: '' })) : el('span', { class: 'car-ci ph' }, icon('home', 20)),
