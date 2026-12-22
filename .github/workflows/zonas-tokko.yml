@@ -1,0 +1,22 @@
+# Actualiza zonas-tokko.json (barrios y localidades para cargar propiedades). Se corre a mano desde la pestaña Actions
+# cuando Tokko suma zonas nuevas. Usa solo datos públicos: no necesita claves.
+name: Zonas de Tokko
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [herramientas/zonas_tokko.py]
+permissions:
+  contents: write
+jobs:
+  zonas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 herramientas/zonas_tokko.py
+      - name: Guardar
+        run: |
+          git add zonas-tokko.json
+          git diff --cached --quiet && { echo 'Sin cambios'; exit 0; }
+          git -c user.name='github-actions' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Zonas de Tokko actualizadas'
+          git pull --rebase origin main && git push origin HEAD:main
