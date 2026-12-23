@@ -140,7 +140,7 @@ function rbSet_(c, f) {
   pedir_(base_() + 'cargas/' + c.id + '?' + Object.keys(f).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&'), { method: 'patch', payload: JSON.stringify({ fields: F }) });
 }
 function rbVa_(c, t) { rbSet_(c, { pasa: { por: 'Juntos Gestión', t: new Date().toISOString(), k: 'robot', p: t } }); }
-/* fotos y documentos: están partidos en la colección cararch */
+/* fotos y papeles: están partidos en la colección cararch */
 function rbArch_(x, nombre) {
   var n = x.n || 1, D = []; for (var i = 0; i < n; i++) D.push('projects/' + PROJECT_ID + '/databases/(default)/documents/cararch/' + x.id + '_' + i);
   var G = {}; for (i = 0; i < D.length; i += 8) pedir_(base_().replace(/\/documents\/$/, '/documents:batchGet'), { method: 'post', payload: JSON.stringify({ documents: D.slice(i, i + 8) }) }).forEach(function (r) { if (r.found) G[r.found.name.split('/').pop()] = doc_(r.found).d || ''; });
@@ -158,14 +158,10 @@ function rbFicha_(tid) {
 
 /* ---------- propiedad nueva ---------- */
 function rbSube_(u, b, escribe) { var j; try { j = JSON.parse(escribe(u, { method: 'post', payload: { 'property_photo_files[]': b } })); } catch (e) { if (e.cod) throw e; throw rbErr_('No se subió'); } var x = (j.files || [])[0]; if (!x || !x.id || x.error) throw rbErr_('No se subió'); return +x.id; }
-function rbDoc_(i, nom, b, escribe) {
-  var B = b.getBytes(), j = JSON.parse(escribe('/api3/files/entities/property/' + i + '/upload-init/', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ name: nom, content_type: b.getContentType() || 'application/pdf', size: B.length }) })), id = j.file_item && j.file_item.id, U = j.part_upload_urls || [], ps = j.part_size || B.length;
-  if (!id || !U.length) throw rbErr_('Tokko no aceptó el archivo');
-  for (var k = 0; k < U.length; k++) { var w = rbPide_(typeof U[k] === 'string' ? U[k] : U[k].url, { method: 'put', contentType: 'application/octet-stream', payload: B.slice(k * ps, (k + 1) * ps) }); if (w.cod >= 300) throw rbErr_('Se cortó la subida'); }
-  rbManda_('/api3/files/items/' + encodeURIComponent(id) + '/upload-complete/', { method: 'post', contentType: 'application/json', payload: '{}' });
-}
 /* las que ya están en Tokko: ninguna de estas puede ser «la nueva» */
 function rbExiste_() { var X = {}; try { Object.keys(JSON.parse(doc_(pedir_(base_() + 'tkdatos/estados')).j || '{}')).forEach(function (t) { X[t] = 1; }); } catch (e) {} if (Object.keys(X).length < 20) throw rbErr_('Falta la lista de propiedades que ya están en Tokko.', 'red'); return X; }
+/* los papeles no van a Tokko: pasan a la carpeta de la propiedad. Si falla, lo hace el repaso de cada día */
+function rbPapeles_(c, tid) { try { return legPasa_(c, tid, legTit_(c)) ? 1 : 0; } catch (e) { console.warn('Papeles: ' + e.message); return 0; } }
 function rbCrea_(c, J) {
   var M = J.carMapa(c), kE = 'rb_' + c.id, pr = rbPr_(), E = {}, mal, i; try { E = JSON.parse(pr.getProperty(kE) || '{}'); } catch (e) {} mal = E.mal = E.mal || []; E.h = E.h || {}; E.f = E.f || {};
   function guarda() { pr.setProperty(kE, JSON.stringify(E)); }
@@ -198,7 +194,6 @@ function rbCrea_(c, J) {
   for (i = 0; i < M.fotos.length; i++) { var f = M.fotos[i]; if (E.f[f.id]) continue; hay(20000); if (i % 5 === 0) rbVa_(c, 'Fotos: ' + (i + 1) + ' de ' + M.fotos.length);
     (function (f, i) { if (uno('Foto ' + (i + 1), function () { E.f[f.id] = rbSube_('/multiuploader/property/' + RN.id + '/photo/upload', rbArch_(c.fotos.filter(function (y) { return y.id === f.id; })[0], 'foto-' + p2_(i + 1) + '.jpg'), rbEscribe_); })) guarda(); else { E.f[f.id] = -1; guarda(); } })(f, i); }
   etapa('por', 'Fotos: portada', function () { var p = M.fotos.filter(function (f) { return !f.pl && E.f[f.id] > 0; })[0]; if (p) uno('Foto de portada', function () { rbEscribe_(B + 'set_cover?picture_id=' + E.f[p.id]); }); M.fotos.forEach(function (f) { if (f.pl && E.f[f.id] > 0) uno('Marcar el plano', function () { rbEscribe_(B + 'set_is_blueprint?is_blueprint=true&picture_id=' + E.f[f.id]); }); }); });
-  M.docs.forEach(function (d, k) { etapa('doc' + k, 'Documentos: ' + (k + 1) + ' de ' + M.docs.length, function () { uno(d.nom, function () { rbDoc_(RN.id, d.nom, rbArch_(c.docs.filter(function (y) { return y.id === d.id; })[0], d.nom), rbEscribe_); }); }); });
   if (M.agente) etapa('ase', 'Asesor', function () {
     var U = null; if (!uno('Asesor (' + M.agente.nombres[0] + ')', function () { U = rbQuien_(rbLista_('user'), M.agente.nombres); if (!U) throw rbErr_('sin'); rbCampo_('lead_receiver_user_same_producer', U.id); })) return;
     if (E.cn) uno('Asesor del propietario', function () { rbManda_('/contact/' + (+E.ct) + '/?agent=' + (+U.id)); }); uno('Sucursal', function () { var S = rbQuien_(rbLista_('branch'), [M.agente.suc, U.n]); if (S) rbCampo_('branch', S.id); });
@@ -206,7 +201,7 @@ function rbCrea_(c, J) {
   hay(20000); rbVa_(c, 'Control'); Utilities.sleep(1500); var v = null, j = null; for (i = 0; i < 3 && !v; i++) { try { j = rbFicha_(RN.id); v = rbVerifica_(M, j); if (v.mal.length && i < 2) { v = null; Utilities.sleep(1500); } } catch (e) { Utilities.sleep(1200); } } if (!v && j) v = rbVerifica_(M, j);
   if (v) v.mal.forEach(function (x) { if (mal.indexOf(x) < 0 && !(/^Fotos \(/.test(x) && mal.some(function (y) { return /^Foto \d/.test(y); }))) mal.push(x); }); else mal.push('No se pudo controlar: mirala en Tokko');
   var est = 1; if (M.publica && !mal.length) { if (uno('Pasarla a Disponible', function () { ['verify_change', 'save_change'].forEach(function (a) { var t = rbEscribe_('/properties/reservation/' + a + '?property_id=' + RN.id + '&value=2'); if (/option['"]?\s*:\s*['"]error/.test(t)) throw rbErr_(rbDicho_(t) || 'Tokko no dejó publicarla'); }); })) est = 2; }
-  rbSet_(c, { estado: 'tokko', tid: RN.id, tkT: new Date().toISOString(), tkPor: 'Juntos Gestión', tkOk: true, tkMal: mal.slice(0, 30), tkEst: est, pasa: null, dup: null, rbE: '' }); pr.deleteProperty(kE); console.log('Tokko: creada N.º ' + RN.id + (est === 2 ? ', disponible' : ', en tasación') + (mal.length ? ' · falta: ' + mal.join(', ') : ''));
+  rbSet_(c, { estado: 'tokko', tid: RN.id, tkT: new Date().toISOString(), tkPor: 'Juntos Gestión', tkOk: true, tkMal: mal.slice(0, 30), tkEst: est, pasa: null, dup: null, rbE: '', leg: rbPapeles_(c, RN.id) }); pr.deleteProperty(kE); console.log('Tokko: creada N.º ' + RN.id + (est === 2 ? ', disponible' : ', en tasación') + (mal.length ? ' · falta: ' + mal.join(', ') : ''));
   RN.id = 0;
 }
 /* se lee por la conexión y se compara dato por dato */
@@ -228,7 +223,7 @@ function rbAbreED_(tid, pasos) {
     if (s.t === 'campo' && CAMPOS_[s.c]) X[B + '?' + s.c + '=:)'] = 1; else if (s.t === 'desc') X[B + '?description=:)'] = 1; else if (s.t === 'titulo') X[rbTituloU_(i, s.v)] = 1;
     else if (s.t === 'op' && /^OP-[12]-(primary|secondary)$/.test(s.q) && /^\d+$/.test(s.v)) X[B + '?' + s.q + '=' + s.v] = 1; else if (s.t === 'op' && /^OP-[12]-ENA$/.test(s.q) && /^(true|false)$/.test(s.v)) X[B + '?' + s.q + '=' + s.v] = 1;
     else if (s.t === 'tag' && /^(add|remove)$/.test(s.ac)) X[B + 'add_remove_tag?tag=' + (+s.id) + '&action=' + s.ac] = 1; else if (s.t === 'dir') X['/api3/properties/' + i + '/address/'] = 1;
-    else if (s.t === 'vidB') X['/property/delete_property_video?property_id=' + i + '&video_pk=' + (+s.pk)] = 1; else if (s.t === 'vidA') X['/property/add_property_video'] = 1; else if (s.t === 'doc') X['/api3/files/entities/property/' + i + '/upload-init/'] = 1;
+    else if (s.t === 'vidB') X['/property/delete_property_video?property_id=' + i + '&video_pk=' + (+s.pk)] = 1; else if (s.t === 'vidA') X['/property/add_property_video'] = 1;
     else if (s.t === 'ase') { X[B + '?lead_receiver_user_same_producer=:)'] = 1; X[B + '?branch=:)'] = 1; }
     else if (s.t === 'est' && [1, 2, 4].indexOf(+s.v) >= 0) { X[RS + 'verify_change?property_id=' + i + '&value=' + (+s.v)] = 1; X[+s.v === 4 ? RS + 'new_property_concreted' : RS + 'save_change?property_id=' + i + '&value=' + (+s.v)] = 1; }
     else if (s.t === 'fotos') { X['/multiuploader/property/' + i + '/photo/upload'] = 1; R.push([new RegExp('^/property/' + i + '/(?:set_cover\\?picture_id=(\\d+)|set_is_blueprint\\?is_blueprint=(?:true|false)&picture_id=(\\d+)|set_picture_order\\?order=\\d+&picture_id=(\\d+)&from_upload=)$'), 'mia']); if (s.borra.length) R.push([/^\/multiuploader\/property\/photo\/delete\?id=(\d+)$/, 'borra']); }
@@ -270,7 +265,6 @@ function rbPasoED_(c, s) {
   if (s.t === 'vidB') { rbEscribeED_('/property/delete_property_video?property_id=' + i + '&video_pk=' + (+s.pk)); return; }
   if (s.t === 'vidA') { if (!s.prov) throw rbErr_('Tokko no reconoce ese enlace'); rbEscribeED_('/property/add_property_video', { method: 'post', payload: { property_id: String(i), title: s.n, video_id: s.vid, provider: String(s.prov), description: '' } }); return; }
   if (s.t === 'fotos') { rbFotosED_(c, s); return; }
-  if (s.t === 'doc') { rbDoc_(i, s.nom, rbArch_((c.docs || []).filter(function (y) { return y.id === s.id; })[0] || { id: s.id }, s.nom), rbEscribeED_); return; }
   if (s.t === 'ase') { var u = rbQuien_(rbLista_('user'), s.nombres); if (!u) throw rbErr_('No encontré ese asesor en Tokko'); rbCampoED_('lead_receiver_user_same_producer', u.id); var su = rbQuien_(rbLista_('branch'), [s.suc, u.n]); if (su) rbCampoED_('branch', su.id); return; }
   if (s.t === 'est') {
     var RS = '/properties/reservation/', mala = function (t) { if (/option['"]?\s*:\s*['"]error/.test(t)) throw rbErr_(rbDicho_(t) || 'Tokko no dejó cambiar el estado'); }; mala(rbEscribeED_(RS + 'verify_change?property_id=' + i + '&value=' + (+s.v)));
@@ -280,20 +274,20 @@ function rbPasoED_(c, s) {
 }
 function rbCambio_(c, J) {
   var F = J.edFalta(c).E, tit = J.edTitulo(c); if (F.length) { rbSet_(c, { tkMal: [F[0][1]], pasa: null }); return; }
-  var j = rbFicha_(c.ed), cur = J.edDe(j), P = J.edPend(c, cur), malo = [], docs = [], por = [], k;
+  var j = rbFicha_(c.ed), cur = J.edDe(j), P = J.edPend(c, cur), malo = [], por = [], k;
   if (c.sinOk) {   /* lo guardó un asesor sin aprobación: tiene que ser suya, y publicarla de nuevo no entra */
     var ajena = cur.ase !== c.ase, pub = +c.est === 2 && +cur.est !== 2 && +(c.b || {}).est !== +c.est; if (ajena || pub) { rbSet_(c, { estado: 'revision', sinOk: 0, pasa: null, com: [c.com, ajena ? 'En Tokko figura a nombre de ' + (cur.prod || 'otro asesor') + '.' : ''].filter(Boolean).join(' ') }); return; }
     var pis = {}; P.forEach(function (x) { if (!x.ya && x.cho) pis[x.k] = String(x.cho).slice(0, 9000); }); if (Object.keys(pis).length) rbSet_(c, { pis: pis });   /* vale lo último; lo que decía Tokko queda anotado */
   } else if (!c.igual && P.some(function (x) { return !x.ya && x.cho; })) { rbSet_(c, { choque: true, pasa: null }); console.log('Tokko: ' + tit + ' cambió allá mientras tanto'); return; }
   var S = J.edPlan(c, cur); if (!S.length) { rbHecho_(c, j, J); return; }
-  if (rbQueda_() < 30000 + S.reduce(function (n, s) { return n + (s.t === 'fotos' ? s.agrega.length * 4000 + (s.orden ? s.orden.length * 700 : 0) : s.t === 'doc' ? 9000 : 900); }, 0) && RB.fin - RB.ini > 200000 && rbQueda_() < 200000) throw rbErr_('Sigue en un minuto', 'tiempo');
+  if (rbQueda_() < 30000 + S.reduce(function (n, s) { return n + (s.t === 'fotos' ? s.agrega.length * 4000 + (s.orden ? s.orden.length * 700 : 0) : 900); }, 0) && RB.fin - RB.ini > 200000 && rbQueda_() < 200000) throw rbErr_('Sigue en un minuto', 'tiempo');
   rbVa_(c, 'Pasando ' + (S.length === 1 ? 'el cambio' : 'los cambios')); rbAbreED_(c.ed, S);
   try {
-    S.forEach(function (s) { for (var n = 0; ; n++) { try { rbPasoED_(c, s); break; } catch (e) { if (/^(candado|sesion)$/.test(e.cod)) throw e; if (n >= 1 || /^(fotos|est|vidA|doc)$/.test(s.t)) { malo.push(s.t === 'campo' ? s.c : s.t); if (s.t === 'doc') docs.push(s.n); por.push(s.n + ': ' + e.message); break; } Utilities.sleep(1000); } } });
+    S.forEach(function (s) { for (var n = 0; ; n++) { try { rbPasoED_(c, s); break; } catch (e) { if (/^(candado|sesion)$/.test(e.cod)) throw e; if (n >= 1 || /^(fotos|est|vidA)$/.test(s.t)) { malo.push(s.t === 'campo' ? s.c : s.t); por.push(s.n + ': ' + e.message); break; } Utilities.sleep(1000); } } });
   } finally { ED_ = null; }
-  rbSet_(c, { svOk: ['elevator_amount', 'floors_in_building', 'docs', 'ase'].filter(function (q) { return malo.indexOf(q) < 0; }), docsOk: !docs.length });
+  rbSet_(c, { svOk: ['elevator_amount', 'floors_in_building', 'ase'].filter(function (q) { return malo.indexOf(q) < 0; }) });
   var mal = null; for (k = 0; k < 3; k++) { try { j = rbFicha_(c.ed); mal = J.edPend(c, J.edDe(j)).filter(function (x) { return !x.ya; }).map(function (x) { return x.n; }); if (!mal.length) break; } catch (e) { console.warn(e.message); } if (k < 2) Utilities.sleep(1500); }
-  mal = mal ? mal.concat(docs.filter(function (x) { return mal.indexOf(x) < 0; })) : ['No se pudo controlar']; if (mal.length) { rbSet_(c, { tkMal: mal.slice(0, 30), tkT2: new Date().toISOString(), pasa: null, rbE: por.join(' · ').slice(0, 600) }); console.log('Tokko: en ' + tit + ' quedó sin pasar ' + mal.join(', ')); return; }
+  mal = mal || ['No se pudo controlar']; if (mal.length) { rbSet_(c, { tkMal: mal.slice(0, 30), tkT2: new Date().toISOString(), pasa: null, rbE: por.join(' · ').slice(0, 600) }); console.log('Tokko: en ' + tit + ' quedó sin pasar ' + mal.join(', ')); return; }
   rbHecho_(c, j, J);
 }
 /* quedó igual que lo aprobado: se cierra el cambio y se actualiza la captación en el momento */
@@ -306,6 +300,7 @@ function rbHecho_(c, j, J) {
     if (Object.keys(f).length) { f.actualizado = new Date().toISOString(); var F = {}; Object.keys(f).forEach(function (k) { F[k] = enc_(f[k]); }); pedir_(base_() + 'captaciones/tk' + c.ed + '?' + Object.keys(f).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&'), { method: 'patch', payload: JSON.stringify({ fields: F }) }); }
   }
   if (c.ase) { try { var o = ficha_(j); delete o._m; pedir_(base_() + 'tkfichas/' + c.ed, { method: 'patch', payload: JSON.stringify({ fields: { ase: enc_(c.ase), t: enc_(new Date().toISOString()), st: enc_(+j.status || 0), j: enc_(JSON.stringify(o)) } }) }); } catch (e) { console.warn('Copia de la ficha: ' + e.message); } }
+  if (c.ase && (c.b || {}).ase !== c.ase) { try { legAse_('tk' + c.ed, c.ase); } catch (e) { console.warn('Papeles: ' + e.message); } }
   rbSet_(c, { estado: 'tokko', tkT: new Date().toISOString(), tkPor: 'Juntos Gestión', tkOk: true, tkMal: [], pasa: null, choque: null, rbE: '', log: J.edLog(c), foto0: (((c.b || {}).fotos || [])[0] || {}).th || (cp && cp.foto) || '' }); console.log('Tokko: cambio hecho en ' + J.edTitulo(c));
 }
 
@@ -326,7 +321,7 @@ function rbTrabaja_() {
       catch (e) {
         console.warn('Tokko · ' + J.edTitulo(c) + ': ' + e.message); if (e.cod === 'tiempo') break; if (e.cod === 'sesion') { try { rbSet_(c, { pasa: null }); } catch (e2) {} rbEstado_({ e: e.message, eT: new Date().toISOString() }); break; }
         CacheService.getScriptCache().put('rbN' + c.id, String(n + 1), 21600); var fin = e.cod === 'rara' || e.cod === 'candado' || n >= 5, E = {}; try { E = JSON.parse(rbPr_().getProperty('rb_' + c.id) || '{}'); } catch (e2) {}
-        try { rbSet_(c, Object.assign({ pasa: null, rbE: e.message }, fin ? { rbNo: 1 } : {}, fin && !c.ed && E.tid ? { estado: 'tokko', tid: E.tid, tkT: new Date().toISOString(), tkPor: 'Juntos Gestión', tkOk: true, tkEst: 1, tkMal: ['Se cortó a la mitad: revisá todo'].concat(E.mal || []).slice(0, 30) } : {})); if (fin) rbPr_().deleteProperty('rb_' + c.id); } catch (e2) {}
+        try { rbSet_(c, Object.assign({ pasa: null, rbE: e.message }, fin ? { rbNo: 1 } : {}, fin && !c.ed && E.tid ? { estado: 'tokko', tid: E.tid, tkT: new Date().toISOString(), tkPor: 'Juntos Gestión', tkOk: true, tkEst: 1, tkMal: ['Se cortó a la mitad: revisá todo'].concat(E.mal || []).slice(0, 30), leg: rbPapeles_(c, E.tid) } : {})); if (fin) rbPr_().deleteProperty('rb_' + c.id); } catch (e2) {}
       }
     }
   } finally { rbGuardaCk_(); rbTurno_(false); }
@@ -338,7 +333,7 @@ function colaBorra_(L) { if (L.length) pedir_(base_().replace(/\/documents\/$/, 
 function colaHace_(r) {
   var L = []; try { L = JSON.parse(r.getContentText()).filter(function (x) { return x.document; }).map(function (x) { var o = doc_(x.document); o._doc = x.document.name; return o; }); } catch (e) { return; } if (!L.length) return;   // ojo: «id» es de lo que hay que mirar, no del pedido
   colaBorra_(L); /* primero se sacan: si algo falla, no se repite todos los minutos */ var tk = false;
-  L.forEach(function (x) { try { if (x.k === 'cred') rbConecta_(x); else if (x.k === 'tk') tk = true; else if (x.k === 'push') pushCola_(x); else if (x.k === 'avd') CacheService.getScriptCache().remove('avDisp'); else if (x.k === 'apr' || x.k === 'ret') avPedido_(x); } catch (e) { console.warn('Cola ' + x.k + ': ' + e.message); } });
+  L.forEach(function (x) { try { if (x.k === 'cred') rbConecta_(x); else if (x.k === 'tk') tk = true; else if (x.k === 'push') pushCola_(x); else if (x.k === 'avd') CacheService.getScriptCache().remove('avDisp'); else if (x.k === 'apr' || x.k === 'ret') avPedido_(x); else if (x.k === 'leg') legDrive_(x.id); } catch (e) { console.warn('Cola ' + x.k + ': ' + e.message); } });
   if (tk) rbTrabaja_();
 }
 /* el usuario que se escribió en la plataforma: se abre, se prueba y queda guardado acá */

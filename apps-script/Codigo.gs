@@ -84,6 +84,7 @@ function revisarGuardias() {
   try { asegurarTareas_(); } catch (e) { console.error(e); }
   try { revisarGuardias_(); } finally { lock.releaseLock(); }
   try { respaldoPendiente_(); } catch (e) { console.error(e); }
+  try { legRepaso_(); } catch (e) { console.error(e); }
 }
 /* Las tareas programadas nuevas se crean solas: cuando se publica una versión con una tarea nueva,
    la próxima revisión de 15 minutos la agrega (no hace falta ejecutar nada a mano). */
@@ -380,7 +381,7 @@ function respaldoDiario_() {
   var cols = (pedir_(raiz + ':listCollectionIds', { method: 'post', payload: JSON.stringify({ pageSize: 300 }) }).collectionIds || []);
   var subs = {};
   cols.forEach(function (c) {
-    if (c === 'cararch') return;   // fotos y archivos de las cargas: son temporales, hasta que la propiedad está en Tokko
+    if (c === 'cararch') return;   // las fotos de las cargas son temporales, y de los papeles de cada propiedad queda copia en Drive (Papeles.gs)
     if (c === 'modelos') return;   // los Word de los modelos pesan mucho para el .json: van aparte, en respaldoModelos_
     if (c === 'mundos') return;   // la copia del usuario de prueba: datos inventados
     var docs = listaCruda_(c); datos[c] = docs; n += docs.length;

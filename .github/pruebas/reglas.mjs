@@ -148,6 +148,29 @@ await debe('el asesor borra la suya', true, () => sacar('ana', 'papeles/n1'));
 await debe('recepción abre una carpeta', false, () => leer('recepcion', 'papeles/mia'));
 for (const c of ['modelos/m1', 'papeles/mia']) { await debe('alguien sin acceso lee ' + c.split('/')[0], false, () => leer('ajeno', c)); await debe('sin iniciar sesión lee ' + c.split('/')[0], false, () => leer('nadie', c)); }
 
+console.log('\n— Papeles de las propiedades');
+for (const [k, v] of Object.entries({ 'captaciones/tk100': { ase: 'a1' }, 'captaciones/tk500': { ase: 'b1' }, 'captaciones/tk501': { ase: 'b1', aseM: { a: 'a1' } }, 'legajos/tk100': { ase: 'a1', tid: 100, dir: 'Calle 1' }, 'legajos/tk500': { ase: 'b1', tid: 500, dir: 'Calle 2' }, 'cargas/lb': { ase: 'a1', estado: 'borrador' }, 'cargas/lt': { ase: 'a1', estado: 'tokko' },
+  'cararch/dm_0': { ase: 'a1', car: 'lb', k: 'doc', d: 'x' }, 'cararch/dt_0': { ase: 'a1', car: 'lt', k: 'doc', d: 'x' }, 'cararch/dl_0': { ase: 'a1', car: 'tk100', k: 'doc', d: 'x' }, 'cararch/ft_0': { ase: 'a1', car: 'lt', d: 'x' }, 'cararch/ds_0': { ase: 'b1', car: 'tk500', k: 'doc', d: 'x' } })) await poner('admin', k, v);
+await debe('el asesor abre los de una suya', true, () => leer('ana', 'legajos/tk100'));
+await debe('el asesor pregunta por una suya que todavía no tiene', true, () => leer('ana', 'legajos/tk501'));
+await debe('el asesor abre los de otro', false, () => leer('ana', 'legajos/tk500'));
+await debe('el asesor ve la lista de los suyos', true, () => lista('ana', 'legajos', 'a1'));
+await debe('el asesor pide todos', false, () => lista('ana', 'legajos'));
+await debe('el asesor suma un papel a una suya', true, () => poner('ana', 'legajos/tk100', { ase: 'a1', tid: 100, dir: 'Calle 1', u: hoyT }));
+await debe('el asesor empieza la carpeta de una que le pasó la oficina', true, () => poner('ana', 'legajos/tk501', { ase: 'a1', tid: 501, dir: 'Calle 3' }));
+await debe('el asesor empieza la carpeta de una de otro', false, () => poner('beto', 'legajos/tk100b', { ase: 'b1', tid: 100, dir: 'Calle 1' }));
+await poner('admin', 'captaciones/tk502', { ase: 'b1' }); await debe('el asesor empieza la carpeta de una ajena', false, () => poner('ana', 'legajos/tk502', { ase: 'a1', tid: 502, dir: 'Calle 4' }));
+await poner('admin', 'tkfichas/503', { ase: 'a1', st: 1, j: '{}' }); await debe('el asesor empieza la de una suya sin publicar', true, () => poner('ana', 'legajos/tk503', { ase: 'a1', tid: 503, dir: 'Calle 5' }));
+await debe('el asesor le pasa la carpeta a otro', false, () => poner('ana', 'legajos/tk100', { ase: 'b1', tid: 100 }));
+await debe('el asesor borra la carpeta', false, () => sacar('ana', 'legajos/tk100'));
+await debe('la oficina ve los papeles de todos', true, () => leer('oficina', 'legajos/tk500'));
+await debe('recepción ve los papeles', false, () => leer('recepcion', 'legajos/tk100'));
+await debe('alguien sin acceso ve los papeles', false, () => leer('ajeno', 'legajos/tk100')); await debe('sin iniciar sesión ve los papeles', false, () => leer('nadie', 'legajos/tk100')); await debe('el usuario de prueba ve los papeles', false, () => leer('prueba', 'legajos/tk100'));
+await debe('el asesor baja un papel suyo', true, () => leer('ana', 'cararch/dl_0')); await debe('el asesor baja un papel de otro', false, () => leer('ana', 'cararch/ds_0')); await debe('recepción baja un papel', false, () => leer('recepcion', 'cararch/dl_0'));
+await debe('el asesor quita un papel mientras carga la propiedad', true, () => sacar('ana', 'cararch/dm_0')); await debe('el asesor borra un papel de una que ya está en Tokko', false, () => sacar('ana', 'cararch/dt_0')); await debe('el asesor borra un papel de la carpeta', false, () => sacar('ana', 'cararch/dl_0')); await debe('el asesor borra una foto suya', true, () => sacar('ana', 'cararch/ft_0'));
+await debe('el asesor sube un papel suyo', true, () => poner('ana', 'cararch/dn_0', { ase: 'a1', car: 'tk100', k: 'doc', d: 'x' })); await debe('el asesor cambia un papel ya subido', false, () => poner('ana', 'cararch/dl_0', { ase: 'a1', car: 'tk100', k: 'doc', d: 'y' }));
+await debe('el asesor pide la copia de los suyos', true, () => poner('ana', 'cola/cl1', { k: 'leg', id: 'tk100', t: hoyT })); await debe('el asesor pide la copia de los de otro', false, () => poner('ana', 'cola/cl2', { k: 'leg', id: 'tk500', t: hoyT }));
+
 console.log('\n— Usuario de prueba');
 for (const [k, v] of Object.entries({ 'accesos/oficina+prueba@prueba.test': { asesorId: 'prueba', mundo: 'prueba' }, 'mundos/prueba/reservas/r1': { x: 1 }, 'mundos/prueba/candidatos/k1/notas/n1': { x: 1 }, 'mundos/otro/reservas/r1': { x: 1 }, 'portal/prueba': { x: 1 }, 'portal/a1': { x: 1 }, 'tasbase/base': { x: 1 },
   'ajustes/iaAse': { x: 1 }, 'tasaciones/tp': { ase: 'prueba' }, 'cargas/cp': { ase: 'prueba', estado: 'borrador' } })) await poner('admin', k, v);

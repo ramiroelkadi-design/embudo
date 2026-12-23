@@ -142,7 +142,8 @@ service cloud.firestore {
       allow create: if esAsesor() && pedido().keys().hasOnly(['k', 'id', 't']) && (
         pedido().k == 'avd'
         || (pedido().k in ['tk', 'apr'] && get(/databases/$(database)/documents/cargas/$(pedido().id)).data.ase == miAsesorId())
-        || (pedido().k == 'ret' && get(/databases/$(database)/documents/retiros/$(pedido().id)).data.ase == miAsesorId()));
+        || (pedido().k == 'ret' && get(/databases/$(database)/documents/retiros/$(pedido().id)).data.ase == miAsesorId())
+        || (pedido().k == 'leg' && get(/databases/$(database)/documents/legajos/$(pedido().id)).data.ase == miAsesorId()));
     }
     // TELÉFONOS QUE RECIBEN AVISOS: cada uno maneja los suyos.
     match /dispositivos/{id} {
@@ -177,10 +178,29 @@ service cloud.firestore {
         && (request.resource.data.estado in ['borrador', 'revision', 'observada'] || directo());
       allow delete: if esAsesor() && resource.data.ase == miAsesorId() && resource.data.estado in ['borrador', 'observada'];
     }
-    // Fotos y documentación de esas cargas (se borran cuando la propiedad ya está en Tokko).
+    // Fotos y papeles de esas cargas. Las fotos se borran cuando la propiedad ya está en Tokko; los papeles quedan: el asesor los puede
+    // borrar solo mientras la está cargando.
     match /cararch/{id} {
-      allow read, delete: if esAsesor() && resource.data.ase == miAsesorId();
+      function cargandose() {
+        return resource.data.car.matches('[A-Za-z0-9_-]+')
+          && get(/databases/$(database)/documents/cargas/$(resource.data.car)).data.estado in ['borrador', 'revision', 'observada'];
+      }
+      allow read: if esAsesor() && resource.data.ase == miAsesorId();
+      allow delete: if esAsesor() && resource.data.ase == miAsesorId() && (resource.data.get('k', '') != 'doc' || cargandose());
       allow create: if esAsesor() && request.resource.data.ase == miAsesorId();
+    }
+    // PAPELES DE CADA PROPIEDAD QUE YA ESTÁ EN TOKKO (título, DNI, plano…): los ven la oficina y el asesor de esa propiedad.
+    match /legajos/{id} {
+      function suya() {
+        return id == 'tk' + string(request.resource.data.tid) && (
+          get(/databases/$(database)/documents/captaciones/$(id)).data.get('ase', '') == miAsesorId()
+          || get(/databases/$(database)/documents/captaciones/$(id)).data.aseM.a == miAsesorId()
+          || get(/databases/$(database)/documents/tkfichas/$(string(request.resource.data.tid))).data.ase == miAsesorId());
+      }
+      allow get: if esAsesor() && (resource == null || resource.data.ase == miAsesorId());
+      allow list: if esAsesor() && resource.data.ase == miAsesorId();
+      allow create: if esAsesor() && request.resource.data.ase == miAsesorId() && suya();
+      allow update: if esAsesor() && resource.data.ase == miAsesorId() && request.resource.data.ase == miAsesorId();
     }
 
     // DOCUMENTOS: los modelos de la oficina los puede leer cualquier asesor; los cambia solo la oficina.

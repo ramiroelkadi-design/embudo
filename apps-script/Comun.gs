@@ -49,11 +49,6 @@ function comun_(G, gConf) {
     ['Ambientes', 10, [[12, 'Cocina'], [10, 'Balcón'], [22, 'Living comedor'], [20, 'Lavadero'], [14, 'Comedor diario'], [25, 'Terraza'], [23, 'Patio'], [19, 'Jardín'], [11, 'Baulera'], [26, 'Toilette'], [163, 'Escritorio'], [27, 'Vestidor'], [1516, 'Galería'], [15, 'Dependencia'], [18, 'Hall'], [87, 'Cocina americana'], [1555, 'Balcón terraza'], [1558, 'Playroom'], [192, 'Despensa'], [9, 'Altillo'], [24, 'Sótano'], [17, 'Oficina'], [1504, 'Baño de servicio'], [1523, 'Palier'], [168, 'Biblioteca']]],
     ['Comodidades', 12, [[28, 'Aire acondicionado'], [35, 'Parrilla'], [47, 'Apto profesional'], [46, 'Apto mascotas'], [51, 'Pileta'], [31, 'Calefacción'], [1390, 'Luminoso'], [41, 'SUM'], [33, 'Gimnasio'], [36, 'Quincho'], [40, 'Solarium'], [1524, 'Seguridad 24 hs'], [1547, 'Ascensor'], [42, 'Seguridad'], [29, 'Alarma'], [1603, 'Apto comercial'], [1512, 'Calefacción individual'], [101, 'Calefacción central'], [1514, 'Calefacción por radiadores'], [1692, 'Losa radiante'], [1513, 'Calefacción por aire'], [1533, 'Aire central'], [30, 'Amoblado'], [1505, 'Laundry'], [1526, 'Portería'], [1549, 'Palier privado'], [1551, 'Semipiso'], [1680, 'Piso'], [495, 'Parquet'], [123, 'Doble vidrio (DVH)'], [1503, 'Chimenea'], [1108, 'Puerta blindada'], [1544, 'Cochera fija'], [1030, 'Cochera subterránea'], [1816, 'Bicicletero'], [1800, 'Cowork'], [1534, 'Pileta climatizada'], [38, 'Sala de juegos'], [39, 'Sauna'], [34, 'Hidromasaje'], [32, 'Centro de deportes'], [1613, 'Cancha de tenis'], [1509, 'Juegos para niños'], [52, 'Riego automático'], [1585, 'Vista al río'], [1799, 'Barrio privado'], [1520, 'Club House'], [1582, 'Acceso movilidad reducida'], [1458, 'Terreno subdivisible']]]
   ];
-  var CAR_DOCS = {
-    venta: [['aut', 'Autorización de venta firmada', 1], ['tit', 'Título o escritura', 1], ['dni', 'DNI de los titulares', 1], ['plano', 'Plano'], ['regl', 'Reglamento de copropiedad (si es PH)'], ['exp', 'Expensas'], ['imp', 'Impuestos y servicios'], ['otro', 'Otro (poder, sucesión, divorcio…)']],
-    alquiler: [['aut', 'Autorización de alquiler firmada', 1], ['tit', 'Título o escritura', 1], ['dni', 'DNI de los titulares', 1], ['exp', 'Expensas'], ['imp', 'Impuestos y servicios'], ['regl', 'Reglamento de copropiedad'], ['otro', 'Otro (poder, sucesión…)']]
-  };
-  function carDocLista(c) { return CAR_DOCS[(c.ops || {}).v && (c.ops.v.on) ? 'venta' : 'alquiler']; }
   function carSinAmb(c) { return ['1', '9', '10', '12', '14', '24', '15', '21'].indexOf(String(c.tipo || '')) >= 0; }
   function carTieneTerreno(c) { return ['1', '3', '4', '9', '12', '14', '24', '13', '8', '33', '21'].indexOf(String(c.tipo || '')) >= 0; }
   function carDir(c) { var d = c.dir || {}; return [d.calle, d.nro].filter(Boolean).join(' ') + (d.piso ? ' Piso ' + d.piso : '') + (d.depto ? ' Departamento ' + d.depto : '') + (d.compl ? ' ' + d.compl : '') + (d.lote ? ' Lote ' + d.lote : ''); }
@@ -81,10 +76,9 @@ function comun_(G, gConf) {
     var pr = []; [['v', 1, 'Venta'], ['a', 2, 'Alquiler']].forEach(function (x) { var y = o[x[0]]; if (y && y.on && +y.p) pr.push({ op: x[1], cual: y.m === '$' ? 'secondary' : 'primary', p: Math.round(+y.p), mon: y.m === '$' ? 'ARS' : 'USD', nom: x[2] }); });
     var S = {}, prods = {}; G.captaciones.forEach(function (q) { if (c.ase && capAseTk(q) === c.ase) { if (q.prod) prods[q.prod] = 1; if (q.suc) S[q.suc] = (S[q.suc] || 0) + 1; } });
     var TN = {}; CAR_TAGS.forEach(function (g) { g[2].forEach(function (x) { TN[x[0]] = x[1]; }); });
-    var cnt = {}, ex = function (x) { return (/\.(\w{2,4})$/.exec(x.nom || '') || ['', 'pdf'])[1].toLowerCase(); }, docN = {}; CAR_DOCS.alquiler.concat(CAR_DOCS.venta, carDocLista(c)).forEach(function (x) { docN[x[0]] = x[1].replace(/\s*\(.*\)$/, ''); });
     var vid = []; [c.video, c.tour].forEach(function (u) { var v = carVideo(u); if (v) vid.push(v); });
     return { id: c.id, publica: c.pubTk === 1 ? 1 : 0, address: carDir(c), dir: d, zona: c.zona || {}, tipo: String(c.tipo || ''), pub: carDirPub(c), titulo: c.titulo || carTituloAuto(c), desc: c.desc || '', campos: L, precios: pr, tags: (c.tags || []).map(function (t) { return [t, TN[t] || String(t)]; }), videos: vid, prop: c.prop || {},
-      fotos: (c.fotos || []).map(function (f) { return { id: f.id, pl: f.pl ? 1 : 0 }; }), docs: (c.docs || []).map(function (x) { cnt[x.t] = (cnt[x.t] || 0) + 1; return { id: x.id, nom: (docN[x.t] || 'Documento') + (cnt[x.t] > 1 ? ' ' + cnt[x.t] : '') + '.' + ex(x) }; }),
+      fotos: (c.fotos || []).map(function (f) { return { id: f.id, pl: f.pl ? 1 : 0 }; }), docs: [],   /* los papeles quedan en la plataforma */
       agente: c.ase ? { nombres: [aseFull(a), (a.nombre || '') + ' ' + (a.apellido || '')].concat(Object.keys(prods)), suc: Object.keys(S).sort(function (x, y) { return S[y] - S[x]; })[0] || '' } : null };
   }
   function carVideo(u) {
@@ -109,7 +103,7 @@ function comun_(G, gConf) {
   };
   var ED_RUTA = { room_amount: 'amb', suite_amount: 'dor', bathroom_amount: 'ban', toilet_amount: 'toi', parking_lot_amount: 'coc', floors_amount: 'pla', floors_in_building: 'pis', appartments_per_floor: 'dpp', elevator_amount: 'asc', roofed_surface: 'sup.cub', semiroofed_surface: 'sup.semi', unroofed_surface: 'sup.desc', total_surface: 'sup.tot', surface: 'sup.terr', front_measure: 'sup.fr', depth_measure: 'sup.fo', zonification: 'zonif', age: 'ant', property_condition: 'cond', situation: 'situ', disposition: 'disp', orientation: 'ori', expenses: 'exp', credit_eligible: 'apto' };
   var ED_VAC = { property_condition: '---', situation: '---', zonification: '' };
-  var ED_SV = { elevator_amount: 1, floors_in_building: 1, docs: 1 };
+  var ED_SV = { elevator_amount: 1, floors_in_building: 1 };
   function edListo(c) { return edPaseOn() || /^prueba juntos/i.test(((c.b || {}).dir || {}).calle || ''); }
   function edDirDe(t) {
     var real = String(t || '').replace(/\s+/g, ' ').trim(), corta = real.split(/,|\s+(?:Piso|Departamento|Lote)\s/i)[0], m = /^(.*\S)\s+(\d{1,6})$/.exec(corta) || /^(.*?\S)\s+(\d{1,6})\b/.exec(corta);
@@ -174,7 +168,6 @@ function comun_(G, gConf) {
     if (mi.length || ni.length) L.push({ k: 'tags', s: 'car', n: 'Servicios y comodidades', mi: mi, ni: ni, a: ni.map(function (t) { return TN[t] || t; }).join(', '), d: mi.map(function (t) { return TN[t] || t; }).join(', ') });
     it('titulo', 'txt', 'Título', b.titulo, c.titulo); it('desc', 'txt', 'Descripción', b.desc, c.desc); [['video', 'Video'], ['tour', 'Recorrido 360']].forEach(function (x) { if (edVid(b[x[0]]) !== edVid(c[x[0]])) it(x[0], 'txt', x[1], b[x[0]], c[x[0]]); });
     if (b.fotos && c.b) { var F = edFotoOps(c, b); if (F.n || F.nue.length) L.push({ k: 'fotos', s: 'fot', n: 'Fotos', a: String((b.fotos || []).length), d: [F.nue.length ? F.nue.length + (F.nue.length === 1 ? ' nueva' : ' nuevas') : '', F.borra.length ? (F.borra.length === 1 ? 'se saca 1' : 'se sacan ' + F.borra.length) : '', F.port ? 'cambia la portada' : '', F.orden && !F.port ? 'cambia el orden' : '', F.pl.length ? 'cambia cuál es el plano' : ''].filter(Boolean).join(', '), f: F }); }
-    if ((c.docs || []).length) L.push({ k: 'docs', s: 'doc', n: 'Documentos', a: '', d: c.docs.length === 1 ? 'Se suma 1 archivo' : 'Se suman ' + c.docs.length + ' archivos' });
     if ((b.ase || '') !== (c.ase || '') && c.ase) L.push({ k: 'ase', s: 'dat', n: 'Asesor', a: b.ase ? aseName(b.ase) : b.prod || 'Sin asesor', d: aseName(c.ase) });
     if (b.nota != null && c.nota != null) it('nota', 'doc', 'Notas internas', b.nota, c.nota);
     var OR = ['dat', 'car', 'txt', 'fot', 'doc']; return L.map(function (x, i) { return [OR.indexOf(x.s) * 100 + i, x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; });
@@ -183,8 +176,8 @@ function comun_(G, gConf) {
   function edPend(c, cur) {
     var R = {}, X = {}, F = edFotoOps(c, cur); edDif(cur, c).forEach(function (x) { R[x.k] = x; }); edDif(c.b, cur).forEach(function (x) { X[x.k] = x; });
     return edDif(c.b, c).map(function (x) {
-      var y = Object.assign({}, x), falta = x.k === 'fotos' ? F.n > 0 : x.k === 'docs' ? !c.docsOk : (ED_SV[x.k] || x.k === 'ase') && (c.svOk || []).indexOf(x.k) >= 0 ? false : x.k === 'tags' ? x.mi.some(function (t) { return cur.tags.indexOf(t) < 0; }) || x.ni.some(function (t) { return cur.tags.indexOf(t) >= 0; }) : !!R[x.k];
-      y.ya = !falta; y.cho = falta && ['fotos', 'tags', 'docs'].indexOf(x.k) < 0 && X[x.k] ? X[x.k].d : ''; return y;
+      var y = Object.assign({}, x), falta = x.k === 'fotos' ? F.n > 0 : (ED_SV[x.k] || x.k === 'ase') && (c.svOk || []).indexOf(x.k) >= 0 ? false : x.k === 'tags' ? x.mi.some(function (t) { return cur.tags.indexOf(t) < 0; }) || x.ni.some(function (t) { return cur.tags.indexOf(t) >= 0; }) : !!R[x.k];
+      y.ya = !falta; y.cho = falta && ['fotos', 'tags'].indexOf(x.k) < 0 && X[x.k] ? X[x.k].d : ''; return y;
     });
   }
   function edPlan(c, cur) {
@@ -203,7 +196,6 @@ function comun_(G, gConf) {
     if (by.titulo) S.push({ t: 'titulo', v: c.titulo, n: 'Título' }); if (by.desc) S.push({ t: 'desc', v: c.desc, n: 'Descripción' });
     [['video', 'vk', 'Video'], ['tour', 'rk', 'Recorrido 360']].forEach(function (x) { if (!by[x[0]]) return; if (cur[x[1]]) S.push({ t: 'vidB', pk: cur[x[1]], n: x[2] }); var v = carVideo(c[x[0]]); if (v) S.push({ t: 'vidA', prov: v.prov, vid: v.vid, n: x[2] }); });
     if (by.fotos) { var F = edFotoOps(c, cur); S.push({ t: 'fotos', n: 'Fotos', borra: F.borra.map(function (f) { return f.u; }), agrega: F.agrega.map(function (f) { return { id: f.id, pl: f.pl ? 1 : 0 }; }), pl: F.pl.map(function (f) { return { u: f.u, v: f.pl ? 1 : 0 }; }), orden: F.orden, port: F.port }); }
-    if (by.docs) { var M = carMapa(c); M.docs.forEach(function (x) { S.push({ t: 'doc', id: x.id, nom: x.nom, n: x.nom }); }); }
     if (by.nota) S.push({ t: 'campo', c: 'internal_comments', v: c.nota || '', n: 'Notas internas' });
     if (by.ase) { var ag = carMapa(c).agente; if (ag) S.push({ t: 'ase', nombres: ag.nombres, suc: ag.suc, n: 'Asesor' }); }
     if (by.est) S.push({ t: 'est', v: +c.est, r: (c.estM || {}).r || 'retired', x: edComent(c), n: 'Estado' });
