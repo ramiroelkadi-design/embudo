@@ -412,7 +412,7 @@ function respaldoModelos_(carpeta) {
   var it = carpeta.getFoldersByName('Modelos de documentos'), dir = it.hasNext() ? it.next() : carpeta.createFolder('Modelos de documentos'), ya = {}, A = dir.getFiles(), t0 = Date.now(), n = 0;
   while (A.hasNext()) { var f = A.next(); ya[f.getName()] = f; }
   (I.L || []).forEach(function (x) {
-    var clave = ' [' + x.id + ']', nom = [x.z, x.n].filter(Boolean).join(' - ').replace(/[\\\/:*?"<>|]+/g, ' ') + clave + ' ' + (x.t || 'original') + '.docx'; if (ya[nom] || n >= 25 || Date.now() - t0 > 90000) return;
+    var clave = ' [' + x.id + ']', nom = [x.z, x.n].filter(Boolean).join(' - ').replace(/[\\\/:*?"<>|]+/g, ' ') + clave + ' ' + String(x.t || 'original').replace(/:/g, '.') + '.docx'; if (ya[nom] || n >= 25 || Date.now() - t0 > 90000) return;
     var d = doc_(pedir_(base_() + 'modelos/' + encodeURIComponent(x.id))); if (!d.d) return;
     dir.createFile(Utilities.newBlob(Utilities.base64Decode(d.d), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', nom)); n++;
     Object.keys(ya).forEach(function (k) { if (k.indexOf(clave) >= 0) ya[k].setTrashed(true); });
