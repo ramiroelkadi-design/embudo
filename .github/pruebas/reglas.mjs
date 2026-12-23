@@ -125,6 +125,29 @@ await debe('el asesor lee la clave pública de los avisos', true, () => leer('an
 await debe('el asesor cambia la clave pública', false, () => poner('ana', 'ajustes/llaves', { tk: 'x', push: 'z' }));
 for (const c of ['dia/a1', 'propis/a1', 'llamados/l1', 'duenos/nuevo', 'cola/z', 'dispositivos/tb']) await debe('sin iniciar sesión lee ' + c.split('/')[0], false, () => leer('nadie', c));
 
+console.log('\n— Documentos');
+for (const [k, v] of Object.entries({ 'modelos/_indice': { L: [] }, 'modelos/m1': { n: 'Reserva', d: 'x' }, 'papeles/mia': { ase: 'a1', u: hoyT + 'T10:00', dir: 'Calle 1' }, 'papeles/suya': { ase: 'b1', u: hoyT + 'T10:00', dir: 'Calle 2' } })) await poner('oficina', k, v);
+await debe('la oficina sube un modelo', true, () => poner('oficina', 'modelos/m2', { n: 'Boleto', d: 'x' }));
+await debe('el asesor lee los modelos', true, () => leer('ana', 'modelos/m1'));
+await debe('el asesor lee la lista de modelos', true, () => leer('ana', 'modelos/_indice'));
+await debe('el asesor cambia un modelo', false, () => poner('ana', 'modelos/m1', { n: 'Otra cosa', d: 'y' }));
+await debe('el asesor borra un modelo', false, () => sacar('ana', 'modelos/m1'));
+await debe('recepción lee los modelos', false, () => leer('recepcion', 'modelos/m1'));
+await debe('la oficina ve todas las carpetas', true, () => lista('oficina', 'papeles'));
+await debe('el asesor ve las suyas', true, () => lista('ana', 'papeles', 'a1'));
+await debe('el asesor ve las de otro', false, () => lista('ana', 'papeles', 'b1'));
+await debe('el asesor pide todas', false, () => lista('ana', 'papeles'));
+await debe('el asesor abre una de otro', false, () => leer('ana', 'papeles/suya'));
+await debe('el asesor arma una suya', true, () => poner('ana', 'papeles/n1', { ase: 'a1', u: hoyT + 'T11:00', dir: 'Calle 3' }));
+await debe('el asesor arma una a nombre de otro', false, () => poner('ana', 'papeles/n2', { ase: 'b1', u: hoyT + 'T11:00', dir: 'Calle 4' }));
+await debe('el asesor cambia la suya', true, () => poner('ana', 'papeles/mia', { ase: 'a1', u: hoyT + 'T12:00', dir: 'Calle 1' }));
+await debe('el asesor le pasa la suya a otro', false, () => poner('ana', 'papeles/mia', { ase: 'b1', u: hoyT + 'T12:00', dir: 'Calle 1' }));
+await debe('el asesor se queda con una de otro', false, () => poner('ana', 'papeles/suya', { ase: 'a1', u: hoyT + 'T12:00', dir: 'Calle 2' }));
+await debe('el asesor borra una de otro', false, () => sacar('ana', 'papeles/suya'));
+await debe('el asesor borra la suya', true, () => sacar('ana', 'papeles/n1'));
+await debe('recepción abre una carpeta', false, () => leer('recepcion', 'papeles/mia'));
+for (const c of ['modelos/m1', 'papeles/mia']) { await debe('alguien sin acceso lee ' + c.split('/')[0], false, () => leer('ajeno', c)); await debe('sin iniciar sesión lee ' + c.split('/')[0], false, () => leer('nadie', c)); }
+
 console.log('\n— Lo demás');
 for (const c of ['reservas/r1', 'cierres/z1', 'captaciones/k1', 'ajustes/gestion', 'honorarios/2026', 'uso/a1_2026-12-22']) await debe('el asesor lee ' + c.split('/')[0], false, () => leer('ana', c));
 for (const c of ['reservas/r1', 'cierres/z1', 'captaciones/k1', 'cargas/n1', 'tkfichas/100', 'honorarios/2026', 'uso/a1_2026-12-22']) await debe('recepción lee ' + c.split('/')[0], false, () => leer('recepcion', c));

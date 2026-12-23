@@ -177,6 +177,17 @@ service cloud.firestore {
       allow create: if esAsesor() && request.resource.data.ase == miAsesorId();
     }
 
+    // DOCUMENTOS: los modelos de la oficina los puede leer cualquier asesor; los cambia solo la oficina.
+    match /modelos/{id} {
+      allow read: if esAsesor();
+    }
+    // Carpetas de documentos (autorizaciones, reservas y contratos que arma un asesor): cada uno ve y edita solo las suyas.
+    match /papeles/{id} {
+      allow read, delete: if esAsesor() && resource.data.ase == miAsesorId();
+      allow create: if esAsesor() && request.resource.data.ase == miAsesorId();
+      allow update: if esAsesor() && resource.data.ase == miAsesorId() && request.resource.data.ase == miAsesorId();
+    }
+
     // PEDIDOS DE RETIRO O CAMBIO: cada asesor crea y ve solo los suyos.
     match /retiros/{id} {
       allow read: if esAsesor() && resource.data.ase == miAsesorId();

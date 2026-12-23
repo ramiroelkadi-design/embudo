@@ -381,6 +381,7 @@ function respaldoDiario_() {
   var subs = {};
   cols.forEach(function (c) {
     if (c === 'cararch') return;   // fotos y archivos de las cargas: son temporales, hasta que la propiedad está en Tokko
+    if (c === 'modelos') return;   // los Word de los modelos pesan mucho para el .json: van aparte, en respaldoModelos_
     var docs = listaCruda_(c); datos[c] = docs; n += docs.length;
     docs.slice(0, 25).forEach(function (d) {
       try { (pedir_(base_() + c + '/' + d.id + ':listCollectionIds', { method: 'post', payload: JSON.stringify({ pageSize: 100 }) }).collectionIds || []).forEach(function (s) { subs[s] = 1; }); } catch (e) {}
@@ -400,8 +401,23 @@ function respaldoDiario_() {
   var todos = [], f = carpeta.getFiles(); while (f.hasNext()) { var x = f.next(); if (/^respaldo-juntos-gestion-/.test(x.getName())) todos.push(x); }
   todos.sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; }).slice(RESPALDOS_A_GUARDAR).forEach(function (x) { x.setTrashed(true); });
   marcar_('respaldo', { fecha: hoy, hora: Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'HH:mm'), archivo: nombre, documentos: n, error: '', errorFecha: '' }, 'ajustes');
+  try { respaldoModelos_(carpeta); } catch (e) { console.error('Modelos: ' + e); }   // si falla no arrastra al resto: queda para la noche siguiente
   try { marcar_('gestion', { ultimoRespaldo: hoy, ultimoRespaldoPor: 'automático (Drive)' }, 'ajustes'); } catch (e) { console.error(e); }
   console.log('Respaldo ' + nombre + ': ' + n + ' documentos en ' + Math.round((Date.now() - t0) / 1000) + ' s');
+}
+/* Los modelos de documentos van aparte, como Word, en una carpeta de Drive. Cada noche se copian solo los que cambiaron, de a pocos.
+   Si alguien borra un modelo en la plataforma, su copia queda acá. */
+function respaldoModelos_(carpeta) {
+  var I; try { I = doc_(pedir_(base_() + 'modelos/_indice')); } catch (e) { return; }   // todavía no hay modelos cargados
+  var it = carpeta.getFoldersByName('Modelos de documentos'), dir = it.hasNext() ? it.next() : carpeta.createFolder('Modelos de documentos'), ya = {}, A = dir.getFiles(), t0 = Date.now(), n = 0;
+  while (A.hasNext()) { var f = A.next(); ya[f.getName()] = f; }
+  (I.L || []).forEach(function (x) {
+    var clave = ' [' + x.id + ']', nom = [x.z, x.n].filter(Boolean).join(' - ').replace(/[\\\/:*?"<>|]+/g, ' ') + clave + ' ' + (x.t || 'original') + '.docx'; if (ya[nom] || n >= 25 || Date.now() - t0 > 90000) return;
+    var d = doc_(pedir_(base_() + 'modelos/' + encodeURIComponent(x.id))); if (!d.d) return;
+    dir.createFile(Utilities.newBlob(Utilities.base64Decode(d.d), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', nom)); n++;
+    Object.keys(ya).forEach(function (k) { if (k.indexOf(clave) >= 0) ya[k].setTrashed(true); });
+  });
+  if (n) console.log('Modelos copiados: ' + n);
 }
 function listaCruda_(col) {
   var out = [], tok = '';
