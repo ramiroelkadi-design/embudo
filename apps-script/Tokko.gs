@@ -52,15 +52,19 @@ function rbPide_(u, o) {
 }
 function rbAfuera_(x) { return x.cod === 401 || /\/(login|not_connected)(\/|\?|$)/.test(x.url); }
 function rbEstado_(f) { var c = {}; try { c = doc_(pedir_(base_() + 'ajustes/gestion')).tkRob || {}; } catch (e) {} pedir_(base_() + 'ajustes/gestion?updateMask.fieldPaths=tkRob', { method: 'patch', payload: JSON.stringify({ fields: { tkRob: enc_(Object.assign(c, f)) } }) }); }
+/* Tokko permite una sola sesión por usuario: cuando entra la plataforma se cierra la de la persona, y al revés. Para leer (consultas y visualizaciones)
+   entra solo de madrugada, o si hace casi un día que no entraba: así no le corta la sesión a quien está trabajando. Para pasar algo aprobado entra siempre. */
+function rbLibre_() { return +Utilities.formatDate(new Date(), ZONA_AR_, 'H') < 7 || Date.now() - (+rbPr_().getProperty('rbEnt') || 0) > 20 * 36e5; }
 /* entra con el usuario guardado. Si Tokko no lo acepta no insiste: se corta y se avisa en la plataforma */
 function rbEntra_() {
+  if (RB.leve && !rbLibre_()) throw rbErr_('La cuenta de Tokko está en uso: se lee más tarde.', 'uso');
   var pr = rbPr_(), cr = null; try { cr = JSON.parse(pr.getProperty('rbCred') || 'null'); } catch (e) {} if (!cr || !cr.u) throw rbErr_('Falta conectar la cuenta de Tokko.', 'sesion');
   if (pr.getProperty('rbMal')) throw rbErr_(pr.getProperty('rbMal'), 'sesion'); if (RB.entro > 1) throw rbErr_('Tokko cierra la sesión todo el tiempo.', 'sesion'); RB.entro++; RB.ck = {}; RB.sucio = 1;
   var a = rbPide_('/login/', { ajax: false }), t = a.cod < 300 ? nodos_(arbol_(a.r.getContentText()), function (n) { return n.t === 'input' && n.a.name === 'csrfmiddlewaretoken'; })[0] : null; if (!t) throw rbErr_('Tokko no muestra la pantalla de ingreso (' + a.cod + ').', 'red');
   var b = rbPide_('/login/?next=/home', { method: 'post', ajax: false, quieto: true, headers: { Referer: a.url }, payload: { csrfmiddlewaretoken: t.a.value, username: cr.u, password: cr.p } });
   if (b.cod >= 500 || b.cod === 429) throw rbErr_('Tokko no contesta (' + b.cod + ').', 'red');
   var u = b.cod >= 300 && b.cod < 400 && !rbAfuera_(b) ? rbYo_() : null; if (!u) { var tx = 'Tokko no aceptó el usuario o la clave.'; pr.setProperty('rbMal', tx); rbGuardaCk_(); throw rbErr_(tx, 'sesion'); }
-  rbGuardaCk_(); return u;
+  pr.setProperty('rbEnt', String(Date.now())); rbGuardaCk_(); return u;
 }
 function rbYo_() { var x = rbPide_('/api3/users/me'); if (x.cod !== 200 || rbAfuera_(x)) return null; try { return JSON.parse(x.r.getContentText()).user_data || null; } catch (e) { return null; } }
 
@@ -314,7 +318,7 @@ function rbTrabaja_() {
   if (!rbPr_().getProperty('rbCred')) return 0;
   var conf = doc_(pedir_(base_() + 'ajustes/gestion')), R = conf.tkRob || {}, hechas = 0; if (!R.on || rbPr_().getProperty('rbMal')) return 0;
   var L = buscar_('cargas', [['estado', '=', 'aprobada']]).filter(function (c) { return rbPuede_(c, conf) && !c.choque && !(c.dup && !c.dupOk) && !(c.tkMal || []).length && !(c.rbE && c.rbNo) && !(c.pasa && c.pasa.k !== 'robot' && Date.now() - new Date(c.pasa.t) < 6e5); }).sort(function (a, b) { return String(a.aprT) < String(b.aprT) ? -1 : 1; }); if (!L.length || !rbTurno_(true)) return 0;
-  RB.ini = Date.now(); RB.fin = RB.ini + 285000; RB.entro = 0;
+  RB.ini = Date.now(); RB.fin = RB.ini + 285000; RB.entro = 0; RB.leve = 0;
   try {
     for (var i = 0; i < L.length && rbQueda_() > 45000; i++) {
       var c = L[i], J = rbComun_(c.ase, conf), n = +(CacheService.getScriptCache().get('rbN' + c.id) || 0);

@@ -66,13 +66,18 @@ function rbExactas_(V, ix) {
   var W = Object.keys(g).map(function (k) { var o = g[k], F = {}, M = ['ase', 'mes', 't']; Object.keys(o.ex).forEach(function (w) { F[w] = { stringValue: o.ex[w] }; M.push('ex.`' + w + '`'); }); return { update: { name: 'projects/' + PROJECT_ID + '/databases/(default)/documents/consultas/' + k, fields: { ase: enc_(o.a), mes: enc_(o.mes), t: enc_(t), ex: { mapValue: { fields: F } } } }, updateMask: { fieldPaths: M } }; });
   if (W.length) pedir_(base_().replace(/\/documents\/$/, '/documents:commit'), { method: 'post', payload: JSON.stringify({ writes: W }) }); if (max > (+pr.getProperty('exMax') || 0)) pr.setProperty('exMax', String(max)); return out;
 }
-function rbSesion_(ms) { if (!rbPr_().getProperty('rbCred') || rbPr_().getProperty('rbMal')) return false; RB.ini = Date.now(); RB.fin = RB.ini + ms; RB.entro = 0; return true; }
+function rbSesion_(ms) { if (!rbPr_().getProperty('rbCred') || rbPr_().getProperty('rbMal')) return false; RB.ini = Date.now(); RB.fin = RB.ini + ms; RB.entro = 0; RB.leve = 1; return true; }
 /* con cada tanda de consultas nuevas: por qué propiedad es cada una y qué dice el mensaje (sale en el aviso al celular) */
 function rbDetalle_(L, V, ix) {
-  if (!L || !L.length || !rbSesion_(40000)) return; try { var X = rbExactas_(V, ix), P = {}; Object.keys(X).forEach(function (w) { var x = X[w]; if (x.c) P[x.c] = x; }); L.forEach(function (o) { var x = P[String(o.id)]; if (!x) return; if (x.d) o.x.d = x.d; if (x.m) o.m = x.m; if (!o.x.t && x.v) o.x.v = 1; }); } catch (e) { console.warn('Consultas exactas: ' + e.message); } finally { rbGuardaCk_(); }
+  if (!L || !L.length || !rbSesion_(40000)) return; try { var X = rbExactas_(V, ix), P = {}; Object.keys(X).forEach(function (w) { var x = X[w]; if (x.c) P[x.c] = x; }); L.forEach(function (o) { var x = P[String(o.id)]; if (!x) return; if (x.d) o.x.d = x.d; if (x.m) o.m = x.m; if (!o.x.t && x.v) o.x.v = 1; }); } catch (e) { if (e.cod !== 'uso') console.warn('Consultas exactas: ' + e.message); } finally { rbGuardaCk_(); }
 }
 /* una pasada por día (a partir de las 5, cuando se renueva el cupo de la base) */
 function rbDatos_() {
   if (avMin_() < 300 || rbPr_().getProperty('rbStD') === avHoy_() || !rbSesion_(200000) || !cada_('rbStats', 1)) return; if (!rbTurno_(true)) return;
-  try { if (rbEstadisticas_()) rbPr_().setProperty('rbStD', avHoy_()); } catch (e) { console.warn('Estadísticas: ' + e.message); } finally { rbGuardaCk_(); rbTurno_(false); }
+  try { if (rbEstadisticas_()) rbPr_().setProperty('rbStD', avHoy_()); rbRepaso_(); } catch (e) { if (e.cod !== 'uso') console.warn('Estadísticas: ' + e.message); } finally { rbGuardaCk_(); rbTurno_(false); }
+}
+/* las consultas de ayer que quedaron sin su propiedad y su mensaje, porque alguien estaba usando la cuenta */
+function rbRepaso_() {
+  try { var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim(), est = JSON.parse(doc_(pedir_(base_() + 'tkdatos/sync')).j || '{}'); if (key && est.v) rbExactas_(est.v, tkIndice_(key, conf)); }
+  catch (e) { if (e.cod !== 'uso') console.warn('Repaso de consultas: ' + e.message); }
 }
