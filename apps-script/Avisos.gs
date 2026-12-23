@@ -42,15 +42,14 @@ function avMinuto_() {
   }
   if (m >= 600 && pr.getProperty('avDia') !== avHoy_()) { pr.setProperty('avDia', avHoy_()); avDiario_(); }
 }
-/* a las 10: la guardia y la firma de mañana */
+/* a las 10: la guardia de mañana. Las firmas, solo a la oficina: la fecha es estimada y cada asesor se agenda la suya */
 function avDiario_() {
   if (!avDisp_().length) return; var man = avHoy_(1), L = [], ofi = [];
   buscar_('guardias', [['fecha', '=', man]]).forEach(function (g) { var t = TURNOS[g.turno]; if (g.aseId && t) L.push({ a: g.aseId, q: 'gua', u: 'gua', ti: 'Mañana tenés guardia', tx: 'De ' + t.h + ' en la oficina.' }); });
   buscar_('reservas', [['fechaFirma', '=', man]]).forEach(function (r) {
-    if (r.estado !== 'aceptada') return; var d = avDir_(r.propiedad), h = r.horaFirma ? ' a las ' + r.horaFirma : '', lu = r.lugarFirma ? ' en ' + r.lugarFirma : ''; ofi.push(d + h);
-    (r.asesorIds || []).forEach(function (a) { L.push({ a: a, q: 'fir', u: 'ops', ti: 'Mañana firmás ' + d, tx: (h || lu ? ('Es' + h + lu + '.') : 'Confirmá hora y lugar con las partes.') }); });
+    if (r.estado === 'aceptada') ofi.push(avDir_(r.propiedad));
   });
-  if (ofi.length) avOfi_('papeles').forEach(function (p) { L.push({ a: p, q: 'fir', u: 'res', ti: ofi.length === 1 ? 'Mañana se firma ' + ofi[0] : 'Mañana hay ' + ofi.length + ' firmas', tx: ofi.length === 1 ? '' : ofi.join(', ') }); });
+  if (ofi.length) avOfi_('papeles').forEach(function (p) { L.push({ a: p, q: 'fir', u: 'res', ti: ofi.length === 1 ? 'Firma prevista para mañana: ' + ofi[0] : 'Mañana hay ' + ofi.length + ' firmas previstas', tx: ofi.length === 1 ? 'Si se corre, cambiá la fecha en la reserva.' : ofi.join(', ') }); });
   /* autorizaciones: 30, 15 y 5 días antes al asesor, y 5 días antes a la oficina */
   var V = {}, of5 = []; [30, 15, 5].forEach(function (n) { V[avHoy_(n)] = n; });
   lista_('dia').forEach(function (d) {
@@ -105,16 +104,16 @@ function propis_(P, A) {
   Object.keys(V).forEach(function (a) { if (!N[a]) { try { pedir_(base_() + 'propis/' + a, { method: 'delete' }); } catch (e) {} delete V[a]; } }); pr.setProperty('propisV', JSON.stringify(V));
 }
 
-/* ======================= Agenda: firmas, visitas, entrevistas y encuentros en el calendario de cada uno =======================
-   Van a un calendario aparte, con cada persona como invitada: le aparecen en el suyo. Si cambia la fecha en la plataforma, se corrigen solas. */
-var CAL_AGENDA = 'Agenda · Juntos Gestión', AG_COL_ = { fir: 'reservas', vis: 'actividad', ent: 'candidatos' };
-function calAg_() { return CalendarApp.getCalendarsByName(CAL_AGENDA)[0] || CalendarApp.createCalendar(CAL_AGENDA, { summary: 'Firmas, visitas, entrevistas y encuentros (los crea Juntos Gestión)', selected: true }); }
+/* ======================= Agenda: visitas, entrevistas y encuentros en el calendario de cada uno =======================
+   Van a un calendario aparte, con cada persona como invitada: le aparecen en el suyo. Si cambia la fecha en la plataforma, se corrigen solas.
+   Las firmas no van: la fecha de la reserva es estimada y cada asesor se agenda la suya. */
+var CAL_AGENDA = 'Agenda · Juntos Gestión', AG_COL_ = { vis: 'actividad', ent: 'candidatos' };
+function calAg_() { return CalendarApp.getCalendarsByName(CAL_AGENDA)[0] || CalendarApp.createCalendar(CAL_AGENDA, { summary: 'Visitas, entrevistas y encuentros (los crea Juntos Gestión)', selected: true }); }
 function mailDe_(aid) { var a = asesor_(aid); return a.activo === false ? '' : String(a.mail || a.email || '').trim().toLowerCase(); }
 var _eq = null; function mailEq_(n) { if (!_eq) { _eq = {}; try { lista_('equipo').forEach(function (e) { _eq[e.id] = String(e.email || '').trim().toLowerCase(); }); } catch (x) {} } return _eq[n] || ''; }
 /* qué tiene que haber en la agenda por cada registro: { clave: evento } */
 function agQuiero_(k, x) {
   var hoy = avHoy_(), O = {};
-  if (k === 'fir' && x.estado === 'aceptada' && x.fechaFirma >= hoy) { var g = (x.asesorIds || []).map(mailDe_).filter(Boolean); if (g.length) O['fir:' + x.id] = { t: 'Firma: ' + (x.propiedad || 'reserva'), f: x.fechaFirma, h: x.horaFirma || '', d: 90, l: x.lugarFirma || '', g: g, x: [x.operacion === 'alquiler' ? 'Alquiler' : x.operacion === 'venta' ? 'Venta' : '', x.localidad || ''].filter(Boolean).join(' · ') }; }
   if (k === 'vis' && x.tipo === 'visita' && x.fecha >= hoy && x.hora && x.res !== 'susp') { var m = mailDe_(x.ase); if (m) O['vis:' + x.id] = { t: 'Visita: ' + (x.prop || 'propiedad') + (x.quien ? ' · ' + x.quien : ''), f: x.fecha, h: x.hora, d: 45, l: x.prop || '', g: [m], x: [x.quien, x.tel].filter(Boolean).join(' · ') + (x.nota ? '\n' + x.nota : '') }; }
   if (k === 'ent' && !/^(se-suma|descartado|no-)/.test(x.estado || '')) (Array.isArray(x.entrevistas) ? x.entrevistas : []).forEach(function (e, i) { var f = String((e && e.fecha) || ''); if (f.slice(0, 10) < hoy || !/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(f)) return; var g = (e.asistentes || []).map(mailEq_).filter(Boolean); if (g.length) O['ent:' + x.id + ':' + i] = { t: 'Entrevista: ' + (x.nombre || 'candidato'), f: f.slice(0, 10), h: f.slice(11, 16), d: 60, l: e.lugar || '', g: g, x: [x.inmobiliaria, x.telefono].filter(Boolean).join(' · ') }; });
   return O;
@@ -127,6 +126,16 @@ function agEncuentros_() {
     g.fechas.forEach(function (f, i) { if (f < hoy) return; var ini = String(g.desde || '15:00'), fin = String(g.hasta || '18:00'), d = (+fin.slice(0, 2) - +ini.slice(0, 2)) * 60 + (+fin.slice(3, 5) - +ini.slice(3, 5)); O['enc:' + g.id + ':' + (i + 1)] = { t: 'Inducción ' + (i + 1) + ': ' + (ENC_T[i] || ''), f: f, h: ini, d: d > 0 ? d : 180, l: dom, g: M, x: 'Qué ver antes y qué traer: Juntos Gestión → Mi onboarding.' }; });
   });
   return O;
+}
+/* Los invitados usan Outlook: un cambio o una baja les llega solo si se manda el aviso, y eso lo hace el servicio avanzado (CalendarApp no lo manda) */
+function agEv_(cal, id) { var e; try { e = Calendar.Events.get(cal.getId(), String(id).replace(/@google\.com$/, '')); } catch (x) { if (/not ?found|404/i.test(x.message)) return null; throw x; } return !e || e.status === 'cancelled' ? null : e; }
+function agSaca_(cal, id) { try { var e = agEv_(cal, id); if (e) Calendar.Events.remove(cal.getId(), e.id, { sendUpdates: 'all' }); } catch (x) { console.warn('Agenda, sin aviso: ' + x.message); var ev = cal.getEventById(id); if (ev) ev.deleteEvent(); } }
+/* devuelve false si ese evento ya no está. Quien ya contestó la invitación conserva su respuesta */
+function agCambia_(cal, id, q, ini, fin) {
+  var e; try { e = agEv_(cal, id); } catch (x) { var ev = cal.getEventById(id); if (!ev) return false; console.warn('Agenda, sin aviso: ' + x.message); ev.setTitle(q.t); ev.setTime(ini, fin); ev.setLocation(q.l); ev.setDescription(q.x); return true; } if (!e) return false;
+  var iso = function (d) { return Utilities.formatDate(d, ZONA_AR_, "yyyy-MM-dd'T'HH:mm:ss") + '-03:00'; }, ya = {}, pinta = function () { return JSON.stringify([e.summary || '', e.location || '', (e.start || {}).date || '', (e.start || {}).dateTime ? new Date(e.start.dateTime).getTime() : 0, (e.attendees || []).map(function (a) { return String(a.email).toLowerCase(); }).sort()]); }, antes = pinta();
+  (e.attendees || []).forEach(function (a) { ya[String(a.email).toLowerCase()] = a; }); e.summary = q.t; e.location = q.l; e.description = q.x; e.start = { dateTime: iso(ini), timeZone: ZONA_AR_ }; e.end = { dateTime: iso(fin), timeZone: ZONA_AR_ }; e.attendees = q.g.map(function (m) { return ya[m] || { email: m }; });
+  Calendar.Events.update(e, cal.getId(), e.id, { sendUpdates: pinta() === antes ? 'none' : 'all' }); return true;
 }
 function agenda_() {
   /* de noche (21:30 a 8) solo entran las visitas, que se las agenda uno mismo: el resto de las invitaciones sale a la mañana */
@@ -142,14 +151,15 @@ function agenda_() {
   if (conEnc) { var E = agEncuentros_(); if (E) { Object.keys(E).forEach(function (c) { Q[c] = E[c]; }); Object.keys(A).forEach(function (c) { if (/^enc:/.test(c) && !E[c]) saca[c] = 1; }); } }
   conf = doc_(pedir_(base_() + 'ajustes/gestion')); if (conf.calNo) { cols.forEach(function (k) { visto_(AG_COL_[k]); }); return; }
   var cal = null, n = 0, t0 = Date.now(); function C() { return cal || (cal = calAg_()); }
-  Object.keys(saca).forEach(function (c) { try { var ev = C().getEventById(A[c].e); if (ev) ev.deleteEvent(); n++; } catch (e) { console.warn('Agenda: ' + e.message); } delete A[c]; });
+  /* firmas que se llegaron a agendar: se sacan de este calendario sin mandarle otro mail a nadie */
+  Object.keys(A).filter(function (c) { return /^fir:/.test(c); }).forEach(function (c) { try { var e = agEv_(C(), A[c].e); if (e) Calendar.Events.remove(C().getId(), e.id, { sendUpdates: 'none' }); n++; } catch (x) { console.warn('Agenda: ' + x.message); } delete A[c]; });
+  Object.keys(saca).forEach(function (c) { try { agSaca_(C(), A[c].e); n++; } catch (e) { console.warn('Agenda: ' + e.message); } delete A[c]; });
   var corto = false; Object.keys(Q).forEach(function (c) {
     var q = Q[c], h = huella_(JSON.stringify(q)).slice(0, 10), v = A[c]; if (v && v.h === h) return; if (Date.now() - t0 > 120000) { corto = true; return; }
     try {
-      var ini = q.h ? fechaHora_(q.f, q.h) : null, fin = ini && new Date(ini.getTime() + q.d * 6e4), op = { guests: q.g.join(','), sendInvites: true, location: q.l, description: (q.x ? q.x + '\n\n' : '') + LINK_PLATAFORMA }, ev = v && C().getEventById(v.e);
-      if (ev) { ev.setTitle(q.t); if (ini) ev.setTime(ini, fin); else ev.setAllDayDate(fechaHora_(q.f, '12:00')); ev.setLocation(q.l); ev.setDescription(op.description); var hayG = {}; ev.getGuestList().forEach(function (g) { var m = g.getEmail().toLowerCase(); hayG[m] = 1; if (q.g.indexOf(m) < 0) ev.removeGuest(m); }); q.g.forEach(function (m) { if (!hayG[m]) ev.addGuest(m); }); }
-      else { ev = ini ? C().createEvent(q.t, ini, fin, op) : C().createAllDayEvent(q.t, fechaHora_(q.f, '12:00'), op); if (ini) ev.addPopupReminder(/^vis/.test(c) ? 60 : 120); }
-      A[c] = { e: ev.getId(), h: h, f: q.f }; n++;
+      var ini = fechaHora_(q.f, q.h), fin = new Date(ini.getTime() + q.d * 6e4), id = v && v.e; q.x = (q.x ? q.x + '\n\n' : '') + LINK_PLATAFORMA;
+      if (!id || !agCambia_(C(), id, q, ini, fin)) id = C().createEvent(q.t, ini, fin, { guests: q.g.join(','), sendInvites: true, location: q.l, description: q.x }).getId();
+      A[c] = { e: id, h: h, f: q.f }; n++;
     } catch (e) { corto = true; console.warn('Agenda ' + q.t + ': ' + e.message); }
   });
   if (JSON.stringify(A) !== antes) pedir_(base_() + 'tkdatos/agenda', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify(A) }, t: { stringValue: new Date().toISOString() } } }) });
@@ -171,7 +181,7 @@ function resumenLunes(forzar, soloAMi) {
   /* consultas de los últimos 7 y 30 días, por asesor y por propiedad */
   var c7 = {}, porT = {}, f30 = avHoy_(-30), tot7 = 0; [hoy.slice(0, 7), avHoy_(-31).slice(0, 7), f30.slice(0, 7)].filter(function (m, i, L) { return L.indexOf(m) === i; }).forEach(function (m) { buscar_('consultas', [['mes', '=', m]]).forEach(function (d) { Object.keys(d.i || {}).forEach(function (k) { var x; try { x = JSON.parse(d.i[k]); } catch (e) { return; } var f = x.r && x.r.length ? x.r[x.r.length - 1] : x.f; if (f >= sem) { tot7++; if (d.ase) c7[d.ase] = (c7[d.ase] || 0) + 1; } if (f >= f30 && x.tid) porT[x.tid] = (porT[x.tid] || 0) + 1; }); }); });
   var A = asesLista_().filter(function (a) { return a.activo !== false && !(a.pausa && a.pausa.desde && hoy >= a.pausa.desde && (!a.pausa.hasta || hoy <= a.pausa.hasta)); });
-  function firmas(L) { return L.filter(function (r) { return r.estado === 'aceptada' && en(r.fechaFirma); }).sort(function (a, b) { return a.fechaFirma + (a.horaFirma || '') < b.fechaFirma + (b.horaFirma || '') ? -1 : 1; }); }
+  function firmas(L) { return L.filter(function (r) { return r.estado === 'aceptada' && en(r.fechaFirma); }).sort(function (a, b) { return a.fechaFirma < b.fechaFirma ? -1 : 1; }); }
   function vence(p) { var v = ((dia[p.ase] || {}).vto || {})[p.tid]; return v && v !== 'no' && v <= avHoy_(15) ? v : ''; }
   function dmA(f) { return (+f.slice(8)) + '/' + (+f.slice(5, 7)); }
   /* a la oficina */
@@ -180,19 +190,19 @@ function resumenLunes(forzar, soloAMi) {
   if (sinF.length) pend.push([sinF.length === 1 ? '1 reserva aceptada sin fecha de firma' : sinF.length + ' reservas aceptadas sin fecha de firma', sinF.slice(0, 6).map(function (r) { return avDir_(r.propiedad); }).join(', ')]); if (sinLiq.length) pend.push([sinLiq.length === 1 ? '1 cierre sin liquidar' : sinLiq.length + ' cierres sin liquidar', sinLiq.slice(0, 6).map(function (c) { return avDir_(c.direccion); }).join(', ')]);
   if (vt.length) pend.push([vt.length === 1 ? '1 autorización vence en los próximos 15 días' : vt.length + ' autorizaciones vencen en los próximos 15 días', vt.slice(0, 6).map(function (p) { return avDir_(p.dir) + ' (' + dmA(vence(p)) + ')'; }).join(', ')]);
   var ver = []; try { var lv = doc_(pedir_(base_() + 'ajustes/lunes')); if (lv.t && haceDias_(lv.t) <= 4) ver = JSON.parse(lv.j || '[]'); } catch (e) {}
-  var S = [lunSec_('Firmas de la semana', F.map(function (r) { return [lunFecha_(r.fechaFirma) + (r.horaFirma ? ', ' + r.horaFirma : '') + ': ' + (r.propiedad || ''), noms(r.asesorIds)]; })), lunSec_('Para resolver', pend), lunSec_('Con quién conviene juntarse', ver.slice(0, 5).map(function (x) { return [x[0], x[1]]; })), lunSec_('Guardias sin cubrir', libres.map(function (x) { return [lunFecha_(x.f), x.libres.map(function (t) { return TURNOS[t].h; }).concat(x.reemplazo.map(function (t) { return TURNOS[t].h + ' (busca reemplazo)'; })).join(' y ')]; }))];
+  var S = [lunSec_('Firmas previstas', F.map(function (r) { return [lunFecha_(r.fechaFirma) + ': ' + (r.propiedad || ''), noms(r.asesorIds)]; })), lunSec_('Para resolver', pend), lunSec_('Con quién conviene juntarse', ver.slice(0, 5).map(function (x) { return [x[0], x[1]]; })), lunSec_('Guardias sin cubrir', libres.map(function (x) { return [lunFecha_(x.f), x.libres.map(function (t) { return TURNOS[t].h; }).concat(x.reemplazo.map(function (t) { return TURNOS[t].h + ' (busca reemplazo)'; })).join(' y ')]; }))];
   var K = [['Cierres del mes', String(cm.length)], ['Reservas en curso', String(res.length)], ['Consultas en 7 días', String(tot7)], ['Publicadas', String(caps.length)]], yo = Session.getEffectiveUser().getEmail(), T = [yo.toLowerCase()].concat(['Eri', 'Vero', 'Rami'].map(mailEq_)).filter(function (m, i, L) { return /@/.test(m) && L.indexOf(m) === i; });
-  MailApp.sendEmail({ to: soloAMi ? yo : T.join(','), name: 'Juntos Gestión', subject: (soloAMi ? '[Prueba] ' : '') + 'La semana de la oficina: ' + (F.length ? F.length + (F.length === 1 ? ' firma' : ' firmas') + ' y ' : '') + pend.length + (pend.length === 1 ? ' tema' : ' temas') + ' para resolver', htmlBody: lunHtml_('La semana de la oficina', 'Del ' + dmA(hoy) + ' al ' + dmA(dom), K, S, 'Abrir Juntos Gestión'), body: 'El resumen de la semana está en ' + LINK_PLATAFORMA });
+  MailApp.sendEmail({ to: soloAMi ? yo : T.join(','), name: 'Juntos Gestión', subject: (soloAMi ? '[Prueba] ' : '') + 'La semana de la oficina: ' + (F.length ? F.length + (F.length === 1 ? ' firma prevista' : ' firmas previstas') + ' y ' : '') + pend.length + (pend.length === 1 ? ' tema' : ' temas') + ' para resolver', htmlBody: lunHtml_('La semana de la oficina', 'Del ' + dmA(hoy) + ' al ' + dmA(dom), K, S, 'Abrir Juntos Gestión'), body: 'El resumen de la semana está en ' + LINK_PLATAFORMA });
   /* a cada asesor, lo suyo */
   var n = 0; A.forEach(function (a) {
-    var m = String(a.mail || a.email || '').trim(); if (!/@/.test(m)) return; var id = a.id, mias = caps.filter(function (p) { return p.ase === id; }), fr = firmas(res.filter(function (r) { return (r.asesorIds || []).indexOf(id) >= 0; })), gu = gua.filter(function (g) { return g.aseId === id && TURNOS[g.turno]; }).sort(function (x, y) { return x.fecha < y.fecha ? -1 : 1; }), vi = vis.filter(function (v) { return v.ase === id && en(v.fecha) && v.res !== 'susp'; }), q = c7[id] || 0, sinC = mias.filter(function (p) { return !porT[p.tid] && String(p.alta || p.primeraVez) < avHoy_(-14); }), vm = mias.filter(vence), va = vis.filter(function (v) { return v.ase === id && v.fecha < hoy && v.res && v.res !== 'susp' && v.res !== 'pend'; }).length;
-    var ag = fr.map(function (r) { return [r.fechaFirma + (r.horaFirma || ''), lunFecha_(r.fechaFirma) + (r.horaFirma ? ', ' + r.horaFirma : '') + ': firma de ' + avDir_(r.propiedad), r.lugarFirma || '']; }).concat(gu.map(function (g) { return [g.fecha + TURNOS[g.turno].i, lunFecha_(g.fecha) + ': guardia de ' + TURNOS[g.turno].h, '']; })).concat(vi.map(function (v) { return [v.fecha + (v.hora || ''), lunFecha_(v.fecha) + (v.hora ? ', ' + v.hora : '') + ': visita a ' + avDir_(v.prop), v.quien || '']; })).sort(function (x, y) { return x[0] < y[0] ? -1 : 1; }).map(function (x) { return [x[1], x[2]]; });
+    var m = String(a.mail || a.email || '').trim(); if (!/@/.test(m)) return; var id = a.id, mias = caps.filter(function (p) { return p.ase === id; }), gu = gua.filter(function (g) { return g.aseId === id && TURNOS[g.turno]; }).sort(function (x, y) { return x.fecha < y.fecha ? -1 : 1; }), vi = vis.filter(function (v) { return v.ase === id && en(v.fecha) && v.res !== 'susp'; }), q = c7[id] || 0, sinC = mias.filter(function (p) { return !porT[p.tid] && String(p.alta || p.primeraVez) < avHoy_(-14); }), vm = mias.filter(vence), va = vis.filter(function (v) { return v.ase === id && v.fecha < hoy && v.res && v.res !== 'susp' && v.res !== 'pend'; }).length;
+    var ag = gu.map(function (g) { return [g.fecha + TURNOS[g.turno].i, lunFecha_(g.fecha) + ': guardia de ' + TURNOS[g.turno].h, '']; }).concat(vi.map(function (v) { return [v.fecha + (v.hora || ''), lunFecha_(v.fecha) + (v.hora ? ', ' + v.hora : '') + ': visita a ' + avDir_(v.prop), v.quien || '']; })).sort(function (x, y) { return x[0] < y[0] ? -1 : 1; }).map(function (x) { return [x[1], x[2]]; });
     var h = []; if (q) h.push([q === 1 ? '1 consulta en la última semana' : q + ' consultas en la última semana', va ? (va === 1 ? 'Mostraste 1 propiedad.' : 'Mostraste ' + va + ' propiedades.') : 'Todavía no hay visitas anotadas: contactalas desde la plataforma, con el mensaje ya escrito.']);
     if (vm.length) h.push([vm.length === 1 ? 'Vence una autorización' : 'Vencen ' + vm.length + ' autorizaciones', vm.map(function (p) { return avDir_(p.dir) + ' (' + dmA(vence(p)) + ')'; }).join(', ')]); if (sinC.length) h.push([sinC.length === 1 ? '1 propiedad sin consultas en 30 días' : sinC.length + ' propiedades sin consultas en 30 días', sinC.slice(0, 5).map(function (p) { return avDir_(p.dir); }).join(', ') + '. Vale la pena hablar del precio con el propietario.']);
     var sr = res.filter(function (r) { return r.estado === 'aceptada' && !r.fechaFirma && (r.asesorIds || []).indexOf(id) >= 0; }); if (sr.length) h.push([sr.length === 1 ? 'Falta la fecha de firma' : 'Faltan ' + sr.length + ' fechas de firma', sr.map(function (r) { return avDir_(r.propiedad); }).join(', ')]);
     if (!ag.length && !h.length) return; var pn = String(a.nombre || a.apodo || '').split(' ')[0]; n++;
     if (soloAMi) { if (n > 2) return; m = yo; }
-    MailApp.sendEmail({ to: m, name: 'Juntos Gestión', subject: (soloAMi ? '[Prueba] ' : '') + 'Tu semana' + (ag.length ? ': ' + (fr.length ? fr.length + (fr.length === 1 ? ' firma' : ' firmas') : gu.length ? 'tenés guardia' : ag.length + (ag.length === 1 ? ' visita' : ' visitas')) : q ? ': ' + q + (q === 1 ? ' consulta' : ' consultas') + ' para seguir' : ''), htmlBody: lunHtml_('Hola' + (pn ? ' ' + pn : '') + ', esto tenés esta semana', 'Del ' + dmA(hoy) + ' al ' + dmA(dom), [], [lunSec_('En agenda', ag), lunSec_('Para mover', h)], 'Entrar a mi portal'), body: 'Tu semana está en ' + LINK_PLATAFORMA });
+    MailApp.sendEmail({ to: m, name: 'Juntos Gestión', subject: (soloAMi ? '[Prueba] ' : '') + 'Tu semana' + (ag.length ? ': ' + (gu.length ? 'tenés guardia' : ag.length + (ag.length === 1 ? ' visita' : ' visitas')) : q ? ': ' + q + (q === 1 ? ' consulta' : ' consultas') + ' para seguir' : ''), htmlBody: lunHtml_('Hola' + (pn ? ' ' + pn : '') + ', esto tenés esta semana', 'Del ' + dmA(hoy) + ' al ' + dmA(dom), [], [lunSec_('En agenda', ag), lunSec_('Para mover', h)], 'Entrar a mi portal'), body: 'Tu semana está en ' + LINK_PLATAFORMA });
   });
   console.log('Resumen del lunes: oficina (' + T.length + ') y ' + n + ' asesores');
 }
