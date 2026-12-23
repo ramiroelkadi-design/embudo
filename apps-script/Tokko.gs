@@ -334,9 +334,9 @@ function rbTrabaja_() {
 }
 /* lo que la plataforma deja anotado para hacer ya: el usuario de Tokko, algo aprobado, un aviso al celular. Se mira cada minuto */
 function colaPedido_() { return { url: base_().replace(/\/documents\/$/, '/documents:runQuery'), method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, payload: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'cola' }], orderBy: [{ field: { fieldPath: 't' } }], limit: 25 } }) }; }
-function colaBorra_(L) { if (L.length) pedir_(base_().replace(/\/documents\/$/, '/documents:commit'), { method: 'post', payload: JSON.stringify({ writes: L.map(function (x) { return { delete: 'projects/' + PROJECT_ID + '/databases/(default)/documents/cola/' + x.id }; }) }) }); }
+function colaBorra_(L) { if (L.length) pedir_(base_().replace(/\/documents\/$/, '/documents:commit'), { method: 'post', payload: JSON.stringify({ writes: L.map(function (x) { return { delete: x._doc }; }) }) }); }
 function colaHace_(r) {
-  var L = []; try { L = JSON.parse(r.getContentText()).filter(function (x) { return x.document; }).map(function (x) { return doc_(x.document); }); } catch (e) { return; } if (!L.length) return;
+  var L = []; try { L = JSON.parse(r.getContentText()).filter(function (x) { return x.document; }).map(function (x) { var o = doc_(x.document); o._doc = x.document.name; return o; }); } catch (e) { return; } if (!L.length) return;   // ojo: «id» es de lo que hay que mirar, no del pedido
   colaBorra_(L); /* primero se sacan: si algo falla, no se repite todos los minutos */ var tk = false;
   L.forEach(function (x) { try { if (x.k === 'cred') rbConecta_(x); else if (x.k === 'tk') tk = true; else if (x.k === 'push') pushCola_(x); else if (x.k === 'avd') CacheService.getScriptCache().remove('avDisp'); else if (x.k === 'apr' || x.k === 'ret') avPedido_(x); } catch (e) { console.warn('Cola ' + x.k + ': ' + e.message); } });
   if (tk) rbTrabaja_();
