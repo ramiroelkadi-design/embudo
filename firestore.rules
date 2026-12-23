@@ -48,17 +48,23 @@ service cloud.firestore {
     }
 
     match /portal/{asesorId} {
-      allow read: if request.auth != null
-        && exists(accesoAsesor())
-        && get(accesoAsesor()).data.asesorId == asesorId;
+      allow read: if esAsesor() && miAsesorId() == asesorId;
     }
 
     // 3) TASACIONES DE LOS ASESORES: cada asesor ve y edita solo las suyas.
     function miAsesorId() {
       return get(accesoAsesor()).data.asesorId;
     }
-    function esAsesor() {
+    function conAcceso() {
       return request.auth != null && exists(accesoAsesor());
+    }
+    function esAsesor() {
+      return conAcceso() && get(accesoAsesor()).data.get('mundo', '') == '';
+    }
+    // USUARIO DE PRUEBA: entra a una copia aparte, con datos inventados, y puede hacer de todo ahí adentro. De la oficina solo lee
+    // lo que hace falta para simular: los modelos de documentos, la base de comparables y la clave de la IA de los asesores.
+    match /mundos/{m}/{document=**} {
+      allow read, write: if conAcceso() && get(accesoAsesor()).data.get('mundo', '') == m;
     }
     match /tasaciones/{id} {
       allow read, delete: if esAsesor() && resource.data.ase == miAsesorId();
@@ -96,11 +102,11 @@ service cloud.firestore {
     }
     // Base de comparables que publica la oficina (vendidas y publicadas) y textos del informe.
     match /tasbase/{doc} {
-      allow read: if esAsesor();
+      allow read: if conAcceso();
     }
     // Clave de la IA para asesores: solo existe si la oficina la habilita en Tasaciones → Textos del informe.
     match /ajustes/iaAse {
-      allow read: if esAsesor();
+      allow read: if conAcceso();
     }
     // Claves públicas de la tarea automática: con ellas cada teléfono activa sus avisos.
     match /ajustes/llaves {
@@ -179,7 +185,7 @@ service cloud.firestore {
 
     // DOCUMENTOS: los modelos de la oficina los puede leer cualquier asesor; los cambia solo la oficina.
     match /modelos/{id} {
-      allow read: if esAsesor();
+      allow read: if conAcceso();
     }
     // Carpetas de documentos (autorizaciones, reservas y contratos que arma un asesor): cada uno ve y edita solo las suyas.
     match /papeles/{id} {
@@ -212,15 +218,15 @@ service cloud.firestore {
     // 4) BOTÓN «ENVIAR A JUNTOS»: cada computadora tiene un buzón con clave secreta.
     //    El botón deja ahí el aviso (sin iniciar sesión) y la plataforma abierta lo toma y lo borra.
     match /buzonKeys/{token} {
-      allow create: if esAsesor() && request.resource.data.ase == miAsesorId();
-      allow read: if esAsesor() && resource.data.ase == miAsesorId();
+      allow create: if conAcceso() && request.resource.data.ase == miAsesorId();
+      allow read: if conAcceso() && resource.data.ase == miAsesorId();
     }
     match /buzon/{token}/items/{id} {
       allow create: if exists(/databases/$(database)/documents/buzonKeys/$(token))
         && request.resource.data.keys().hasOnly(['d', 't'])
         && request.resource.data.d is string
         && request.resource.data.d.size() < 300000;
-      allow read, delete: if esAsesor()
+      allow read, delete: if conAcceso()
         && get(/databases/$(database)/documents/buzonKeys/$(token)).data.ase == miAsesorId();
     }
 

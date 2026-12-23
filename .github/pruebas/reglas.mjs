@@ -5,7 +5,7 @@ const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 const token = (uid, email) => { const t = Math.floor(Date.now() / 1000); return `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ iss: 'https://securetoken.google.com/' + P, aud: P, sub: uid, user_id: uid, email, email_verified: true, auth_time: t, iat: t, exp: t + 3600, firebase: { sign_in_provider: 'password', identities: {} } })}.`; };
 const val = v => v === null ? { nullValue: null } : typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) } : Array.isArray(v) ? { arrayValue: { values: v.map(val) } } : { mapValue: { fields: campos(v) } };
 const campos = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, val(v)]));
-const QUIEN = { admin: 'owner', oficina: token('of', 'oficina@prueba.test'), recepcion: token('re', 'recepcion@prueba.test'), ana: token('ua', 'ana@prueba.test'), beto: token('ub', 'beto@prueba.test'), ajeno: token('ux', 'ajeno@prueba.test'), nadie: '' };
+const QUIEN = { admin: 'owner', oficina: token('of', 'oficina@prueba.test'), recepcion: token('re', 'recepcion@prueba.test'), ana: token('ua', 'ana@prueba.test'), beto: token('ub', 'beto@prueba.test'), ajeno: token('ux', 'ajeno@prueba.test'), prueba: token('up', 'Oficina+prueba@prueba.test'), nadie: '' };
 async function pide(quien, met, ruta, cuerpo) { const r = await fetch(RAIZ + ruta, { method: met, headers: Object.assign({ 'Content-Type': 'application/json' }, QUIEN[quien] ? { Authorization: 'Bearer ' + QUIEN[quien] } : {}), body: cuerpo ? JSON.stringify(cuerpo) : undefined }); const t = await r.text(); if (!r.ok && r.status !== 403 && r.status !== 404) throw new Error(met + ' ' + ruta + ' → ' + r.status + ' ' + t.slice(0, 200)); return r.status; }
 const poner = (q, ruta, o) => pide(q, 'PATCH', '/' + ruta, { fields: campos(o) }), leer = (q, ruta) => pide(q, 'GET', '/' + ruta), sacar = (q, ruta) => pide(q, 'DELETE', '/' + ruta);
 const lista = (q, col, ase) => pide(q, 'POST', ':runQuery', { structuredQuery: Object.assign({ from: [{ collectionId: col }] }, ase ? { where: { fieldFilter: { field: { fieldPath: 'ase' }, op: 'EQUAL', value: { stringValue: ase } } } } : {}) });
@@ -147,6 +147,28 @@ await debe('el asesor borra una de otro', false, () => sacar('ana', 'papeles/suy
 await debe('el asesor borra la suya', true, () => sacar('ana', 'papeles/n1'));
 await debe('recepción abre una carpeta', false, () => leer('recepcion', 'papeles/mia'));
 for (const c of ['modelos/m1', 'papeles/mia']) { await debe('alguien sin acceso lee ' + c.split('/')[0], false, () => leer('ajeno', c)); await debe('sin iniciar sesión lee ' + c.split('/')[0], false, () => leer('nadie', c)); }
+
+console.log('\n— Usuario de prueba');
+for (const [k, v] of Object.entries({ 'accesos/oficina+prueba@prueba.test': { asesorId: 'prueba', mundo: 'prueba' }, 'mundos/prueba/reservas/r1': { x: 1 }, 'mundos/prueba/candidatos/k1/notas/n1': { x: 1 }, 'mundos/otro/reservas/r1': { x: 1 }, 'portal/prueba': { x: 1 }, 'portal/a1': { x: 1 }, 'tasbase/base': { x: 1 },
+  'ajustes/iaAse': { x: 1 }, 'tasaciones/tp': { ase: 'prueba' }, 'cargas/cp': { ase: 'prueba', estado: 'borrador' } })) await poner('admin', k, v);
+await debe('lee en su copia', true, () => leer('prueba', 'mundos/prueba/reservas/r1'));
+await debe('guarda en su copia', true, () => poner('prueba', 'mundos/prueba/cargas/c1', { ase: 'prueba', estado: 'aprobada' }));
+await debe('lista su copia', true, () => leer('prueba', 'mundos/prueba/cargas'));
+await debe('lee una nota de su copia', true, () => leer('prueba', 'mundos/prueba/candidatos/k1/notas/n1'));
+await debe('borra en su copia', true, () => sacar('prueba', 'mundos/prueba/cargas/c1'));
+await debe('lee otra copia', false, () => leer('prueba', 'mundos/otro/reservas/r1'));
+for (const c of ['modelos/m1', 'tasbase/base', 'ajustes/iaAse', 'accesos/oficina+prueba@prueba.test']) await debe('lee ' + c.split('/').slice(0, c[1] === 'j' ? 2 : 1).join('/'), true, () => leer('prueba', c));
+for (const c of ['modelos/m1', 'tasbase/base', 'ajustes/iaAse', 'accesos/oficina+prueba@prueba.test']) await debe('cambia ' + c.split('/').slice(0, c[1] === 'j' ? 2 : 1).join('/'), false, () => poner('prueba', c, { x: 2 }));
+for (const c of ['reservas/r1', 'cierres/z1', 'captaciones/k1', 'ajustes/gestion', 'ajustes/llaves', 'honorarios/2026', 'uso/a1_2026-12-22', 'guardias/g1', 'portal/prueba', 'portal/a1', 'tasaciones/tp', 'cargas/cp', 'tkfichas/100', 'consultas/c1', 'papeles/suya', 'accesos/ana@prueba.test'])
+  await debe('lee de verdad ' + c, false, () => leer('prueba', c));
+for (const [c, v] of [['cargas/xp', { ase: 'prueba', estado: 'borrador' }], ['tasaciones/xp', { ase: 'prueba' }], ['guardias/xp', { aseId: 'prueba' }], ['retiros/xp', { ase: 'prueba' }], ['papeles/xp', { ase: 'prueba' }], ['cola/xp', { k: 'avd', id: 'x', t: hoyT }], ['dispositivos/xp', { a: 'prueba', s: 'x' }], ['uso/prueba_2026-12-22', { asesorId: 'prueba', fecha: '2026-12-22' }], ['dia/prueba', { x: 1 }], ['actividad/xp', { ase: 'prueba' }]])
+  await debe('guarda de verdad en ' + c.split('/')[0], false, () => poner('prueba', c, v));
+await debe('conecta el botón de los portales', true, () => poner('prueba', 'buzonKeys/bp', { ase: 'prueba' }));
+await debe('conecta el botón a nombre de otro', false, () => poner('prueba', 'buzonKeys/bq', { ase: 'a1' }));
+await debe('la oficina entra a la copia de prueba', true, () => leer('oficina', 'mundos/prueba/reservas/r1'));
+await debe('la oficina guarda en la copia de prueba', true, () => poner('oficina', 'mundos/prueba/ajustes/gestion', { x: 1 }));
+for (const q of ['ana', 'recepcion', 'ajeno', 'nadie']) await debe(q + ' entra a la copia de prueba', false, () => leer(q, 'mundos/prueba/reservas/r1'));
+await debe('un asesor se pasa solo a la prueba', false, () => poner('ana', 'accesos/ana@prueba.test', { asesorId: 'a1', mundo: 'prueba' }));
 
 console.log('\n— Lo demás');
 for (const c of ['reservas/r1', 'cierres/z1', 'captaciones/k1', 'ajustes/gestion', 'honorarios/2026', 'uso/a1_2026-12-22']) await debe('el asesor lee ' + c.split('/')[0], false, () => leer('ana', c));

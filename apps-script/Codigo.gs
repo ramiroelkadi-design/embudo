@@ -382,6 +382,7 @@ function respaldoDiario_() {
   cols.forEach(function (c) {
     if (c === 'cararch') return;   // fotos y archivos de las cargas: son temporales, hasta que la propiedad está en Tokko
     if (c === 'modelos') return;   // los Word de los modelos pesan mucho para el .json: van aparte, en respaldoModelos_
+    if (c === 'mundos') return;   // la copia del usuario de prueba: datos inventados
     var docs = listaCruda_(c); datos[c] = docs; n += docs.length;
     docs.slice(0, 25).forEach(function (d) {
       try { (pedir_(base_() + c + '/' + d.id + ':listCollectionIds', { method: 'post', payload: JSON.stringify({ pageSize: 100 }) }).collectionIds || []).forEach(function (s) { subs[s] = 1; }); } catch (e) {}
@@ -389,7 +390,7 @@ function respaldoDiario_() {
   });
   Object.keys(subs).forEach(function (s) {
     var r = pedir_(raiz + ':runQuery', { method: 'post', payload: JSON.stringify({ structuredQuery: { from: [{ collectionId: s, allDescendants: true }] } }) });
-    var L = (Array.isArray(r) ? r : []).filter(function (x) { return x.document; }).map(function (x) { var o = doc_(x.document); o._ruta = x.document.name.split('/documents/')[1]; return o; });
+    var L = (Array.isArray(r) ? r : []).filter(function (x) { return x.document && x.document.name.indexOf('/documents/mundos/') < 0; }).map(function (x) { var o = doc_(x.document); o._ruta = x.document.name.split('/documents/')[1]; return o; });
     datos['*/' + s] = L; n += L.length;
   });
   var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
