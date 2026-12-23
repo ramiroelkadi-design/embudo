@@ -333,7 +333,7 @@ function colaBorra_(L) { if (L.length) pedir_(base_().replace(/\/documents\/$/, 
 function colaHace_(r) {
   var L = []; try { L = JSON.parse(r.getContentText()).filter(function (x) { return x.document; }).map(function (x) { var o = doc_(x.document); o._doc = x.document.name; return o; }); } catch (e) { return; } if (!L.length) return;   // ojo: «id» es de lo que hay que mirar, no del pedido
   colaBorra_(L); /* primero se sacan: si algo falla, no se repite todos los minutos */ var tk = false;
-  L.forEach(function (x) { try { if (x.k === 'cred') rbConecta_(x); else if (x.k === 'tk') tk = true; else if (x.k === 'push') pushCola_(x); else if (x.k === 'avd') CacheService.getScriptCache().remove('avDisp'); else if (x.k === 'apr' || x.k === 'ret') avPedido_(x); else if (x.k === 'leg') legDrive_(x.id); } catch (e) { console.warn('Cola ' + x.k + ': ' + e.message); } });
+  L.forEach(function (x) { try { if (x.k === 'cred') rbConecta_(x); else if (x.k === 'tk') tk = true; else if (x.k === 'push') pushCola_(x); else if (x.k === 'avd') CacheService.getScriptCache().remove('avDisp'); else if (x.k === 'apr' || x.k === 'ret' || x.k === 'des') avPedido_(x); else if (x.k === 'leg') legDrive_(x.id); } catch (e) { console.warn('Cola ' + x.k + ': ' + e.message); } });
   if (tk) rbTrabaja_();
 }
 /* el usuario que se escribió en la plataforma: se abre, se prueba y queda guardado acá */

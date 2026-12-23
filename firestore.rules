@@ -143,7 +143,8 @@ service cloud.firestore {
         pedido().k == 'avd'
         || (pedido().k in ['tk', 'apr'] && get(/databases/$(database)/documents/cargas/$(pedido().id)).data.ase == miAsesorId())
         || (pedido().k == 'ret' && get(/databases/$(database)/documents/retiros/$(pedido().id)).data.ase == miAsesorId())
-        || (pedido().k == 'leg' && get(/databases/$(database)/documents/legajos/$(pedido().id)).data.ase == miAsesorId()));
+        || (pedido().k == 'leg' && get(/databases/$(database)/documents/legajos/$(pedido().id)).data.ase == miAsesorId())
+        || (pedido().k == 'des' && get(/databases/$(database)/documents/destacados/$(pedido().id)).data.ase == miAsesorId()));
     }
     // TELÉFONOS QUE RECIBEN AVISOS: cada uno maneja los suyos.
     match /dispositivos/{id} {
@@ -219,6 +220,20 @@ service cloud.firestore {
       allow read: if esAsesor() && resource.data.ase == miAsesorId();
       allow create: if esAsesor() && request.resource.data.ase == miAsesorId();
       allow update: if esAsesor() && resource.data.ase == miAsesorId() && request.resource.data.ase == miAsesorId();
+    }
+
+    // DESTACADOS EN LOS PORTALES: el asesor los pide para sus propiedades y puede cancelar lo que pidió. Ponerlos, renovarlos y cobrarlos es de la oficina.
+    match /destacados/{id} {
+      function pide() { return request.resource.data; }
+      function propia(tid) {
+        return get(/databases/$(database)/documents/captaciones/$('tk' + string(tid))).data.get('ase', '') == miAsesorId()
+          || get(/databases/$(database)/documents/captaciones/$('tk' + string(tid))).data.aseM.a == miAsesorId();
+      }
+      allow read: if esAsesor() && resource.data.ase == miAsesorId();
+      allow create: if esAsesor() && pide().ase == miAsesorId() && pide().estado == 'pendiente' && pide().tipo in ['nuevo', 'pasa', 'sigue', 'saca']
+        && !pide().keys().hasAny(['desde', 'hasta', 'movs', 'respT', 'respPor']) && propia(pide().tid);
+      allow update: if esAsesor() && resource.data.ase == miAsesorId() && resource.data.estado == 'pendiente' && pide().estado == 'cancelado'
+        && pide().diff(resource.data).affectedKeys().hasOnly(['estado', 'actualizado', 'editor', 'editorNombre']);
     }
 
     // GUARDIAS: los asesores ven todas y se anotan o se dan de baja solo a sí mismos.

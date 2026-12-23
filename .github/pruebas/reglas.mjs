@@ -8,6 +8,7 @@ const campos = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, val
 const QUIEN = { admin: 'owner', oficina: token('of', 'oficina@prueba.test'), recepcion: token('re', 'recepcion@prueba.test'), ana: token('ua', 'ana@prueba.test'), beto: token('ub', 'beto@prueba.test'), ajeno: token('ux', 'ajeno@prueba.test'), prueba: token('up', 'Oficina+prueba@prueba.test'), nadie: '' };
 async function pide(quien, met, ruta, cuerpo) { const r = await fetch(RAIZ + ruta, { method: met, headers: Object.assign({ 'Content-Type': 'application/json' }, QUIEN[quien] ? { Authorization: 'Bearer ' + QUIEN[quien] } : {}), body: cuerpo ? JSON.stringify(cuerpo) : undefined }); const t = await r.text(); if (!r.ok && r.status !== 403 && r.status !== 404) throw new Error(met + ' ' + ruta + ' → ' + r.status + ' ' + t.slice(0, 200)); return r.status; }
 const poner = (q, ruta, o) => pide(q, 'PATCH', '/' + ruta, { fields: campos(o) }), leer = (q, ruta) => pide(q, 'GET', '/' + ruta), sacar = (q, ruta) => pide(q, 'DELETE', '/' + ruta);
+const cambiar = (q, ruta, o) => pide(q, 'PATCH', '/' + ruta + '?' + Object.keys(o).map((k) => 'updateMask.fieldPaths=' + k).join('&'), { fields: campos(o) });
 const lista = (q, col, ase) => pide(q, 'POST', ':runQuery', { structuredQuery: Object.assign({ from: [{ collectionId: col }] }, ase ? { where: { fieldFilter: { field: { fieldPath: 'ase' }, op: 'EQUAL', value: { stringValue: ase } } } } : {}) });
 let n = 0, mal = 0;
 async function debe(que, puede, hace) { const s = await hace(), ok = (s !== 403) === puede; n++; if (!ok) mal++; console.log((ok ? 'ok   ' : 'MAL  ') + (puede ? 'puede     ' : 'no puede  ') + que + (ok ? '' : '  (respondió ' + s + ')')); }
@@ -170,6 +171,22 @@ await debe('el asesor baja un papel suyo', true, () => leer('ana', 'cararch/dl_0
 await debe('el asesor quita un papel mientras carga la propiedad', true, () => sacar('ana', 'cararch/dm_0')); await debe('el asesor borra un papel de una que ya está en Tokko', false, () => sacar('ana', 'cararch/dt_0')); await debe('el asesor borra un papel de la carpeta', false, () => sacar('ana', 'cararch/dl_0')); await debe('el asesor borra una foto suya', true, () => sacar('ana', 'cararch/ft_0'));
 await debe('el asesor sube un papel suyo', true, () => poner('ana', 'cararch/dn_0', { ase: 'a1', car: 'tk100', k: 'doc', d: 'x' })); await debe('el asesor cambia un papel ya subido', false, () => poner('ana', 'cararch/dl_0', { ase: 'a1', car: 'tk100', k: 'doc', d: 'y' }));
 await debe('el asesor pide la copia de los suyos', true, () => poner('ana', 'cola/cl1', { k: 'leg', id: 'tk100', t: hoyT })); await debe('el asesor pide la copia de los de otro', false, () => poner('ana', 'cola/cl2', { k: 'leg', id: 'tk500', t: hoyT }));
+
+console.log('\n— Destacados en los portales');
+for (const [k, v] of Object.entries({ 'destacados/p1': { ase: 'a1', tid: 100, estado: 'pendiente', tipo: 'nuevo' }, 'destacados/p2': { ase: 'a1', tid: 100, estado: 'pendiente', tipo: 'nuevo' }, 'destacados/v1': { ase: 'a1', tid: 100, estado: 'activo', hasta: '2027-01-20' }, 'destacados/o1': { ase: 'b1', tid: 500, estado: 'pendiente', tipo: 'nuevo' } })) await poner('admin', k, v);
+const pideD = (x) => ({ ase: 'a1', tid: 100, tipo: 'nuevo', p: 'z', n: 'super', estado: 'pendiente', ...x });
+await debe('el asesor pide destacar una suya', true, () => poner('ana', 'destacados/n1', pideD({})));
+await debe('el asesor pide destacar una que le pasó la oficina', true, () => poner('ana', 'destacados/n2', pideD({ tid: 501 })));
+await debe('el asesor pide destacar una de otro', false, () => poner('ana', 'destacados/n3', pideD({ tid: 500 })));
+await debe('el asesor pide a nombre de otro', false, () => poner('ana', 'destacados/n4', pideD({ ase: 'b1', tid: 500 })));
+await debe('el asesor lo deja puesto sin la oficina', false, () => poner('ana', 'destacados/n5', pideD({ estado: 'activo' })));
+await debe('el asesor lo pide con fecha puesta por él', false, () => poner('ana', 'destacados/n6', pideD({ hasta: '2028-01-01' })));
+await debe('el asesor cancela lo que pidió', true, () => cambiar('ana', 'destacados/p1', { estado: 'cancelado', actualizado: hoyT }));
+await debe('el asesor se lo aprueba solo', false, () => cambiar('ana', 'destacados/p2', { estado: 'activo' }));
+await debe('el asesor estira la fecha de uno puesto', false, () => cambiar('ana', 'destacados/v1', { hasta: '2028-01-01' }));
+await debe('el asesor ve los suyos', true, () => lista('ana', 'destacados', 'a1')); await debe('el asesor ve los de todos', false, () => lista('ana', 'destacados')); await debe('el asesor borra uno', false, () => sacar('ana', 'destacados/v1'));
+await debe('la oficina lo deja puesto', true, () => cambiar('oficina', 'destacados/p2', { estado: 'activo', hasta: '2027-01-23' })); await debe('recepción ve los pedidos', false, () => leer('recepcion', 'destacados/v1')); await debe('sin iniciar sesión ve los pedidos', false, () => leer('nadie', 'destacados/v1'));
+await debe('el asesor avisa de lo que pidió', true, () => poner('ana', 'cola/cd1', { k: 'des', id: 'n1', t: hoyT })); await debe('el asesor avisa de lo de otro', false, () => poner('ana', 'cola/cd2', { k: 'des', id: 'o1', t: hoyT }));
 
 console.log('\n— Usuario de prueba');
 for (const [k, v] of Object.entries({ 'accesos/oficina+prueba@prueba.test': { asesorId: 'prueba', mundo: 'prueba' }, 'mundos/prueba/reservas/r1': { x: 1 }, 'mundos/prueba/candidatos/k1/notas/n1': { x: 1 }, 'mundos/otro/reservas/r1': { x: 1 }, 'portal/prueba': { x: 1 }, 'portal/a1': { x: 1 }, 'tasbase/base': { x: 1 },

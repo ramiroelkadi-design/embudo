@@ -4,9 +4,9 @@
    los números de la oficina, ni sale por mail, ni llega a Tokko. Personas, teléfonos y operaciones son inventados. */
 window.JuntosPrueba = async function (X) {
   'use strict';
-  var VER = 2, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
+  var VER = 3, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
   var hoy = X.hoy(), anio = +hoy.slice(0, 4);
-  var COLS = ['asesores', 'candidatos', 'reservas', 'cierres', 'movimientos', 'captaciones', 'guardias', 'tasaciones', 'prelistings', 'actividad', 'consultas', 'llamados', 'cargas', 'cararch', 'legajos', 'papeles', 'retiros', 'resseg', 'dia', 'propis', 'negocio', 'tkfichas', 'tkdatos', 'planes', 'equipo', 'portal', 'duenos', 'dispositivos', 'cola', 'adjuntos', 'tasfotos', 'ajustes', 'honorarios', 'uso', 'accesos'];
+  var COLS = ['asesores', 'candidatos', 'reservas', 'cierres', 'movimientos', 'captaciones', 'guardias', 'tasaciones', 'prelistings', 'actividad', 'consultas', 'llamados', 'cargas', 'cararch', 'legajos', 'destacados', 'papeles', 'retiros', 'resseg', 'dia', 'propis', 'negocio', 'tkfichas', 'tkdatos', 'planes', 'equipo', 'portal', 'duenos', 'dispositivos', 'cola', 'adjuntos', 'tasfotos', 'ajustes', 'honorarios', 'uso', 'accesos'];
 
   /* ---------- fechas y ayudas ---------- */
   function D(n) { return X.masDias(hoy, n); }
@@ -91,6 +91,9 @@ window.JuntosPrueba = async function (X) {
       p('captaciones/tk' + x[0], Object.assign(capta(j, x[7], { precios: pr }), { alta: D(-x[13]), primeraVez: D(-x[13]) })); p('tkfichas/' + x[0], { ase: x[7], st: 2, t: I(0, '06:00'), j: JSON.stringify(j) });
     });
     var E = {}; PRO.forEach(function (x, i) { var v = Math.round(x[13] * (6 + x[14] * 4)); E[x[0]] = { z: { e: v * 11, v: v, i: Math.round(x[14] * x[13] / 14), f: i % 4, w: Math.round(x[14] * x[13] / 25), s: 1, pf: ['Bajo', 'Medio', 'Alto'][Math.min(2, Math.floor(x[14] / 3))], sv: 240 + i * 20, si: 8 }, m: { v: Math.round(v * 0.7), i: Math.round(x[14] * x[13] / 30), w: Math.round(x[14] * x[13] / 30) } }; });
+    /* avisos destacados: uno por terminar, uno pedido y uno que solo figura en Tokko */
+    [99000003, 99000005, 99000010].forEach(function (t) { E[t].z.n = 'Super Destacado'; }); function des(k, t, ase, est, x) { var y = PRO.filter(function (z) { return z[0] === t; })[0]; p('destacados/' + k, Object.assign({ ase: ase, aseNom: ASE[ase], tid: t, prop: X.carDir(carDePro(y)).split(',')[0], tipo: 'nuevo', p: 'z', n: 'super', ref: '', deTid: null, deProp: '', nota: '', estado: est, creado: I(-27), por: ASE[ase] }, x)); }
+    des('d1', 99000003, YO, 'activo', { desde: D(-26), hasta: D(4), respT: I(-26), respPor: 'Vero', movs: [] }); des('d2', 99000005, 'a1', 'activo', { desde: D(-9), hasta: D(21), respT: I(-9), respPor: 'Vero', movs: [] }); des('d3', 99000009, 'a3', 'pendiente', { n: 'dest', creado: I(0, '08:40'), nota: 'El dueño quiere darle un empujón antes de las fiestas.' });
     p('tkdatos/stats', { t: I(-1, '14:20'), por: 'Modo prueba', j: JSON.stringify(E) }); p('tkdatos/estados', { t: I(0, '06:00'), j: JSON.stringify(PRO.reduce(function (m, x) { m[x[0]] = 2; return m; }, {})) });
     /* consultas */
     var NOM = ['Virginia Robles', 'Damián Ibarra', 'Alejandra Núñez', 'Sofía Peralta', 'Lucas Bustos', 'Fernando Lago', 'Mercedes Quiroga', 'Laura Benítez', 'Iván Barrios', 'Juan Manuel Vera', 'Paula Godoy', 'Esteban Luna'], POR = ['Zonaprop', 'Mercadolibre', 'Argenprop', 'Zonaprop', 'Proppit'], C = {};
@@ -120,7 +123,7 @@ window.JuntosPrueba = async function (X) {
       [96, 'Juramento 2900', 'Belgrano', 'CABA', 'venta', 310000, 'comprador', [['a2', 1]], 1], [118, 'Hipólito Yrigoyen 900', 'Florida', 'PBA', 'venta', 118000, 'ambas', [['a5', 1]], 1], [150, 'Arenales 2400', 'Recoleta', 'CABA', 'venta', 265000, 'vendedor', [['a1', 1]], 1], [185, 'Las Heras 1700', 'La Lucila', 'PBA', 'venta', 350000, 'ambas', [['a2', 1]], 1], [220, 'Mitre 640', 'Munro', 'PBA', 'venta', 84000, 'ambas', [['a5', 1]], 1], [262, 'Costa Rica 4500', 'Palermo', 'CABA', 'venta', 155000, 'vendedor', [['a1', 1]], 1]].forEach(function (c, i) {
       var f = D(-c[0]); p('cierres/c' + i, X.calc({ fecha: f, fechaReserva: D(-c[0] - 38), operacion: c[4], puntas: c[6], compartida: 'no', direccion: c[1], localidad: c[2], juris: c[3], moneda: 'U$S', valor: c[5], pctVend: 0.03, pctComp: 0.04, asesores: c[7].map(function (a) { return { id: a[0], parte: a[1], split: SPL[a[0]] }; }), anio: +f.slice(0, 4), mes: +f.slice(5, 7), liquidado: !!c[8], liquidadoEl: c[8] ? D(-c[0] + 3) : '', facturado: !!c[8], bluesoft: c[8] ? { t: D(-c[0] + 2), por: 'Andrea' } : null, creado: I(-c[0]) }));
     });
-    [['liquidacion', -46, 'U$S', 1296, 'Zapiola 2100 Piso 1 · comisión U$S 1.296', 'c1'], ['pago-of', -46, 'U$S', 1296, 'Pago de la liquidación · Zapiola 2100 Piso 1', 'c1'], ['fotos', -20, '$', 45000, 'Rawson 2100'], ['destacado', -12, '$', 32000, 'España 1520'], ['pago-as', -5, '$', 45000, 'Transferencia']].forEach(function (m, i) { p('movimientos/m' + i, Object.assign({ asesorId: YO, concepto: m[0], fecha: D(m[1]), moneda: m[2], monto: m[3], detalle: m[4], creado: I(m[1]) }, m[5] ? { cierreId: m[5] } : {})); });
+    [['liquidacion', -46, 'U$S', 1296, 'Zapiola 2100 Piso 1 · comisión U$S 1.296', 'c1'], ['pago-of', -46, 'U$S', 1296, 'Pago de la liquidación · Zapiola 2100 Piso 1', 'c1'], ['fotos', -20, '$', 45000, 'Rawson 2100'], ['superdestacado', -26, '$', 58000, 'España 1520'], ['pago-as', -5, '$', 45000, 'Transferencia']].forEach(function (m, i) { p('movimientos/m' + i, Object.assign({ asesorId: YO, concepto: m[0], fecha: D(m[1]), moneda: m[2], monto: m[3], detalle: m[4], creado: I(m[1]) }, m[5] ? { cierreId: m[5] } : {})); });
     /* guardias: unas tomadas y otras libres */
     [[1, 'm', 'a1'], [1, 't', 'a2'], [2, 'm', 'a3'], [2, 't', YO], [4, 'm', 'a5'], [5, 'm', 'a2'], [5, 't', 'a1'], [8, 'm', 'a3']].forEach(function (g) { var f = habil(g[0], g[1]); p('guardias/' + f + '_' + g[1], { fecha: f, turno: g[1], aseId: g[2], nombre: ASE[g[2]], creado: I(-4) }); });
     /* lo que anota el asesor */
@@ -144,9 +147,9 @@ window.JuntosPrueba = async function (X) {
     /* oficina */
     p('planes/induccion', { v: 1, grupos: [{ id: 'g1', nombre: 'Grupo de prueba', fechas: FE, dias: [2, 4], desde: '15:00', hasta: '18:00' }], links: {} });
     ['Eri', 'Vero', 'Rami'].forEach(function (n) { p('equipo/' + n, { email: n.toLowerCase() + '@example.com' }); });
-    var G = { inmobiliarias: [{ n: 'Inmobiliaria del Norte', comp: 2 }, { n: 'Propiedades del Río', comp: 2 }, { n: 'Casa Central', comp: 0 }] }; if (real) Object.keys(real).forEach(function (k) { if (/^(inmobiliarias|estac|razon|domicilio|pie|legal|cot|pctVend|pctComp|costos|feriados|resena)$/.test(k)) G[k] = real[k]; });
+    var G = { inmobiliarias: [{ n: 'Inmobiliaria del Norte', comp: 2 }, { n: 'Propiedades del Río', comp: 2 }, { n: 'Casa Central', comp: 0 }] }; if (real) Object.keys(real).forEach(function (k) { if (/^(inmobiliarias|estac|razon|domicilio|pie|legal|cot|pctVend|pctComp|costos|feriados|resena)$/.test(k)) G[k] = real[k]; }); G.costos = Object.assign({ destacado: { monto: 32000, moneda: '$' }, superdestacado: { monto: 58000, moneda: '$' } }, G.costos || {});
     p('ajustes/inmob', { lista: G.inmobiliarias, t: new Date().toISOString() });
-    p('ajustes/gestion', Object.assign(G, { iibbMig: true, fixIrigoyen: 1, tokkoKey: 'prueba', tokkoT: new Date().toISOString(), tokkoN: PRO.length, cargaAse: true, docAse: true, tkRob: { on: 1, modo: 'todo', u: 'usuario de prueba', t: new Date().toISOString() }, ultimoRespaldo: hoy, pruV: VER, pruF: hoy }));
+    p('ajustes/gestion', Object.assign(G, { iibbMig: true, fixIrigoyen: 1, tokkoKey: 'prueba', tokkoT: new Date().toISOString(), tokkoN: PRO.length, cargaAse: true, docAse: true, desAse: true, tkRob: { on: 1, modo: 'todo', u: 'usuario de prueba', t: new Date().toISOString() }, ultimoRespaldo: hoy, pruV: VER, pruF: hoy }));
     return S;
   }
   async function enTandas(L, n, f) { for (var i = 0; i < L.length; i += n) await Promise.all(L.slice(i, i + n).map(f)); }

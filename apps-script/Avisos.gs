@@ -40,7 +40,19 @@ function avMinuto_() {
     P.forEach(function (x) { if (x.q !== 'con') { L.push(x); return; } (N[x.a] = N[x.a] || []).push(x); });
     Object.keys(N).forEach(function (a) { var G = N[a], k = G.reduce(function (s, x) { return s + (x.k || 1); }, 0); L.push(k === 1 ? G[0] : { a: a, q: 'con', g: 'con', u: 'con', ti: k + ' consultas nuevas', tx: G.map(function (x) { return x.d || ''; }).filter(function (x, i, M) { return x && M.indexOf(x) === i; }).slice(0, 4).join(', ') }); }); pushYa_(L);
   }
-  if (m >= 600 && pr.getProperty('avDia') !== avHoy_()) { pr.setProperty('avDia', avHoy_()); avDiario_(); }
+  if (m >= 600 && pr.getProperty('avDia') !== avHoy_()) { pr.setProperty('avDia', avHoy_()); try { desFin_(); } catch (e) { console.warn('Destacados: ' + e.message); } avDiario_(); }
+}
+/* el día que termina un destacado, un mail a quien los pone: hay que sacarlo en Tokko o seguirlo */
+function desFin_() {
+  var hoy = avHoy_(), F = buscar_('destacados', [['estado', '=', 'activo']]).filter(function (d) { return d.hasta === hoy; }); if (!F.length) return 0;
+  var ped = {}; buscar_('destacados', [['estado', '=', 'pendiente']]).forEach(function (x) { if (x.ref) ped[x.ref] = x.tipo === 'sigue' ? 'Pidió seguir un mes más.' : x.tipo === 'saca' ? 'Pidió sacarlo.' : 'Pidió pasarlo a ' + x.prop + '.'; });
+  desMail_(F.length === 1 ? 'Hoy termina el destacado de ' + F[0].prop : 'Hoy terminan ' + F.length + ' destacados', F.map(function (d) { return d.prop + ' · ' + desTx_(d) + ' · ' + (d.aseNom || asesor_(d.ase).nombre || 'sin asesor') + '. ' + (ped[d.id] || 'No pidió seguirlo.') + '\nhttps://www.tokkobroker.com/property/' + d.tid + '/#tab5'; }).join('\n\n')
+    + '\n\nSi lo sacás en Tokko, tocá «Ya lo saqué» en Captaciones → Destacados. Si queda, «Sigue un mes»: estira la fecha y carga el costo.\n' + LINK_PLATAFORMA);
+  return F.length;
+}
+function desMail_(asunto, cuerpo) {
+  var M = avOfi_('dest').map(function (p) { return mailEq_(AV_EQ_[p.slice(3)] || ''); }).filter(function (m) { return /@/.test(m); });
+  MailApp.sendEmail({ to: M.length ? M.join(',') : Session.getEffectiveUser().getEmail(), name: 'Juntos Gestión', subject: asunto, body: cuerpo });
 }
 /* a las 10: la guardia de mañana. Las firmas, solo a la oficina: la fecha es estimada y cada asesor se agenda la suya */
 function avDiario_() {
@@ -50,6 +62,9 @@ function avDiario_() {
     if (r.estado === 'aceptada') ofi.push(avDir_(r.propiedad));
   });
   if (ofi.length) avOfi_('papeles').forEach(function (p) { L.push({ a: p, q: 'fir', u: 'res', ti: ofi.length === 1 ? 'Firma prevista para mañana: ' + ofi[0] : 'Mañana hay ' + ofi.length + ' firmas previstas', tx: ofi.length === 1 ? 'Si se corre, cambiá la fecha en la reserva.' : ofi.join(', ') }); });
+  /* destacados: 3 días antes al asesor, por si quiere seguir; el día que termina, a quien los pone */
+  var fd = [], da = false; try { da = !!doc_(pedir_(base_() + 'ajustes/gestion')).desAse; } catch (e) {} buscar_('destacados', [['estado', '=', 'activo']]).forEach(function (d) { if (da && d.hasta === avHoy_(3) && d.ase) L.push({ a: d.ase, q: 'car', g: 'des' + d.id, u: 'cap', ti: 'En 3 días termina el destacado de ' + avDir_(d.prop), tx: 'Si querés seguir un mes más, pedilo desde Inicio.' }); if (d.hasta === avHoy_()) fd.push(avDir_(d.prop)); });
+  if (fd.length) avOfi_('dest').forEach(function (p) { L.push({ a: p, q: 'des', g: 'desfin', u: 'dest', ti: fd.length === 1 ? 'Hoy termina el destacado de ' + fd[0] : 'Hoy terminan ' + fd.length + ' destacados', tx: fd.length === 1 ? '' : fd.join(', ') }); });
   /* autorizaciones: 30, 15 y 5 días antes al asesor, y 5 días antes a la oficina */
   var V = {}, of5 = []; [30, 15, 5].forEach(function (n) { V[avHoy_(n)] = n; });
   lista_('dia').forEach(function (d) {
@@ -65,7 +80,7 @@ function avDir_(t) {
     .replace(/[A-ZÁÉÍÓÚÜÑ]{4,}/g, function (w) { return /^[IVXLCDM]+$/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase(); }).slice(0, 46) || 'una propiedad';
 }
 /* quién se ocupa de cada cosa en la oficina: lo mismo que se elige en la plataforma («Quién se ocupa de qué») */
-var AV_QUIEN_ = { aprob: ['rami'], papeles: ['rami'], plata: ['rami', 'eri'], liq: ['eri'], cart: ['rami', 'vero'] };
+var AV_QUIEN_ = { aprob: ['rami'], papeles: ['rami'], plata: ['rami', 'eri'], liq: ['eri'], cart: ['rami', 'vero'], dest: ['vero'] }, AV_EQ_ = { rami: 'Rami', eri: 'Eri', vero: 'Vero', andrea: 'Andrea', conie: 'Conie' };
 function avOfi_(q) { var c = {}; try { c = doc_(pedir_(base_() + 'ajustes/gestion')).hoyQuien || {}; } catch (e) {} return (Array.isArray(c[q]) ? c[q] : AV_QUIEN_[q] || []).map(function (p) { return 'of:' + p; }); }
 
 /* ----- consultas: las nuevas y las de quien vuelve a preguntar ----- */
@@ -79,6 +94,10 @@ function avConsultas_(L) {
 }
 /* ----- lo que queda anotado desde la plataforma ----- */
 function pushCola_(x) { pushA_([{ a: String(x.a || ''), q: String(x.q || ''), u: String(x.u || ''), g: x.g ? String(x.g) : '', ti: String(x.ti || '').slice(0, 90), tx: String(x.tx || '').slice(0, 180) }]); }
+/* destacados en los portales: «el súper destacado en Zonaprop» */
+var DES_N_ = { 'z super': 'súper destacado en Zonaprop', 'z dest': 'destacado en Zonaprop', 'm oro': 'aviso Oro en Mercado Libre', 'm pre': 'aviso Oro Premium en Mercado Libre', 'a super': 'súper destacado en Argenprop', 'a dest': 'destacado en Argenprop' };
+function desTx_(d) { return DES_N_[d.p + ' ' + d.n] || 'destacado en los portales'; }
+function desQue_(d) { var t = desTx_(d); return d.tipo === 'sigue' ? 'seguir un mes más con el ' + t + ' de ' + d.prop : d.tipo === 'saca' ? 'sacar el ' + t + ' de ' + d.prop : d.tipo === 'pasa' ? 'pasar el ' + t + ' de ' + (d.deProp || 'otra propiedad') + ' a ' + d.prop : 'poner ' + d.prop + ' como ' + t; }
 /* un asesor mandó algo a la oficina: el texto se arma acá, con lo que está guardado */
 function avPedido_(x) {
   var id = String(x.id || ''); if (!/^[\w-]{1,60}$/.test(id)) return;
@@ -88,6 +107,11 @@ function avPedido_(x) {
   } else if (x.k === 'ret') {
     var r = doc_(pedir_(base_() + 'retiros/' + id)); if (r.estado !== 'pendiente') return; var f = r.fecha ? String(r.fecha).split('-').reverse().slice(0, 2).join('/') : '';
     pushA_(avOfi_('plata').map(function (p) { return { a: p, q: 'ret', g: 'ret' + id, u: 'res', ti: (r.tipo === 'cambio' ? 'Pedido de cambio: ' : 'Pedido de retiro: ') + avDir_(r.prop), tx: (r.aseNom || 'Un asesor') + (f ? ', para el ' + f : '') + (r.hora ? ' desde las ' + r.hora : '') + (r.monto ? ' · ' + r.monto : '') }; }));
+  } else if (x.k === 'des') {
+    var z = doc_(pedir_(base_() + 'destacados/' + id)); if (z.estado !== 'pendiente') return; var quien = z.aseNom || asesor_(z.ase).nombre || 'La oficina', P = avOfi_('dest'), que = desQue_(z), url = 'https://www.tokkobroker.com/property/';
+    pushA_(P.map(function (p) { return { a: p, q: 'des', g: 'des' + id, u: 'dest', ti: 'Pedido de destacado: ' + avDir_(z.prop), tx: quien + ' pide ' + que + '.' }; }));
+    /* además va un mail: es algo para hacer en Tokko */
+    desMail_('Pedido de destacado: ' + z.prop + ' · ' + quien, quien + ' pide ' + que + '.' + (z.nota ? '\n\nComentario: ' + z.nota : '') + '\n\nSe hace en Tokko, en la ficha de la propiedad, pestaña «Difusión»:\n' + (z.tipo === 'pasa' && z.deTid ? z.deProp + ': ' + url + z.deTid + '/#tab5\n' + z.prop + ': ' : '') + url + z.tid + '/#tab5\n\nCuando esté, tocá «Hecho» en Juntos Gestión → Captaciones → Destacados: queda la fecha de fin y el costo va a la cuenta corriente.\n' + LINK_PLATAFORMA);
   }
 }
 
@@ -176,7 +200,7 @@ function lunHtml_(tit, sub, K, S, boton) {
 function resumenLunes(forzar, soloAMi) {
   var pr = avPr_(), hoy = avHoy_(), ya = new Date(), w = +Utilities.formatDate(ya, ZONA_AR_, 'u'); if (!forzar && (w !== 1 || avMin_() < 510 || avMin_() > 1080 || pr.getProperty('lunes') === hoy)) return; if (!forzar) pr.setProperty('lunes', hoy);
   var conf = doc_(pedir_(base_() + 'ajustes/gestion')), dom = avHoy_(6), sem = avHoy_(-7), en = function (f) { return f && String(f).slice(0, 10) >= hoy && String(f).slice(0, 10) <= dom; }, nom = function (id) { var a = asesor_(id); return a.nombre || a.apodo || ''; }, noms = function (L) { return (L || []).map(nom).filter(Boolean).join(' y '); };
-  var res = lista_('reservas').filter(function (r) { return r.estado === 'aceptada' || r.estado === 'pendiente'; }), cie = buscar_('cierres', [['fecha', '>=', hoy.slice(0, 4) + '-01-01']]), gua = buscar_('guardias', [['fecha', '>=', hoy], ['fecha', '<=', dom]]), caps = buscar_('captaciones', [['estado', '=', 'activa']]), dia = {}, car = buscar_('cargas', [['estado', '=', 'revision']]), ret = buscar_('retiros', [['estado', '=', 'pendiente']]), vis = buscar_('actividad', [['fecha', '>=', sem]]).filter(function (v) { return v.tipo === 'visita'; });
+  var res = lista_('reservas').filter(function (r) { return r.estado === 'aceptada' || r.estado === 'pendiente'; }), cie = buscar_('cierres', [['fecha', '>=', hoy.slice(0, 4) + '-01-01']]), gua = buscar_('guardias', [['fecha', '>=', hoy], ['fecha', '<=', dom]]), caps = buscar_('captaciones', [['estado', '=', 'activa']]), dia = {}, car = buscar_('cargas', [['estado', '=', 'revision']]), ret = buscar_('retiros', [['estado', '=', 'pendiente']]), des = buscar_('destacados', [['estado', '=', 'pendiente']]), vis = buscar_('actividad', [['fecha', '>=', sem]]).filter(function (v) { return v.tipo === 'visita'; });
   lista_('dia').forEach(function (d) { dia[d.id] = d; });
   /* consultas de los últimos 7 y 30 días, por asesor y por propiedad */
   var c7 = {}, porT = {}, f30 = avHoy_(-30), tot7 = 0; [hoy.slice(0, 7), avHoy_(-31).slice(0, 7), f30.slice(0, 7)].filter(function (m, i, L) { return L.indexOf(m) === i; }).forEach(function (m) { buscar_('consultas', [['mes', '=', m]]).forEach(function (d) { Object.keys(d.i || {}).forEach(function (k) { var x; try { x = JSON.parse(d.i[k]); } catch (e) { return; } var f = x.r && x.r.length ? x.r[x.r.length - 1] : x.f; if (f >= sem) { tot7++; if (d.ase) c7[d.ase] = (c7[d.ase] || 0) + 1; } if (f >= f30 && x.tid) porT[x.tid] = (porT[x.tid] || 0) + 1; }); }); });
@@ -186,7 +210,7 @@ function resumenLunes(forzar, soloAMi) {
   function dmA(f) { return (+f.slice(8)) + '/' + (+f.slice(5, 7)); }
   /* a la oficina */
   var F = firmas(res), sinF = res.filter(function (r) { return r.estado === 'aceptada' && !r.fechaFirma; }), libres = []; try { libres = guardiasLibres_(hoy, dom); } catch (e) {} var mes = hoy.slice(0, 7), cm = cie.filter(function (c) { return String(c.fecha).slice(0, 7) === mes && !c.sinFirma; }), sinLiq = cie.filter(function (c) { return !c.liquidado && !c.sinFirma; }), vt = caps.filter(vence);
-  var pend = []; if (car.length) pend.push([car.length === 1 ? '1 propiedad para aprobar' : car.length + ' propiedades para aprobar', car.slice(0, 4).map(function (c) { var d = (c.ed ? (c.b || {}).dir : c.dir) || {}; return [d.calle, d.nro].filter(Boolean).join(' '); }).filter(Boolean).join(', ')]); if (ret.length) pend.push([ret.length === 1 ? '1 pedido de retiro sin responder' : ret.length + ' pedidos de retiro sin responder', ret.map(function (r) { return avDir_(r.prop); }).join(', ')]);
+  var pend = []; if (car.length) pend.push([car.length === 1 ? '1 propiedad para aprobar' : car.length + ' propiedades para aprobar', car.slice(0, 4).map(function (c) { var d = (c.ed ? (c.b || {}).dir : c.dir) || {}; return [d.calle, d.nro].filter(Boolean).join(' '); }).filter(Boolean).join(', ')]); if (ret.length) pend.push([ret.length === 1 ? '1 pedido de retiro sin responder' : ret.length + ' pedidos de retiro sin responder', ret.map(function (r) { return avDir_(r.prop); }).join(', ')]); if (des.length) pend.push([des.length === 1 ? '1 pedido de destacado para poner en Tokko' : des.length + ' pedidos de destacados para poner en Tokko', des.map(function (d) { return avDir_(d.prop); }).join(', ')]);
   if (sinF.length) pend.push([sinF.length === 1 ? '1 reserva aceptada sin fecha de firma' : sinF.length + ' reservas aceptadas sin fecha de firma', sinF.slice(0, 6).map(function (r) { return avDir_(r.propiedad); }).join(', ')]); if (sinLiq.length) pend.push([sinLiq.length === 1 ? '1 cierre sin liquidar' : sinLiq.length + ' cierres sin liquidar', sinLiq.slice(0, 6).map(function (c) { return avDir_(c.direccion); }).join(', ')]);
   if (vt.length) pend.push([vt.length === 1 ? '1 autorización vence en los próximos 15 días' : vt.length + ' autorizaciones vencen en los próximos 15 días', vt.slice(0, 6).map(function (p) { return avDir_(p.dir) + ' (' + dmA(vence(p)) + ')'; }).join(', ')]);
   var ver = []; try { var lv = doc_(pedir_(base_() + 'ajustes/lunes')); if (lv.t && haceDias_(lv.t) <= 4) ver = JSON.parse(lv.j || '[]'); } catch (e) {}
