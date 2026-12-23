@@ -49,6 +49,20 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-tv', 'adm-nov', 'adm-resp'] };","'adm-tv', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-23zinv', t: 'Lo que invierte cada asesor en cada propiedad', items: [
+    ['Horas y gastos', 'En cada captación: el tiempo que lleva, los gastos y lo que le queda si la vende. Las horas se calculan con las visitas, las consultas y los informes que ya están en la plataforma, y se pueden corregir.'],
+    ['Los gastos', 'Los cargos de la cuenta corriente entran solos. El cartel, las redes o lo que pagó por su cuenta lo suma él.'],
+    ['Cuánto vale su hora', 'Lo que quiere ganar en el año más sus gastos, dividido las horas que trabaja. Con eso ve lo que le cuesta cada visita o cada tasación. Está en «Mi negocio».'],
+    ['Vos también lo ves', 'En la ficha de cada asesor, en «Negocio»: en qué propiedades pone su tiempo y cuánto le dejaron las que vendió.'],
+    ['Qué ven los asesores', 'En ⋯ hay un lugar nuevo con todas las funciones que se habilitan. Esta y la base de relaciones arrancan apagadas.']
+    ] },
+    { id: '2026-12-23zrel', t: 'Base de relaciones de los asesores', items: [
+    ['Qué es', 'Cada asesor carga a la gente que conoce. La plataforma le dice con quién hablar cada día, con el mensaje escrito, y le recuerda los cumpleaños y los aniversarios de cada firma.'],
+    ['Cargarla es rápido', 'Desde la agenda del celular, con un archivo del iPhone, de Google o de Excel, pegando una lista, o trayendo a los que ya están en la plataforma.'],
+    ['Filtros y campañas', 'Por cercanía, zona, grupo, etiqueta o última charla. El mensaje sale por WhatsApp de a uno, desde su número, y queda quién respondió.'],
+    ['Qué ve la oficina', 'En «Relaciones»: cuántos contactos y cuántas charlas tiene cada uno, sin los nombres. Ahí también les proponés campañas para todos.'],
+    ['Falta de tu lado', 'Probarla con el usuario de prueba y tocar «Habilitar para los asesores».']
+    ] },
     { id: '2026-12-23zdes', t: 'Destacados en los portales', items: [
     ['Dónde', 'En Captaciones → «Destacados»: qué propiedades están destacadas, de quién son y hasta cuándo.'],
     ['Los pide el asesor', 'Desde su portal, para una propiedad suya. Le llega a Vero por mail y en Inicio, con el enlace para ponerlo en Tokko.'],

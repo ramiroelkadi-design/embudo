@@ -6,9 +6,18 @@
     ['calendar', 'Visitas', 'Las agendás desde la consulta y te quedan en el calendario de Google.'],
     ['home', 'Tus propietarios', 'Cada 15 días te arma el informe para mandarles. Cargá cuándo vencen tus autorizaciones y te avisa antes.'],
     ['target', 'Dueños directos', 'Guardalos desde el aviso con el favorito «★ Enviar a Juntos».']] };
+  /* cuando la oficina habilita la base de relaciones */
+  var NOV_REL = { id: 'rel1', t: 'Nuevo: tu base de relaciones', items: [
+    ['agenda', 'Tu gente, en un lugar', 'Cargala desde la agenda del celular, con un archivo o de a uno.'],
+    ['phone', 'Con quién hablar cada día', 'Cinco por día, con el mensaje ya escrito. También te recuerda los cumpleaños.'],
+    ['mega', 'Campañas por WhatsApp', 'Un mensaje para muchos, que sale de a uno y desde tu número.'],
+    ['shield', 'Es tuya', 'La oficina ve cuántos contactos tenés, no quiénes son.']] };
   function novAse() {
-    var M = window.ASE_MODE; if (!M || M.preview || !aseLive() || lsGet('juntos-novase') === NOV_ASE.id || document.querySelector('dialog[open]')) return; lsSet('juntos-novase', NOV_ASE.id);
-    showModal(NOV_ASE.t, el('div', { class: 'nva' }, NOV_ASE.items.map(function (x) { return el('div', { class: 'nva-l' }, el('span', { class: 'dia-i' }, icon(ICONS[x[0]] ? x[0] : 'check', 18)), el('div', { class: 'dia-x' }, el('b', { text: x[1] }), el('span', { class: 'sm', text: x[2] }))); })), [el('button', { type: 'button', class: 'btn primary', text: 'Entendido', onclick: function () { closeModal(true); } })]);
+    var M = window.ASE_MODE; if (!M || M.preview || !aseLive() || document.querySelector('dialog[open]')) return; if (lsGet('juntos-novase') !== NOV_ASE.id) { lsSet('juntos-novase', NOV_ASE.id); novMira(NOV_ASE); return; }
+    if (relAseOn() && lsGet('juntos-novrel') !== NOV_REL.id) { lsSet('juntos-novrel', NOV_REL.id); novMira(NOV_REL, 'Armar mi base', diaIr('rel')); }
+  }
+  function novMira(N, bt, fn) {
+    showModal(N.t, el('div', { class: 'nva' }, N.items.map(function (x) { return el('div', { class: 'nva-l' }, el('span', { class: 'dia-i' }, icon(ICONS[x[0]] ? x[0] : 'check', 18)), el('div', { class: 'dia-x' }, el('b', { text: x[1] }), el('span', { class: 'sm', text: x[2] }))); })), [bt ? el('button', { type: 'button', class: 'btn ghost', text: 'Después', onclick: function () { closeModal(true); } }) : null, el('button', { type: 'button', class: 'btn primary', text: bt || 'Entendido', onclick: function () { closeModal(true); if (fn) fn(); } })].filter(Boolean));
   }
   aseModeStart = (function (o) { return function () { var r = o.apply(this, arguments); setTimeout(function () { try { novAse(); } catch (e) {} }, 3500); return r; }; })(aseModeStart);
   /* en la compu, los datos y la foto se abren tocando el nombre, arriba del menú */

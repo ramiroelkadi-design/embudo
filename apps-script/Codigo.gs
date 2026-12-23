@@ -384,6 +384,7 @@ function respaldoDiario_() {
     if (c === 'cararch') return;   // las fotos de las cargas son temporales, y de los papeles de cada propiedad queda copia en Drive (Papeles.gs)
     if (c === 'modelos') return;   // los Word de los modelos pesan mucho para el .json: van aparte, en respaldoModelos_
     if (c === 'mundos') return;   // la copia del usuario de prueba: datos inventados
+    if (c === 'relaciones') return;   // los contactos de cada asesor son privados: cada uno tiene su propia copia semanal, adentro de su base
     var docs = listaCruda_(c); datos[c] = docs; n += docs.length;
     docs.slice(0, 25).forEach(function (d) {
       try { (pedir_(base_() + c + '/' + d.id + ':listCollectionIds', { method: 'post', payload: JSON.stringify({ pageSize: 100 }) }).collectionIds || []).forEach(function (s) { subs[s] = 1; }); } catch (e) {}
@@ -761,6 +762,8 @@ function buscarEnTokko() {
 var LINK_PLATAFORMA = 'https://ramiroelkadi-design.github.io/embudo/';
 var FER_RESPALDO_ = { '2026-12-08': 'inamovible', '2026-12-25': 'inamovible', '2027-01-01': 'inamovible', '2027-02-08': 'inamovible', '2027-02-09': 'inamovible', '2027-03-24': 'inamovible', '2027-03-25': 'puente', '2027-03-26': 'inamovible', '2027-04-02': 'inamovible', '2027-05-01': 'inamovible', '2027-05-25': 'inamovible', '2027-06-20': 'inamovible', '2027-06-21': 'trasladable', '2027-07-09': 'inamovible', '2027-08-16': 'trasladable', '2027-10-11': 'trasladable', '2027-11-20': 'trasladable', '2027-12-08': 'inamovible', '2027-12-25': 'inamovible' };
 function p2_(n) { return (n < 10 ? '0' : '') + n; }
+/* ¿ese día es feriado? los puentes no cuentan. Con la lista que ya trajo la plataforma o, si falta, con la de respaldo */
+function esFeriado_(f, conf) { var y = ((conf || {}).feriados || {})[f.slice(0, 4)]; if (y && y.L) return y.L.some(function (x) { return x.f === f && x.tipo !== 'puente'; }); return !!FER_RESPALDO_[f] && FER_RESPALDO_[f] !== 'puente'; }
 function rangoAviso_(hoy) {
   var y = +hoy.slice(0, 4), m = +hoy.slice(5, 7), d = +hoy.slice(8, 10);
   if (d === 20) { var ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1; return { desde: ny + '-' + p2_(nm) + '-01', hasta: ny + '-' + p2_(nm) + '-15' }; }

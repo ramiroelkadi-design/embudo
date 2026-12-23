@@ -65,7 +65,7 @@
   }; })(tasComp);
 
   /* ----- dueños directos: el aviso queda guardado con su recordatorio ----- */
-  OPO_EV = (function (E) { var o = { contactar: 'Dueño directo, para contactar' }; Object.keys(E).forEach(function (k) { o[k] = E[k]; }); return o; })(OPO_EV);
+  OPO_EV = (function (E) { var o = { contactar: 'Dueño directo, para contactar', interes: 'Interesado, coordinar la reunión' }; Object.keys(E).forEach(function (k) { o[k] = E[k]; }); return o; })(OPO_EV);
   var DUE_RE = /due[ñn]o\s+(directo|vende|alquila)|(vende|alquila|publica)\s+(su\s+)?due[ñn]o|trato directo con (el |su )?(due[ñn]o|propietari)|anunciante\s*:?\s*particular|sin intermediarios|no (se aceptan? )?inmobiliarias/i;
   function telDeTexto(x) { var L = String(x || '').match(/(?:\+?54[\s.-]*)?(?:9[\s.-]*)?\(?0?(?:11|2\d{2,3}|3\d{2,3})\)?[\s.-]*(?:15[\s.-]*)?\d{3,4}[\s.-]*\d{4}(?!\d)/g) || []; for (var i = 0; i < L.length; i++) { var d = L[i].replace(/\D/g, '').replace(/^54/, '').replace(/^9/, '').replace(/^0/, ''); if (d.length >= 10 && d.length <= 13) return L[i].trim(); } return ''; }
   function avisoClave(u) { var m = /ML[A-Z]-?(\d{6,})/i.exec(u) || /-(\d{6,})\.html/.exec(u) || /--(\d{6,})/.exec(u) || /(\d{7,})/.exec(u); return m ? (portalDe(u) || 'otro').charAt(0).toLowerCase() + m[1] : ''; }

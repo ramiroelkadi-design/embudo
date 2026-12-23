@@ -10,7 +10,7 @@ service cloud.firestore {
     }
 
     match /{col}/{document=**} {
-      allow read, write: if esEquipo() && col != 'uso' && col != 'honorarios';
+      allow read, write: if esEquipo() && col != 'uso' && col != 'honorarios' && col != 'relaciones';
     }
 
     // USO DE LA PLATAFORMA: privado. Solo lo lee Ramiro; cada asesor solo suma su propio registro.
@@ -89,6 +89,11 @@ service cloud.firestore {
       allow update: if esAsesor() && resource.data.ase == miAsesorId() && request.resource.data.ase == miAsesorId();
     }
     match /negocio/{aseId} {
+      allow read, write: if esAsesor() && aseId == miAsesorId();
+    }
+    // BASE DE RELACIONES: los contactos de cada asesor, sus campañas y sus copias. No los lee nadie más, tampoco la oficina:
+    // los números que ve la oficina (cuántos contactos, cuántas charlas) salen de «negocio».
+    match /relaciones/{aseId}/{resto=**} {
       allow read, write: if esAsesor() && aseId == miAsesorId();
     }
     // Archivos de tasaciones externas que sube el asesor en sus prelistings.

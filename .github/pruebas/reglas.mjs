@@ -210,6 +210,18 @@ await debe('la oficina guarda en la copia de prueba', true, () => poner('oficina
 for (const q of ['ana', 'recepcion', 'ajeno', 'nadie']) await debe(q + ' entra a la copia de prueba', false, () => leer(q, 'mundos/prueba/reservas/r1'));
 await debe('un asesor se pasa solo a la prueba', false, () => poner('ana', 'accesos/ana@prueba.test', { asesorId: 'a1', mundo: 'prueba' }));
 
+console.log('\n— Base de relaciones');
+for (const [k, v] of Object.entries({ 'relaciones/a1': { ase: 'a1', pd: 5 }, 'relaciones/b1': { ase: 'b1' }, 'relaciones/a1/contactos/b0': { t: 'x' }, 'relaciones/b1/contactos/b0': { t: 'x' }, 'relaciones/a1/campanas/k1': { n: 'x' }, 'relaciones/a1/copias/0_0': { t: 'x' }, 'negocio/a1': { ase: 'a1', base: '{}' }, 'mundos/prueba/relaciones/prueba/contactos/b0': { t: 'x' } })) await poner('admin', k, v);
+for (const c of ['relaciones/a1', 'relaciones/a1/contactos/b0', 'relaciones/a1/contactos', 'relaciones/a1/campanas/k1', 'relaciones/a1/copias']) await debe('el asesor lee ' + c.replace('a1', 'la suya'), true, () => leer('ana', c));
+for (const c of ['relaciones/b1', 'relaciones/b1/contactos/b0', 'relaciones/b1/contactos', 'relaciones']) await debe('el asesor lee ' + c.replace('b1', 'la de otro'), false, () => leer('ana', c));
+for (const [c, v] of [['relaciones/a1', { ase: 'a1', pd: 8 }], ['relaciones/a1/contactos/b1', { t: 'y' }], ['relaciones/a1/campanas/k2', { n: 'y' }], ['relaciones/a1/copias/1_0', { t: 'y' }]]) await debe('el asesor guarda ' + c.replace('a1', 'la suya'), true, () => poner('ana', c, v));
+for (const c of ['relaciones/b1', 'relaciones/b1/contactos/b1', 'relaciones/b1/campanas/k2']) await debe('el asesor guarda ' + c.replace('b1', 'la de otro'), false, () => poner('ana', c, { t: 'y' }));
+await debe('el asesor borra una campaña suya', true, () => sacar('ana', 'relaciones/a1/campanas/k2')); await debe('el asesor borra algo de otro', false, () => sacar('ana', 'relaciones/b1/contactos/b0'));
+for (const q of ['oficina', 'recepcion', 'ajeno', 'nadie', 'prueba']) for (const c of ['relaciones/a1', 'relaciones/a1/contactos/b0', 'relaciones/a1/contactos', 'relaciones/a1/copias/0_0']) await debe(q + ' lee ' + c, false, () => leer(q, c));
+for (const q of ['oficina', 'recepcion', 'prueba']) await debe(q + ' guarda en la base de un asesor', false, () => poner(q, 'relaciones/a1/contactos/b0', { t: 'z' }));
+await debe('la oficina lee los números', true, () => leer('oficina', 'negocio/a1'));
+await debe('el usuario de prueba usa la suya', true, () => leer('prueba', 'mundos/prueba/relaciones/prueba/contactos/b0')); await debe('el usuario de prueba guarda en la suya', true, () => poner('prueba', 'mundos/prueba/relaciones/prueba/campanas/k1', { n: 'x' }));
+
 console.log('\n— Lo demás');
 for (const c of ['reservas/r1', 'cierres/z1', 'captaciones/k1', 'ajustes/gestion', 'honorarios/2026', 'uso/a1_2026-12-22']) await debe('el asesor lee ' + c.split('/')[0], false, () => leer('ana', c));
 for (const c of ['reservas/r1', 'cierres/z1', 'captaciones/k1', 'cargas/n1', 'tkfichas/100', 'honorarios/2026', 'uso/a1_2026-12-22']) await debe('recepción lee ' + c.split('/')[0], false, () => leer('recepcion', c));
