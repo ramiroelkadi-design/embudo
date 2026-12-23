@@ -1,0 +1,275 @@
+import subprocess, sys
+R='/home/claude/embudo'; S='/home/claude/tk_src/'
+s=subprocess.run(['git','-C',R,'show','f5443a3:index.html'],capture_output=True,check=True).stdout.decode('utf-8')
+def rep(a,b,n=1):
+    global s
+    c=s.count(a); assert c==n, ('esperaba %d y hay %d: '%(n,c))+a[:140]
+    s=s.replace(a,b)
+# pestañas de Captaciones
+rep("[['act', 'Publicadas', act.length], ['hist', 'Historial', bajas.length], ['vend', 'Vendidos', null], ['m2', 'Valores por m²', null]].map(function (t) {","capTabsLista(act.length, bajas.length).map(function (t) {")
+# pestaña Consultas en el perfil del asesor
+rep("aseCapAvail(a) ? ['cap', 'Captaciones'] : null, ['opo', 'Oportunidades']","aseCapAvail(a) ? ['cap', 'Captaciones'] : null, ['con', 'Consultas'], ['opo', 'Oportunidades']")
+rep("    else if (gOpen.tab === 'cap') aseCapTab(a);\n    else if (gOpen.tab === 'ops')","    else if (gOpen.tab === 'cap') aseCapTab(a);\n    else if (gOpen.tab === 'con') aseConTab(a);\n    else if (gOpen.tab === 'ops')")
+# ficha para la reunión con el asesor (solo la oficina)
+rep("isNew ? null : [['resumen', 'Resumen'], ['ops', 'Planilla'],","isNew ? null : [['resumen', 'Resumen'], window.ASE_MODE || !canGestion() ? null : ['reu', 'Reunión'], ['ops', 'Planilla'],")
+rep("    else if (gOpen.tab === 'con') aseConTab(a);\n","    else if (gOpen.tab === 'con') aseConTab(a);\n    else if (gOpen.tab === 'reu' && !window.ASE_MODE) aseReuTab(a);\n")
+# Inicio del asesor: consultas y cargas con observaciones
+rep("      L.sort(function (x, y) { return y[0] - x[0]; });\n      var sec = el('section', { class: 'g-card para-hoy ase-hoy' }","      try { var cs = consNuevasN(a.id); if (cs) L.push([2, cs === 1 ? 'Tenés 1 consulta nueva' : 'Tenés ' + cs + ' consultas nuevas', function () { gC.por = gC.q = gC.prop = ''; gOpen.sub = 'cons'; ir('con')(); }]); carDe(a.id).filter(function (c) { return c.estado === 'observada'; }).forEach(function (c) { L.push([2, 'La oficina pidió cambios en ' + (dirCorta(carDir(c)) || 'una propiedad'), function () { carAbrir(c.id, 'env'); }]); }); edLista(a.id).filter(function (c) { return c.estado === 'observada'; }).forEach(function (c) { L.push([2, 'La oficina observó tu cambio en ' + edTitulo(c), function () { carAbrir(c.id, 'env'); }]); }); } catch (e3) {}\n      L.sort(function (x, y) { return y[0] - x[0]; });\n      var sec = el('section', { class: 'g-card para-hoy ase-hoy' }")
+rep("text: 'Dibujá la zona primero: con ella se filtran los comparables de nuestra base y se arman las búsquedas en los portales.'","text: 'Para afinar, dibujá la zona: con ella se filtran los comparables de nuestra base y se arman las búsquedas en los portales.'")
+# copia local de la base: al volver a abrir la página se baja solo lo que cambió
+rep("      dbi = fb.initializeFirestore(app, { ignoreUndefinedProperties: true });\n","""      copia = copiaOk && conCopia();
+      try { dbi = fb.initializeFirestore(app, copia ? { ignoreUndefinedProperties: true, localCache: fb.persistentLocalCache({ tabManager: fb.persistentSingleTabManager({}) }) } : { ignoreUndefinedProperties: true }); }
+      catch (e) { copia = false; dbi = fb.initializeFirestore(app, { ignoreUndefinedProperties: true }); }
+""")
+rep("  /* ----- base de datos: misma interfaz que dentro de Claude ----- */\n","""  /* ----- copia local de la base -----
+     Si la página se vuelve a abrir dentro de la media hora, se baja solo lo que cambió (cada documento que se baja cuenta para el cupo). En iPhone y
+     Safari no se usa, porque ahí a veces se corta sola. Se apaga para todos con «sinCopia» en los ajustes de gestión. */
+  function conCopia() { try { return !window.__FB_MOCK && !!fb.persistentLocalCache && !!fb.persistentSingleTabManager && localStorage.getItem('juntos-sin-copia') !== '1' && /Chrome\\/|Firefox\\//.test(navigator.userAgent) && !/iPhone|iPad/.test(navigator.userAgent); } catch (e) { return false; } }
+  /* primero llega lo guardado y enseguida lo del servidor. Se espera lo del servidor, así nada se decide con datos viejos; en el portal, si la conexión
+     no contesta en 4 segundos, se muestra lo guardado */
+  function oye(r, cb, err) {
+    if (!copia) return fb.onSnapshot(r, cb, err);
+    var ya = false, ult = null, js = null, t = setTimeout(function () { if (!ya && ult && window.ASE_MODE && (ult.docs ? ult.docs.length : ult.exists())) { ya = true; pasa(ult); } }, 4000);
+    function pasa(s) { if (!s.docs) js = JSON.stringify(s.data() || null); cb(s); }
+    var fin = fb.onSnapshot(r, { includeMetadataChanges: true }, function (s) {
+      if (!ya) { if (s.metadata.fromCache) { ult = s; return; } ya = true; clearTimeout(t); pasa(s); return; }
+      if (s.docs ? s.docChanges().length : JSON.stringify(s.data() || null) !== js) pasa(s);
+    }, err);
+    return function () { clearTimeout(t); fin(); };
+  }
+  /* la copia la usa una sola pestaña: la primera que se abre. Las demás trabajan directo con el servidor. Compartida era peor: la segunda esperaba los
+     datos de la primera, que de fondo el navegador la frena, y podía tardar más de 10 segundos */
+  function copiaMia() {
+    return new Promise(function (si) {
+      var L = navigator.locks, t = setTimeout(si, 800); function ya() { clearTimeout(t); si(); } if (!L || !L.request) return ya();
+      try { L.request('juntos-copia', { ifAvailable: true }, function (l) { copiaOk = !!l; ya(); return l ? new Promise(function () {}) : null; }).catch(ya); } catch (e) { ya(); }
+    });
+  }
+  /* al salir, la copia se borra: en una computadora compartida no queda nada de quien la usó */
+  function olvida() { return copia ? fb.terminate(dbi).then(function () { return fb.clearIndexedDbPersistence(dbi); }).catch(function () {}) : Promise.resolve(); }
+
+  /* ----- base de datos: misma interfaz que dentro de Claude ----- */
+""")
+rep("var fb = null, dbi = null, auth = null, curUser = null, sharedAi = null;","var fb = null, dbi = null, auth = null, curUser = null, sharedAi = null, copia = false, copiaOk = false;")
+rep("return (window.__FB_MOCK ? Promise.resolve(window.__FB_MOCK) : loadSdk()).then(function (m) {\n      fb = m;","return (window.__FB_MOCK ? Promise.resolve(window.__FB_MOCK) : Promise.all([loadSdk(), copiaMia()]).then(function (x) { return x[0]; })).then(function (m) {\n      fb = m;")
+# si se cierra la sesión en otra pestaña, esta también sale y borra la copia
+rep("          if (!u) { curUser = null; if (!done) setLogin('signin'); return; }\n","          if (!u) { curUser = null; if (!done) setLogin('signin'); else olvida().then(function () { location.reload(); }); return; }\n")
+rep("onSnapshot: function (cb, err) { return fb.onSnapshot(r, cb, err); },","onSnapshot: function (cb, err) { return oye(r, cb, err); },")
+rep("onSnapshot: function (cb, err) { return fb.onSnapshot(q, cb, err); }","onSnapshot: function (cb, err) { return oye(q, cb, err); }")
+rep("onSnapshot: function (cb, err) { return fb.onSnapshot(ref(), cb, err); }","onSnapshot: function (cb, err) { return oye(ref(), cb, err); }")
+rep("signOut: function () { if (fb && auth) fb.signOut(auth).then(function () { location.reload(); }); }","signOut: function () { if (fb && auth) fb.signOut(auth).then(olvida).then(function () { location.reload(); }); }")
+rep("fb.signOut(auth).then(function () { location.reload(); }); };\n","fb.signOut(auth).then(olvida).then(function () { location.reload(); }); };\n")
+# al ir a una sección del formulario, el título queda debajo de la barra de pasos y no tapado
+rep("onclick: function () { s.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, el('span', { class: 'fs-n', text: String(i + 1) }), t);","onclick: function () { body.scrollTo({ top: body.scrollTop + s.getBoundingClientRect().top - body.getBoundingClientRect().top - bar.offsetHeight - 2, behavior: 'smooth' }); } }, el('span', { class: 'fs-n', text: String(i + 1) }), t);")
+# la lista primero: las estadísticas del embudo arrancan cerradas
+rep("open = tsv === '1' || (tsv !== '0' && !(window.matchMedia && matchMedia('(max-width: 760px)').matches));","open = tsv === '1';")
+rep("el('span', { class: 'sm', text: ' · ' + r.n + (r.n === 1 ? ' comparable · ' : ' comparables · ') + dmy(String(t.creado || '').slice(0, 10)) })","el('span', { class: 'sm tas-nc', text: r.n + (r.n === 1 ? ' comparable · ' : ' comparables · ') + dmy(String(t.creado || '').slice(0, 10)) })")
+# las partes de la operación, en la reserva y en el cierre
+rep("    gBody([est, opSec, propSec(d, set, false), dinero, notas]);","    gBody([est, opSec, propSec(d, set, false), parSec(d, set), dinero, notas]);")
+rep("    gBody([opSec, valSec, propSec(d, set, true), aseSec, factSec, notas]);","    gBody([opSec, valSec, propSec(d, set, true), parSec(d, set), aseSec, factSec, notas]);")
+# módulos nuevos, antes del cierre
+ancla="  document.querySelectorAll('[data-icon]').forEach(function (n) { n.replaceWith(icon(n.getAttribute('data-icon'), +n.getAttribute('data-size') || 18)); });\n"
+# los datos que llegan juntos se dibujan una sola vez
+rep("        gReady[n] = true; gRefresh();\n      }, function () { gReady[n] = true; gRefresh(); });","        gReady[n] = true; gRefreshS();\n      }, function () { gReady[n] = true; gRefreshS(); });")
+rep("      gReady.ajustes = true;\n      gRefresh();\n    }, function () {});","      gReady.ajustes = true;\n      gRefreshS();\n    }, function () {});")
+rep("  function gRefresh() {\n","  var gRefT = 0; function gRefreshS() { if (!gRefT) gRefT = setTimeout(function () { gRefT = 0; gRefresh(); }, 40); }\n  function gRefresh() {\n")
+# lo que se eligió para mirar una vez (un mes del proyectado, las importadas) no queda puesto para la próxima
+rep("if (gfs[k]) gF[k] = gfs[k]; }); } catch (e) {}","if (gfs[k] && !/^(proj:|revisar$)/.test(gfs[k])) gF[k] = gfs[k]; }); } catch (e) {}")
+# la última nota entra entera en la tarjeta
+rep("el('span', { class: 'ago', text: t ? 'Última nota ' + ago(t) : '' }),","el('span', { class: 'ago', title: t ? 'Última nota ' + ago(t) : null, text: t ? 'Nota ' + ago(t) : '' }),")
+# el formato de los carteles no se mete en las etiquetas
+rep("\n.warn { margin: 0; padding: 8px 10px;","\n.warn:where(:not(.tag)) { margin: 0; padding: 8px 10px;")
+rep("el('select', { 'aria-label': 'Año' }","el('select', { class: 'btn', 'aria-label': 'Año' }")
+rep("captaciones: 'Captaciones' };","captaciones: 'Captaciones', buzonKeys: 'Botón de portales', cargas: 'Propiedades: cargas y cambios', cararch: 'Propiedades: fotos', consultas: 'Consultas: notas', dia: 'Seguimientos y visitas', dispositivos: 'Avisos en el celular', duenos: 'Dueños directos', cola: 'Pase a Tokko' }; window.__usoNom = ACC;")
+rep("map(function (k) { return k + ' (' + p.acc[k] + ')'; })","map(function (k) { return ((window.__usoNom || {})[k] || k) + ' (' + p.acc[k] + ')'; })")
+# los avisos repetidos no son una pestaña: van al lado de la aclaración de los totales
+rep("      tabs.append(b);\n","")
+rep("el('button', { type: 'button', class: 'chip' + (gF.capDup ? ' on' : ''), 'aria-pressed': String(!!gF.capDup), title: 'La misma propiedad","el('button', { type: 'button', class: 'linkish', 'aria-pressed': String(!!gF.capDup), title: 'La misma propiedad")
+rep("aunque esté publicada en varios avisos.' }));","aunque esté publicada en varios avisos.' }, ' ', b));")
+# el favorito «★ Enviar a Juntos»: no abre pestañas y se actualiza solo
+rep("    var d = document, VER = /^(ver|leer|mostrar)( la)? (más|mas)|descripción completa|ver descripci/;\n","    var d = document, VER = /^(?:ver|leer|mostrar)(?: la)? (?:más|mas)(?: (?:texto|info|informaci[oó]n|detalles?|descripci[oó]n|caracter[ií]sticas))?[ .…]*$|descripci[oó]n completa|^ver (?:la )?descripci[oó]n/;\n")
+rep("""    var L = [];
+    [].forEach.call(d.querySelectorAll('button,a,[role=button],span,div,p'), function (b) {
+      if (b.children.length > 3) return; var t = (b.innerText || '').trim().toLowerCase();
+      if (t.length > 40 || !VER.test(t)) return; var h = b.getAttribute('href'); if (h && !/^#|^javascript/.test(h)) return; L.push(b);
+    });
+    L = L.filter(function (b) { return !L.some(function (o) { return o !== b && b.contains(o); }); }).slice(0, 6);
+    L.forEach(function (b) { try { b.click(); } catch (e) {} });
+    setTimeout(go, L.length ? 900 : 0);
+""","""    /* para leer la descripción entera se tocan los «Ver más» del texto: nunca un link a otra página, ni nada si es una lista de avisos */
+    function fuera(b) { var x = b && b.closest ? b.closest('a[href]') : null; return !!x && !/^\\s*(#|javascript:)/i.test(x.getAttribute('href')); }
+    var L = [], Z0 = [[], false]; try { Z0 = tarjetas(); } catch (e) {}
+    if (Z0[0].length < 2 || Z0[1]) [].forEach.call(d.querySelectorAll('button,a,[role=button],span,div,p'), function (b) {
+      if (b.children.length > 3) return; var t = (b.innerText || '').trim().toLowerCase();
+      if (t.length > 40 || !VER.test(t) || fuera(b)) return; L.push(b);
+    });
+    L = L.filter(function (b) { return !L.some(function (o) { return o !== b && b.contains(o); }); }).slice(0, 6);
+    if (!L.length) go(); else desplegar();
+    function desplegar() {   /* mientras se despliega, ningún link ni ventana nueva responde */
+      var ab = window.open, para = function (e) { if (fuera(e.target)) { e.preventDefault(); e.stopPropagation(); } };
+      try { window.open = function () { return null; }; } catch (e) {} d.addEventListener('click', para, true);
+      L.forEach(function (b) { try { b.click(); } catch (e) {} });
+      setTimeout(function () { d.removeEventListener('click', para, true); try { window.open = ab; } catch (e) {} go(); }, 900);
+    }
+""")
+rep("""    function go() {
+      try {
+        var cards = [], cw = [], maxW = 0, big = false;
+""","""    function tarjetas() {
+        var cards = [], cw = [], maxW = 0, big = false;
+""")
+rep("""        cards = cards.filter(function (c) { return !cards.some(function (o) { return o !== c && o.contains(c); }); });
+        var m = d.querySelector('meta[property="og:image"]')""","""        return [cards.filter(function (c) { return !cards.some(function (o) { return o !== c && o.contains(c); }); }), big];
+    }
+    function go() {
+      try {
+        var Z = tarjetas(), cards = Z[0], big = Z[1], m = d.querySelector('meta[property="og:image"]')""")
+rep("k: 'juntos-comp', v: 4,","k: 'juntos-comp', v: 5,",2)
+rep("""  function bmCode(B) { return 'javascript:' + encodeURIComponent('(' + bmMain.toString() + ')(' + JSON.stringify(B || null) + ')'); }
+""","""  /* el favorito busca la versión del momento en la plataforma (comparable.js, que sale de bmMain); si el portal no deja, usa la que lleva adentro */
+  function bmLleva(B, u, f) {
+    var ya = 0; function va(g) { if (ya) return; ya = 1; g(B); } function adentro() { va(f); } if (!u) return adentro(); setTimeout(adentro, 2500);
+    try { fetch(u + '?' + Math.floor(Date.now() / 3e5)).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) { va(new Function(t + '\\n;return juntosComp;')()); }).catch(adentro); } catch (e) { adentro(); }
+  }
+  function bmUrl() { return /^https?:/.test(location.href) ? location.origin + location.pathname.replace(/[^\\/]*$/, '') + 'comparable.js' : ''; }
+  function bmCode(B) { return 'javascript:' + encodeURIComponent('(' + bmLleva.toString() + ')(' + JSON.stringify(B || null) + ',' + JSON.stringify(bmUrl()) + ',' + bmMain.toString() + ')'); }
+  /* los favoritos de antes del 22/12/2026 llevan el código viejo adentro: hay que cambiarlos una vez */
+  function bmVista(v) { try { localStorage.setItem('juntos-bm-v', String(+v || 4)); if (+v >= 5) localStorage.setItem('juntos-bm-instalado', '1'); } catch (e) {} }
+  function bmVieja() { return (+lsGet('juntos-bm-v') || 0) < 5 && !!(lsGet('juntos-bm-instalado') || lsGet('juntos-bm-v')); }
+""")
+rep("          try { col.doc(d.id).delete(); } catch (e) {}\n","          try { col.doc(d.id).delete(); } catch (e) {} if (o && o.k === 'juntos-comp') bmVista(o.v);\n")
+rep("""  ok ? compacto() : completo();
+  return box;
+}
+function bsCreds()""","""  function cambiar() {
+    box.className = 'tas-step tas-bm'; var slot = el('span', { class: 'tas-bm-slot' }, el('span', { class: 'sm', text: 'Cargando botón…' })); bmAnchor().then(function (r) { slot.replaceChildren(r.a); });
+    box.replaceChildren(el('div', { class: 'tas-step-h' }, el('span', { class: 'tas-num', text: '1' }), el('div', {}, el('h3', { text: 'Cambiá el botón de tus favoritos' }), el('p', { class: 'sm', text: 'El que tenés es anterior y a veces abre una pestaña de más. Se cambia una sola vez: el nuevo se actualiza solo.' }))),
+      el('ol', { class: 'tas-bm-pasos' }, el('li', {}, el('b', { text: 'Borrá el viejo' }), ': clic derecho sobre «★ Enviar a Juntos» en la barra de favoritos y «Borrar».'), el('li', {}, el('b', { text: 'Arrastrá este' }), ' a la barra: ', slot)),
+      el('div', { class: 'row-wrap tas-bm-acts' }, el('button', { type: 'button', class: 'btn', text: 'Ya lo cambié', onclick: function () { lsSet(BM_OK_KEY, '1'); lsSet('juntos-bm-v', '5'); compacto(); } })));
+  }
+  !movil && bmVieja() ? cambiar() : ok ? compacto() : completo();
+  return box;
+}
+function bsCreds()""")
+rep("text: 'Ya lo instalé', onclick: function () { lsSet(BM_OK_KEY, '1'); compacto(); } })","text: 'Ya lo instalé', onclick: function () { lsSet(BM_OK_KEY, '1'); lsSet('juntos-bm-v', '5'); compacto(); } })")
+# textos más cortos y direcciones con las comas en su lugar
+rep("aunque esté publicada en varios avisos.' }, ' ', b));","aunque esté publicada en varios avisos.' }, ' ', b));".replace("aunque esté publicada en varios avisos.","aunque tenga varios avisos."))
+rep("'Los totales, el listing y las altas del mes cuentan cada propiedad una sola vez, ","'Cada propiedad se cuenta una sola vez, ")
+rep("'Lo que cada inmobiliaria nos suele compartir, sobre el valor de la operación. Los asesores ven esta misma lista en su portal (pestaña Inmobiliarias), sin poder modificarla.'","'Lo que suele compartir cada una, sobre el valor de la operación. Los asesores la ven en su portal, sin poder cambiarla.'")
+rep("var o = clone(d.data() || {}); o.id = d.id; return o; });\n        gReady[n] = true;","var o = clone(d.data() || {}); o.id = d.id; if (o.direccion) o.direccion = dirComas(o.direccion); if (o.propiedad) o.propiedad = dirComas(o.propiedad); return o; });\n        gReady[n] = true;")
+rep("  function gStart(db) {\n","  function dirComas(d) { return typeof d === 'string' ? d.replace(/\\s*,\\s*/g, ', ').replace(/\\s{2,}/g, ' ').replace(/[,\\s]+$/, '') : d; }\n  function gStart(db) {\n")
+rep("el('b', { text: s.dir || 'Sin dirección' }), el('span', { class: 'sm', text: [s.loc, s.tipo, s.amb ? s.amb + ' amb.' : ''","el('b', { text: s.dir ? dirLimpia(s.dir) : 'Sin dirección' }), el('span', { class: 'sm', text: [s.loc, s.tipo, s.amb ? s.amb + ' amb.' : ''")
+# mes a mes del asesor: los montos entran arriba de cada barra también en el celular
+rep("el('span', { class: 'bc-v', text: tot ? usdK(tot).replace('U$S ', '') : '' }),","el('span', { class: 'bc-v', text: tot ? String(Math.round(tot / 100) / 10).replace('.', ',') : '' }),")
+rep("text: 'Mes a mes · ' + y }","text: 'Mes a mes · ' + y + ' · miles de U$S' }")
+# los precios de otros portales quedan guardados al anotar un destacado: Ajustes no los borra
+rep("costos: cst, mart:","costos: Object.assign(Object.keys(cs).filter(function (k) { return /^des_/.test(k); }).reduce(function (o, k) { o[k] = cs[k]; return o; }, {}), cst), mart:")
+rep("fld('Destacado Zonaprop', cDes), fld('Superdestacado Zonaprop', cSup)","fld('Destacado Zonaprop, por mes', cDes), fld('Superdestacado Zonaprop, por mes', cSup)")
+# la clave de la IA: qué usa, dónde se crea, y se prueba al guardarla
+rep("'El chat usa una clave de la API de Anthropic (se crea en console.anthropic.com, se paga por uso y es distinta del plan de Claude).'","'La usan el asistente y la lectura de papeles, DNI, facturas y comparables. Se crea en platform.claude.com → API keys. Es aparte del plan de Claude: los planes Max y Ultra traen un crédito por mes que la cubre.'")
+rep("[['claude-sonnet-5-5', 'Sonnet 5.5 (recomendado)'], ['claude-haiku-5-5', 'Haiku 5.5 (más económico)'], ['claude-opus-5-5', 'Opus 5.5 (el más caro)']]","[['claude-sonnet-5-6', 'Sonnet 5.6 (recomendado)'], ['claude-haiku-5-5', 'Haiku 5.5 (más económico)'], ['claude-opus-5-6', 'Opus 5.6 (el más caro)']]")
+rep("    model.value = cur.model;\n    var shared","    model.value = { 'claude-sonnet-5-5': 'claude-sonnet-5-6', 'claude-opus-5-5': 'claude-opus-5-6' }[cur.model] || cur.model; if (!model.value) model.selectedIndex = 0;\n    var shared")
+rep("var DEFAULT_MODEL = 'claude-sonnet-5-5';","var DEFAULT_MODEL = 'claude-sonnet-5-6';")
+rep("showModal('Chat con IA: clave y modelo', body, [","showModal('Chat con IA: clave y modelo', body, [\n      el('a', { class: 'btn', href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener', text: 'Crear la clave' }),")
+rep("function () { toast('Listo, se guardó la configuración del chat.'); }","iaPrueba")
+mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','18_prueba.js'])
+rep(ancla, mod+ancla)
+# documentos: la sección propia, la forma «Emprendimiento» y los accesos desde cada lugar
+rep("var GEST_V = ['res', 'cie', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];","var GEST_V = ['res', 'cie', 'doc', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];")
+rep("    else if (gOpen.tab === 'con') aseConTab(a);\n","    else if (gOpen.tab === 'con') aseConTab(a);\n    else if (gOpen.tab === 'doc') aseDocTab(a);\n")
+rep(".concat(['Escritura', 'Crédito', 'Boleto'].map(function (x) { return el('option', { value: x, text: x }); }))",".concat(DOC_F.map(function (x) { return el('option', { value: x[0], text: x[1] }); }))")
+rep("cola: 'Pase a Tokko' }; window.__usoNom = ACC;","cola: 'Pase a Tokko', papeles: 'Documentos', modelos: 'Modelos de documentos' }; window.__usoNom = ACC;")
+# el set() de la base ignoraba {merge:true}: sin esto, sumar un dato pisaría el documento entero
+rep("      set: function (d) { try { if (window.__usoAcc) window.__usoAcc(r.path); } catch (e) {} return fb.setDoc(r, d); },","      set: function (d, o) { try { if (window.__usoAcc) window.__usoAcc(r.path); } catch (e) {} return o && o.merge ? fb.setDoc(r, d, { merge: true }) : fb.setDoc(r, d); },")
+# el perfil se actualiza solo desde la oficina: si el asesor está cargando una propiedad, no lo saca de ahí
+rep("      if (!gOpen || (gOpen.t !== 'ase' && gOpen.t !== 'tas')) gOpen = { t: 'ase', id: M.asesorId, tab: 'resumen', draft: {} };","      if (!gOpen || (gOpen.t !== 'ase' && gOpen.t !== 'tas' && gOpen.t !== 'car')) gOpen = { t: 'ase', id: M.asesorId, tab: 'resumen', draft: {} };")
+# «+ Audiovisual» no abría nada: las advertencias declaraban otra función con el mismo nombre
+rep("  function avForm(tidFijo, onDone) {","  function advForm(tidFijo, onDone) {")
+rep("slot.append(avForm(p.tid, function () {}));","slot.append(advForm(p.tid, function () {}));")
+rep("open ? avForm(null, function () { gF.avOpen = false; }) : null,","open ? advForm(null, function () { gF.avOpen = false; }) : null,")
+# consultas a la base con más de un filtro
+rep("      get: function () { return fb.getDocs(q); },\n","      where: function (f, op, v) { return mkQuery(fb.query(q, fb.where(f, op, v))); },\n      get: function () { return fb.getDocs(q); },\n")
+# las guardias quedan con fecha de cambio: la tarea automática lee solo lo que cambió
+rep("if (db) return db.collection('guardias').doc(id).set(JSON.parse(JSON.stringify(data)))","if (db) return db.collection('guardias').doc(id).set(JSON.parse(JSON.stringify(Object.assign({}, data, { actualizado: new Date().toISOString() }))))")
+# ----- retoques de la revisión general -----
+# el asesor veía una comisión proyectada distinta a la de la oficina: en su portal vale la parte que le toca, que ya viene calculada
+rep("    var k = o(Object.assign({}, r, { comEst: null }));","    var k = o(window.ASE_MODE ? r : Object.assign({}, r, { comEst: null }));")
+rep("      var ps = capDe(a.id), v = listingUSD(ps), n = ps.filter(","      var ps = aseCapList(a), v = listingUSD(ps), n = ps.filter(")
+# textos del portal en segunda persona
+rep("'Lo que le corresponde según su split'","ro ? 'Lo que te corresponde según tu split' : 'Lo que le corresponde según su split'")
+rep("text: 'No tiene reservas activas.' }","text: ro ? 'No tenés reservas activas.' : 'No tiene reservas activas.' }")
+rep("'Debería ir en ' + usdK(s.esper) : 'Cargalo en Datos')","'Debería ir en ' + usdK(s.esper) : window.ASE_MODE ? 'Todavía sin cargar: pedíselo a la oficina' : 'Cargalo en Datos')")
+rep("'Suma de los precios de venta de sus ' + n + ' propiedades publicadas'","'Suma de los precios de venta de ' + (window.ASE_MODE ? 'tus ' : 'sus ') + n + ' propiedades publicadas'")
+rep("return ['muted', 'Sin datos de actividad: no carga reuniones ni prelistings'];","return ['muted', window.ASE_MODE ? 'Todavía no cargaste reuniones ni prelistings' : 'Sin datos de actividad: no carga reuniones ni prelistings'];")
+rep("text: 'Debe: lo que se le cobra al asesor o lo que la oficina ya le pagó. Haber: liquidaciones a favor del asesor o pagos que hizo.' }","text: window.ASE_MODE ? 'Debe: lo que te cobra la oficina o lo que ya te pagó. Haber: lo que te liquidó o los pagos que hiciste.' : 'Debe: lo que se le cobra al asesor o lo que la oficina ya le pagó. Haber: liquidaciones a favor del asesor o pagos que hizo.' }")
+rep("m.resCae ? m.resCae + ' caídas' : ''","m.resCae ? m.resCae + (m.resCae === 1 ? ' caída' : ' caídas') : ''")
+# en Mis operaciones ese número también suma las pendientes: que no se llame igual que el de Inicio
+rep("      kpi('Proyectado', usdK(s.real + aCob), usdK(s.real) + ' cobrado · '","      kpi('Proyectado con las pendientes', usdK(s.real + aCob), usdK(s.real) + ' cobrado · '")
+# el aviso de propietarios ya está en «Para hoy y esta semana»
+rep("      if (due.length && pane) pane.prepend(el('div', { class: 'banner-lite warn pre-ban' }","      if (due.length && pane && !window.ASE_MODE) pane.prepend(el('div', { class: 'banner-lite warn pre-ban' }")
+# tasaciones del asesor
+rep("' comparables no se pueden usar') + ' hasta que tenga precio, m² y fotos.'","' comparables no se pueden usar') + ' hasta que ' + (nMal === 1 ? 'tenga' : 'tengan') + ' precio, m² y fotos.'")
+rep("icon('back', 14), 'Volver a ' + aseFull(aa))","icon('back', 14), window.ASE_MODE ? (ba.tab === 'tas' ? 'Volver a mis tasaciones' : 'Volver') : 'Volver a ' + aseFull(aa))")
+rep("    gBody([el('div', { class: 'g-pane' },\n      el('div', { class: 'row-wrap' }, el('p', { class: 'sm', style: 'flex:1', text: window.ASE_MODE ? 'Tus análisis","    gBody([el('div', { class: 'g-pane tas-tab' },\n      el('div', { class: 'row-wrap' }, el('p', { class: 'sm', style: 'flex:1', text: window.ASE_MODE ? 'Tus análisis")
+rep("      el('div', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn primary', text: 'Siguiente: comparables'","      el('div', { class: 'row-wrap tas-sig' }, el('button', { type: 'button', class: 'btn primary', text: 'Siguiente: comparables'")
+# el COTI no existe más desde mayo de 2025 (RG ARCA 5697/2025): sale de la lista de papeles del informe
+rep(", 'COTI (si el valor de venta es mayor al del nomenclador de AFIP).'],","],")
+# guardias en el celular del asesor: el sábado a la tarde no hay turno
+rep("            rows.map(function (tr) { var td = tr.children[di + 1]; if (!td) return null;","            rows.map(function (tr) { var td = tr.children[di + 1]; if (!td || td.classList.contains('gua-na')) return null;")
+# «· después de asesores…» sin porcentaje adelante
+rep("(s.pctNeto != null ? pctTxt(s.pctNeto) + ' del bruto' : '') + ' · después de asesores, martillero, franquicia e impuestos'","s.pctNeto != null ? pctTxt(s.pctNeto) + ' del bruto · después de asesores, martillero, franquicia e impuestos' : 'Después de asesores, martillero, franquicia e impuestos'")
+# meses sin movimiento: sin «0 · 0 · 0» encimado
+rep("el('span', { class: 'bc-v', text: x.car + ' · ' + x.ent + ' · ' + x.inc })","el('span', { class: 'bc-v', text: x.car + x.ent + x.inc ? x.car + ' · ' + x.ent + ' · ' + x.inc : '' })")
+# tarjetas de asesores: un poco más anchas, para que los montos entren en un renglón
+rep("      body = el('div', { class: 'onb-grid' }, list.map(function (a) { return aseCard(a, stats[a.id], y); }));","      body = el('div', { class: 'onb-grid ase-grid' }, list.map(function (a) { return aseCard(a, stats[a.id], y); }));")
+rep("act.length + ' activas · ' + nMes + ' cargadas este mes'","act.length + ' activas · ' + nMes + (nMes === 1 ? ' cargada este mes' : ' cargadas este mes')")
+# el valor del listing ya tiene su tarjeta
+rep("ventas.length + ' en venta · valor ' + usdK(valor))","ventas.length + ' en venta' + (act.length > ventas.length ? ' · ' + (act.length - ventas.length) + ' en alquiler' : ''))")
+# actualización automática: cada página lleva su versión; se recarga recién cuando la persona vuelve a mirarla y nunca en medio de un pase a Tokko
+_a=s.index("(function () { if (!window.FIREBASE_CONFIG || !window.fetch || window.__FB_MOCK && !window.__updTest) return;"); _b=s.index("/* ===================== Localidades y barrios por jurisdicción")
+s=s[:_a]+open(S+'5_version.js',encoding='utf-8').read().strip()+"\n"+s[_b:]
+# estilos: al final de la hoja principal
+i=s.index('</style>'); css=open(S+'estilos.css',encoding='utf-8').read()+open(S+'estilos2.css',encoding='utf-8').read()+open(S+'estilos3.css',encoding='utf-8').read(); assert '<style' not in s[i-3000:i]
+# con un registro abierto al costado, las listas usan las filas cortas del celular: se copian esas reglas bajo «gv-chica»
+def _reglas(css):
+    import re as _re
+    css=_re.sub(r'/\*.*?\*/','',css,flags=_re.S); out=[]; k=0; n=len(css); med=None; pila=0
+    while k<n:
+        m=_re.compile(r'\s*([^{}]*)([{}])').match(css,k)
+        if not m: break
+        k=m.end(); t=m.group(1).strip()
+        if m.group(2)=='}': med=None; continue
+        if t.startswith('@media'): med=t; continue
+        if t.startswith('@'): # keyframes y demás: se saltean enteros
+            q=1
+            while q and k<n: q+=1 if css[k]=='{' else -1 if css[k]=='}' else 0; k+=1
+            continue
+        j=css.index('}',k); out.append((med,t,css[k:j].strip())); k=j+1
+    return out
+def _partes(sel):
+    out=[]; q=0; b=''
+    for c in sel:
+        q+=c in '([' ; q-=c in ')]'
+        if c==',' and not q: out.append(b); b=''
+        else: b+=c
+    return [x.strip() for x in out+[b]]
+_pat=('.cap-','.g-tr[data-focus','.g-table:has','.inm-tr','.cc-all','.ase-grid','.lla-r','.f-c','.f-btn','.f-x','.tas-nc','.mini-','.cs-row'); _ch=[]
+for med,sel,cu in _reglas(open(S+'estilos3.css',encoding='utf-8').read()):
+    if med not in ('@media (max-width: 899px)','@media (max-width: 760px)'): continue
+    L=[x for x in _partes(sel) if any(z in x for z in _pat)]
+    if not L: continue
+    _ch.append(', '.join(x.replace('body:not(.ase-mode)','body.gv-chica:not(.ase-mode)',1) if x.startswith('body:not(.ase-mode)') else 'body.gv-chica '+x for x in L)+' { '+cu+' }')
+assert len(_ch)>40
+_an=open(S+'angosta.css',encoding='utf-8').read().strip().split('\n'); _ca=[x for x in _an if '.top' in x or '.hd-' in x or '.tira' in x]; _li=[x for x in _an if x not in _ca]; assert _ca and _li
+css+="/* lista angosta (un registro abierto al costado, o una tableta) */\n@media (min-width: 761px) {\n  "+'\n  '.join(_ch+_li)+"\n}\n@media (min-width: 900px) {\n  "+'\n  '.join(_ca)+"\n}\n"
+s=s[:i]+css+s[i:]
+import os
+if os.path.exists(S+'extras.py'): exec(open(S+'extras.py',encoding='utf-8').read())
+if os.path.exists(S+'ayuda_nueva.py'): exec(open(S+'ayuda_nueva.py',encoding='utf-8').read())
+exec(open(S+'prueba.py',encoding='utf-8').read())
+import hashlib
+_v=hashlib.sha1(s.encode('utf-8')).hexdigest()[:12]; assert s.count("window.__JVER='-'")==1
+s=s.replace("window.__JVER='-'","window.__JVER='"+_v+"'")
+open(R+'/index.html','w',encoding='utf-8').write(s); print('armado', len(s))
+_i=s.index("  function bmMain(B) {"); _j=s.index("\n  }\n",_i)+4
+open(R+'/comparable.js','w',encoding='utf-8').write("/* Lo usa el favorito «★ Enviar a Juntos». Sale de bmMain (index.html): se cambia allá y se arma con armar.py */\nvar juntosComp = "+s[_i:_j].strip()+";\n")

@@ -1,0 +1,70 @@
+# Modo prueba: una copia aparte de la base, con datos inventados (mundos/prueba). Se ejecuta desde armar.py, con «s» y «rep» a mano.
+# El arranque decide a qué copia va cada cosa; los datos, el cartel y lo que simula a Tokko están en prueba.js, que se baja solo en este modo.
+rep("""  var cfg = window.FIREBASE_CONFIG;
+  var SDK_VERSION""","""  /* ----- modo prueba: todo se lee y se guarda en una copia aparte de la base, con datos inventados -----
+     Se entra desde ⋯ → «Usuario de prueba» (?prueba=asesor o ?prueba=oficina) o con un ingreso propio. De la base de verdad se leen solo los modelos
+     de documentos y los comparables. Lo que se guarda en el navegador también va aparte. */
+  var PRU = (/[?&]prueba=(asesor|oficina)\\b/.exec(location.search) || [])[1] || '', PRU_VER = { modelos: 1, tasbase: 1 }, PRU_IGUAL = { buzonKeys: 1, buzon: 1 };
+  window.PRUEBA = PRU;
+  if (PRU) try {
+    (function () {
+      var P = Storage.prototype, LS = window.localStorage, L = /^(firebase|firestore|embudo-ai|juntos-(theme|pw-mail|login-mail|sin-copia|side|bm-|buz))/; function k(o, n) { return o === LS && !L.test(n) ? 'prueba:' + n : n; }
+      ['getItem', 'setItem', 'removeItem'].forEach(function (f) { var o = P[f]; P[f] = function (n) { var a = Array.prototype.slice.call(arguments); a[0] = k(this, String(n)); return o.apply(this, a); }; });
+    })();
+  } catch (e) {}
+  function donde(n) { return PRU && !PRU_VER[n] && !PRU_IGUAL[n] ? 'mundos/prueba/' + n : n; }
+  function noPru() { return Promise.reject(new Error('Estás en el modo prueba: eso no se cambia desde acá.')); }
+  var cfg = window.FIREBASE_CONFIG;
+  var SDK_VERSION""")
+rep("  function conCopia() { try { return !window.__FB_MOCK","  function conCopia() { try { return !PRU && !window.__FB_MOCK")
+rep("  function copiaMia() {\n","  function copiaMia() {\n    if (PRU) return Promise.resolve();\n")
+# quién es: la oficina puede entrar como asesor de prueba; el usuario de prueba entra siempre a la copia
+rep("then(function (s) { if (s.exists()) sharedAi = s.data(); return 'staff'; }, function () {","then(function (s) { if (s.exists()) sharedAi = s.data(); if (PRU === 'asesor') window.ASE_MODE = { asesorId: 'prueba', email: em, ofi: 1 }; return 'staff'; }, function () {")
+rep("if (s.exists()) { window.ASE_MODE = { asesorId: (s.data() || {}).asesorId, email: em };","if (s.exists()) { var pm = !!(s.data() || {}).mundo; if (pm !== (PRU === 'asesor') || (PRU && !pm)) { location.replace(location.pathname + (pm ? '?prueba=asesor' : '')); return new Promise(function () {}); } window.ASE_MODE = { asesorId: (s.data() || {}).asesorId, email: em };")
+rep("  var dbApi = { collection: function (name) { return mkColl(name); } };","""  /* en el modo prueba, lo que se comparte con la base de verdad se puede leer y no cambiar */
+  function soloVer(c) { var o = Object.assign({}, c); o.doc = function (id) { var d = c.doc(id); return Object.assign({}, d, { set: noPru, update: noPru, delete: noPru }); }; return o; }
+  var dbApi = { collection: function (name) { var c = mkColl(donde(name)); return PRU && PRU_VER[name] ? soloVer(c) : c; } };
+  /* para armar la copia: algunos ajustes de la oficina, solo leer */
+  window.__pruReal = function (col, id) { return fb.getDoc(fb.doc(dbi, col, id)).then(function (d) { return d.exists() ? d.data() : null; }); };""")
+rep("  window.__usoPut = function (id, d) { return","  window.__usoPut = function (id, d) { if (PRU) return Promise.resolve(); return")
+for f in ("window.__honPut = function (id, d) { return fb.setDoc(fb.doc(dbi, 'honorarios', id), d); }","window.__honDel = function (id) { return fb.deleteDoc(fb.doc(dbi, 'honorarios', id)); }","window.__honLista = function () { return fb.getDocs(fb.collection(dbi, 'honorarios')); }"):
+    rep(f,f.replace("dbi, 'honorarios'","dbi, donde('honorarios')"))
+rep("fb.query(fb.collection(dbi, 'uso'), fb.where('fecha', '>=', desde))","fb.query(fb.collection(dbi, donde('uso')), fb.where('fecha', '>=', desde))")
+rep("      if (o.shared) {\n","      if (o.shared) {\n        if (PRU) return noPru();\n")
+rep("      if (!fb || !dbi) return Promise.reject(new Error('sin conexión'));\n      var c = aiConfig()","      if (PRU) return noPru();\n      if (!fb || !dbi) return Promise.reject(new Error('sin conexión'));\n      var c = aiConfig()")
+# el arranque espera a que estén los datos
+rep("    if (window.ASE_MODE) { gStarted = true; aseModeStart(db); return; }\n    if (!gStarted)","    if (window.PRUEBA && !(await pruInicia(db))) return;\n    if (window.ASE_MODE) { gStarted = true; aseModeStart(db); return; }\n    if (!gStarted)")
+# el botón «★ Enviar a Juntos» sirve también en la prueba: es el mismo de siempre
+rep("try { tk = localStorage.getItem('juntos-buzon'); } catch (e) {}\n    if (tk) return tk;","try { tk = localStorage.getItem(buzClave()); } catch (e) {}\n    if (tk) return tk;")
+rep("    try { localStorage.setItem('juntos-buzon', tk); } catch (e) {}\n    return tk;","    try { localStorage.setItem(buzClave(), tk); } catch (e) {}\n    return tk;")
+rep("    var tk = null; try { tk = localStorage.getItem('juntos-buzon'); } catch (e) {}\n    if (!tk) return;\n    buzonOn = true;","    var tk = null; try { tk = localStorage.getItem(buzClave()); } catch (e) {}\n    if (!tk) return;\n    buzonOn = true;")
+rep("        (sn.docs || []).forEach(function (d) {\n          var key = 'juntos-imp-' + d.id;","        (sn.docs || []).forEach(function toma(d) {\n          if (buzOtra(col, d, toma)) return;\n          var key = 'juntos-imp-' + d.id;")
+# la ficha de una publicada sale de la copia
+rep("    var p = (window.ASE_MODE ? tfDb().collection('tkfichas')","    var p = (window.ASE_MODE || window.PRUEBA ? tfDb().collection('tkfichas')")
+# ayuda y novedades
+rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'adm', tema: 'General', t: '¿Cómo pruebo la plataforma como si fuera un asesor?', img: 'adm-pru',
+    r: 'En ⋯ → «Usuario de prueba». Es una copia aparte, con datos inventados: el usuario de prueba no cuenta como asesor y nada de lo que hagas suma en los números ni le llega a nadie.',
+    p: ['«Entrar como asesor» abre su portal. «Entrar como oficina» abre la otra punta: ahí aprobás lo que mandó el asesor, y él lo ve al instante.', 'Lo que se aprueba aparece publicado a los pocos segundos, como si lo hubiera hecho Tokko. Tu Tokko no se toca.', 'Arriba queda un cartel violeta. Tocándolo pasás de una punta a la otra, simulás que entra una consulta, empezás de cero o salís.', 'Para entrar desde otro teléfono o prestárselo a alguien, creale un mail y una contraseña en el mismo lugar. Con ese ingreso solo se entra a la prueba.'],
+    tips: ['No salen mails, avisos al celular ni invitaciones al calendario. WhatsApp se abre con el mensaje escrito, sin destinatario.', 'Los modelos de documentos y la base de comparables son los de la oficina, sin poder cambiarlos.', 'Es una sola copia para toda la oficina: si otro la está usando, ven lo mismo.'] },
+  { id: 'adm-resp', a: 'adm', tema: 'General',""")
+rep("'adm-tv', 'adm-nov', 'adm-resp'] };","'adm-tv', 'adm-pru', 'adm-nov', 'adm-resp'] };")
+rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-23zdes', t: 'Destacados en los portales', items: [
+    ['Dónde', 'En Captaciones → «Destacados»: qué propiedades están destacadas, de quién son y hasta cuándo.'],
+    ['Los pide el asesor', 'Desde su portal, para una propiedad suya. Le llega a Vero por mail y en Inicio, con el enlace para ponerlo en Tokko.'],
+    ['El costo', 'Al tocar «Hecho» se carga en la cuenta corriente del asesor. Antes de terminar avisa, para seguir un mes más.'],
+    ['Falta de tu lado', 'Cargar el precio de cada tipo y tocar «Habilitar para los asesores».']
+    ] },
+    { id: '2026-12-23pap', t: 'Los papeles de cada propiedad', items: [
+    ['Quedan acá', 'El título, los DNI y la autorización se guardan en la plataforma y no pasan a Tokko. Los ven la oficina y el asesor de esa propiedad. Queda una copia en Drive.'],
+    ['Se leen solos', 'Subís todo junto y toma los dueños, los metros, los datos de la escritura y el vencimiento. Se muestran para confirmar.'],
+    ['Sirven para los documentos', 'La autorización, la reserva y el boleto salen con esos datos.'],
+    ['Avisa lo que no cierra', 'Una hipoteca, un DNI que falta, metros distintos o una autorización que firmó uno solo de los dueños.']
+    ] },
+    { id: '2026-12-23pru', t: 'Usuario de prueba', items: [
+    ['Probar como asesor', 'En ⋯ → «Usuario de prueba»: una copia de la plataforma con datos inventados. No cuenta como asesor, no suma en los números, no manda mails y no llega a Tokko.'],
+    ['Las dos puntas', 'Se puede abrir como asesor y como oficina a la vez, para ver qué pasa de cada lado.']
+    ] },""")
+import hashlib as _hl
+_pj=open(S+'prueba.js',encoding='utf-8').read(); open(R+'/prueba.js','w',encoding='utf-8').write(_pj)
+rep("'prueba.js?v=-'","'prueba.js?v=%s'"%_hl.sha1(_pj.encode()).hexdigest()[:10])

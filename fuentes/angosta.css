@@ -1,0 +1,12 @@
+body.gv-chica .hd-bus { display: none; } body.gv-chica:not(.ase-mode) #gsBtn { display: inline-flex !important; } body.gv-chica .hd-sub { display: none; }
+body.gv-chica:not(.ase-mode) .top { gap: 8px; flex-wrap: wrap; } body.gv-chica:not(.ase-mode) .top .brand { flex: 1 1 auto; } body.gv-chica:not(.ase-mode) .top .brand h1 { font-size: 21px; white-space: nowrap; } body.gv-chica:not(.ase-mode) .top .tools { display: contents; } body.gv-chica .top .tools > .btn { flex: none; } body.gv-chica .hd-acts { order: 9; } body.gv-chica .top #add { order: 9; }
+body.gv-chica .ofi { grid-template-columns: 1fr; }
+body.gv-chica .kpis.tira > .kpi { min-width: 112px; padding: 10px 12px; } body.gv-chica .kpis.tira .kpi-v { font-size: 17px; }
+body.gv-chica .g-table .g-th { display: none !important; } body.gv-chica:not(.ase-mode) .g-table .g-tr[data-focus] { min-width: 0 !important; }
+body.gv-chica .g-table.res .g-tr[data-focus] > :nth-child(3) { display: none; }
+body.gv-chica .g-table.res .g-tr[data-focus] > :nth-child(4) { grid-area: money; display: flex !important; flex-direction: row !important; gap: 4px 8px; align-items: center !important; justify-content: flex-start !important; justify-self: start; text-align: left !important; }
+body.gv-chica .g-table.res .g-tr[data-focus] > :nth-child(5) { grid-area: pill; display: flex; justify-content: flex-end; align-items: center; }
+body.gv-chica .g-table.res .g-tr[data-focus] > :nth-child(6) { grid-area: next; display: block; font-size: 13px; }
+body.gv-chica .g-table.cie .g-tr[data-focus] > :nth-child(6) { grid-area: bru; text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+body.gv-chica .g-table.cie .g-tr[data-focus] > :nth-child(7) { grid-area: flags; display: flex !important; flex-wrap: wrap; justify-content: flex-start; gap: 4px; }
+body.gv-chica .cap-as { display: none; } body.gv-chica .g-rank { min-width: 0; } body.gv-chica .cc-all { width: 100%; } body.gv-chica .inm-tab, body.gv-chica .inm-tab tbody { display: block; } body.gv-chica .inm-tab thead { display: none; }
