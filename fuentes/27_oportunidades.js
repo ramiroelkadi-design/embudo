@@ -80,6 +80,8 @@
     if (!ori && r.creado) L.push({ t: opoHora(r.creado), f: opoHora(r.creado).slice(0, 10), k: 'o', b: r.src === 'dueno' ? 'Dueño directo guardado de un aviso' : r.auto ? 'Entró desde su tasación' : co ? 'Entró desde su consulta' : 'Cargada en Oportunidades', s: '', por: r.creadoPor || '' });
     return L.sort(opoOrd);
   }
+  /* hablaron o se vieron: cuenta como último contacto */
+  function opoHablo(h) { return /^[hr]$/.test(opoK(h)); }
   function opoOrd(a, b) { return a.t === b.t ? (b.i || 0) - (a.i || 0) : a.t < b.t ? 1 : -1; }
   /* lo último que pasó, para la lista: ni los cambios de etapa ni lo que todavía no fue */
   function opoUlt(x) { return opoHistoria(x, 1).filter(function (h) { return !/^[eo]$/.test(h.k) && !h.pend; })[0] || null; }

@@ -187,7 +187,7 @@ rep("function () { toast('Listo, se guardó la configuración del chat.'); }","i
 mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','36_cierre.js','18_prueba.js'])
 rep(ancla, mod+ancla)
 # documentos: la sección propia, la forma «Emprendimiento» y los accesos desde cada lugar
-rep("var GEST_V = ['res', 'cie', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];","var GEST_V = ['res', 'cie', 'doc', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];")
+rep("var GEST_V = ['res', 'cie', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];","var GEST_V = ['res', 'cie', 'doc', 'ase', 'rel', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];")
 rep("    else if (gOpen.tab === 'con') aseConTab(a);\n","    else if (gOpen.tab === 'con') aseConTab(a);\n    else if (gOpen.tab === 'doc') aseDocTab(a);\n    else if (gOpen.tab === 'rel') aseRelTab(a);\n    else if (gOpen.tab === 'red') aseRedTab(a);\n")
 rep(".concat(['Escritura', 'Crédito', 'Boleto'].map(function (x) { return el('option', { value: x, text: x }); }))",".concat(DOC_F.map(function (x) { return el('option', { value: x[0], text: x[1] }); }))")
 rep("cola: 'Pase a Tokko' }; window.__usoNom = ACC;","cola: 'Pase a Tokko', papeles: 'Documentos', modelos: 'Modelos de documentos' }; window.__usoNom = ACC;")

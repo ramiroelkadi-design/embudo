@@ -385,7 +385,6 @@
   (function () { var g = document.querySelector('#views .vbtn[data-v="cie"]'); if (!g) return; var b = el('button', { type: 'button', class: 'vbtn', 'data-v': 'doc', 'aria-pressed': 'false' }, icon('papel', 20), el('span', { class: 'vl', text: 'Documentos' })); b.addEventListener('click', function () { setView('doc'); }); g.after(b); })();
   gRenderView = (function (o) { return function () { if (view !== 'doc') return o.apply(this, arguments); gF._lastV = view; docVista($('#gview')); try { cabeza(); ofiNavSync(); } catch (e) { console.error(e); } }; })(gRenderView);
   applyRoles = (function (o) { return function () { var r = o.apply(this, arguments), b = document.querySelector('#views .vbtn[data-v="doc"]'); if (b) b.hidden = !canGestion(); return r; }; })(applyRoles);
-  if (typeof GEST_V !== 'undefined' && GEST_V.indexOf('doc') < 0) GEST_V.push('doc');
   function docVista(box) {
     var T = gF.docTab || 'op', head = gHead('Documentos', 'Reservas, autorizaciones y contratos con los modelos de la oficina, en Word o en PDF.', [el('button', { type: 'button', class: 'btn primary', onclick: function () { docNuevo(); } }, icon('plus', 16), 'Nuevo')]);
     var tabs = pest([['op', 'Hechos'], ['mod', 'Modelos', (MODI.L || []).length || null]], T, function (k) { gF.docTab = k; gRenderView(); }), cu = el('div', { class: 'tk-pane doc-pane' }, el('p', { class: 'hint', text: 'Cargando…' })); box.replaceChildren(head, tabs, cu);

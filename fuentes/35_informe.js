@@ -62,7 +62,7 @@
   async function infPDF(d, x, q, fotos) {
     var JsPDF = await loadJsPDF(), LF = await letraCB(), W = 162, H = 229, doc = new JsPDF({ unit: 'mm', format: [W, H], compress: true }), M = 13, CW = W - 2 * M, no = x.no || [], o = d.o, p = d.p, pg = 1, y = 0, fondo = null, hoy = todayStr();
     var C = { nav: [1, 33, 105], azu: [31, 105, 255], cie: [220, 231, 255], pap: [243, 245, 251], tin: [11, 27, 68], gri: [86, 103, 144], lin: [211, 219, 237], bar: [195, 208, 238], bla: [255, 255, 255], cel: [143, 180, 255] };
-    LET_W.forEach(function (w) { if (LF[w[0]]) { doc.addFileToVFS('CB-' + w[0] + '.ttf', LF[w[0]]); doc.addFont('CB-' + w[0] + '.ttf', 'CBJ', w[0].toLowerCase()); } });
+    CBL_W.forEach(function (w) { if (LF[w[0]]) { doc.addFileToVFS('CB-' + w[0] + '.ttf', LF[w[0]]); doc.addFont('CB-' + w[0] + '.ttf', 'CBJ', w[0].toLowerCase()); } });
     function F(w, s, c, ls) { doc.setFont('CBJ', w); doc.setFontSize(s); doc.setTextColor.apply(doc, c || C.tin); doc.setCharSpace((ls || 0) * s * 0.3528); } function lh(s, k) { return s * 0.3528 * (k || 1.35); } function si(k) { return no.indexOf(k) < 0; }
     /* escribe desde arriba de las mayúsculas; devuelve dónde termina */
     function T(t, X, Y, w, s, c, op) { op = op || {}; F(w, s, c, op.ls); var L = op.W ? doc.splitTextToSize(piPega(t), op.W) : [String(t)]; if (op.n) L = L.slice(0, op.n); var k = op.k || 1.35, b = Y + s * 0.3528 * 0.72; L.forEach(function (l, i) { var X1 = op.a === 'right' && op.ls ? X - op.ls * s * 0.3528 * l.length : X; doc.text(l, X1, b + i * lh(s, k), op.a ? { align: op.a } : undefined); }); doc.setCharSpace(0); return b + (L.length - 1) * lh(s, k) + s * 0.3528 * 0.22; }

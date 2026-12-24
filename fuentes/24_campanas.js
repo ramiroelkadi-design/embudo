@@ -154,7 +154,6 @@
   (function () { var g = document.querySelector('#views .vbtn[data-v="ase"]'); if (!g) return; var b = el('button', { type: 'button', class: 'vbtn', 'data-v': 'rel', 'aria-pressed': 'false' }, icon('agenda', 20), el('span', { class: 'vl', text: 'Relaciones' })); b.addEventListener('click', function () { setView('rel'); }); g.after(b); })();
   gRenderView = (function (o) { return function () { if (view !== 'rel') return o.apply(this, arguments); gF._lastV = view; relOfVista($('#gview')); try { cabeza(); ofiNavSync(); } catch (e) { console.error(e); } }; })(gRenderView);
   applyRoles = (function (o) { return function () { var r = o.apply(this, arguments), b = document.querySelector('#views .vbtn[data-v="rel"]'); if (b) b.hidden = !canGestion(); return r; }; })(applyRoles);
-  if (typeof GEST_V !== 'undefined' && GEST_V.indexOf('rel') < 0) GEST_V.push('rel');
   function relOfSem(b) { var w = 0, l = dayStr(startOfWeek(new Date())); Object.keys(b.h || {}).forEach(function (f) { if (f >= l) w += +b.h[f] || 0; }); return w; }
   function relLlave() {
     var on = !!gConf.relAse; return el('div', { class: 'tk-act' }, el('div', {}, el('b', { text: on ? 'Los asesores ya tienen «Mi base» en su portal' : 'Los asesores todavía no lo ven' }), el('span', { class: 'sm', text: 'Cada uno ve solo sus contactos. Acá aparecen los números, no los nombres.' })), el('button', { type: 'button', class: 'btn' + (on ? ' ghost' : ''), text: 'Probarlo', onclick: function () { pruVa('asesor', 1); } }),

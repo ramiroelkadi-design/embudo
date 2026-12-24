@@ -252,7 +252,7 @@
   /* con estos todavía no hubo reunión: no cuentan como prelisting */
   function preSin(p) { return p.etapa === 'contactar' || p.etapa === 'interes'; }
   /* los contactos de los seguimientos suman solos en «Tu semana» */
-  function djSolos(aid) { var m = {}; try { consDeAse(aid).forEach(function (x) { ((x.mi && x.mi.c) || []).forEach(function (c) { if (c[1] === 'h' || c[1] === 'v') { var f = c[0].slice(0, 10); m[f] = (m[f] || 0) + 1; } }); }); G.prelistings.concat(G.actividad.filter(function (b) { return b.tipo === 'busqueda'; })).forEach(function (p) { if (p.ase === aid) (p.hist || []).forEach(function (h) { if (opoHablo(h)) m[h.f] = (m[h.f] || 0) + 1; }); }); } catch (e) {} return m; }
+  function djSolos(aid) { var m = {}; try { consDeAse(aid).forEach(function (x) { ((x.mi && x.mi.c) || []).forEach(function (c) { if (c[1] === 'h' || c[1] === 'v') { var f = c[0].slice(0, 10); m[f] = (m[f] || 0) + 1; } }); }); G.prelistings.concat(G.actividad.filter(function (b) { return b.tipo === 'busqueda'; })).forEach(function (p) { if (p.ase === aid) (p.hist || []).forEach(function (h) { if (opoK(h) === 'h') m[h.f] = (m[h.f] || 0) + 1; }); }); } catch (e) {} return m; }
   djCont = (function (o) { return function (aid) { var C = o.apply(this, arguments), S = djSolos(aid); Object.keys(S).forEach(function (f) { C[f] = (+C[f] || 0) + S[f]; }); return C; }; })(djCont);
   djPoner = (function (o) { return function (aid, f, v) { return o.call(this, aid, f, Math.max(0, (+v || 0) - (djSolos(aid)[f] || 0))); }; })(djPoner);
   /* una tasación hecha es una reunión con un propietario: cuenta aunque no la hayan anotado aparte */
