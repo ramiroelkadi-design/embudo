@@ -330,3 +330,11 @@ dialog#modal.wide.doc-w { width: min(800px, calc(100% - 24px)); }
 /* una lista de opciones más alta que la pantalla se recorre con el dedo: antes la primera quedaba cortada arriba */
 .menu { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; } .menu > * { flex: none; }
 @media (max-width: 760px) { .menu { max-height: calc(100vh - 64px); max-height: calc(100dvh - 64px); } }
+
+/* al tocar una sección se marca enseguida y lo de antes se atenúa hasta que aparece lo nuevo */
+body.yendo #gview, body.yendo #gpBody, body.yendo #board, body.yendo #onb, body.yendo #cal { opacity: .45; }
+.vbtn, .btn, .chip, .pst [role=tab], .ofi-nav button { touch-action: manipulation; }
+/* los renglones que todavía no se ven no gastan tiempo hasta que uno llega con el dedo */
+#gview .g-cap-list > .cap-f, #gview .g-cap-list > .g-cap, .cs-list > * { content-visibility: auto; contain-intrinsic-size: auto 92px; }
+.board .col > .card { content-visibility: auto; contain-intrinsic-size: auto 118px; }
+@media (max-width: 899px) { table.t-cards > tbody > tr { content-visibility: auto; contain-intrinsic-size: auto 130px; } }

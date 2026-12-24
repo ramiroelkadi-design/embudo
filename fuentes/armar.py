@@ -184,6 +184,19 @@ rep("    model.value = cur.model;\n    var shared","    model.value = { 'claude-
 rep("var DEFAULT_MODEL = 'claude-sonnet-5-5';","var DEFAULT_MODEL = 'claude-sonnet-5-6';")
 rep("showModal('Chat con IA: clave y modelo', body, [","showModal('Chat con IA: clave y modelo', body, [\n      el('a', { class: 'btn', href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener', text: 'Crear la clave' }),")
 rep("function () { toast('Listo, se guardó la configuración del chat.'); }","iaPrueba")
+rep("""    portalT = setTimeout(function () {
+      G.asesores.forEach(function (a) {
+        if (!a.acceso) return;
+        var snap = buildPortal(a), js = JSON.stringify(snap);
+        if (portalLast[a.id] === js) return;
+        portalLast[a.id] = js; snap.t = new Date().toISOString();
+        try { gDb.collection('portal').doc(a.id).set(JSON.parse(JSON.stringify(snap))).catch(function () { portalLast[a.id] = ''; }); } catch (e) {}
+      });
+    }, 2500);
+  }""","""    portalT = setTimeout(function () { portalTodos(); }, 2500);
+  }
+  var portalTodos = null;   /* ver «Que responda al toque» */""")
+rep("var rows = list.slice(0, gF.capAll ? 3000 : 80).map(capRow);","var rows = list.slice(0, gF.capAll ? 3000 : isMobile() ? 40 : 80).map(capRow);")
 mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','36_cierre.js','38_opiniones.js','39_practica.js','18_prueba.js','40_agil.js'])
 rep(ancla, mod+ancla)
 # documentos: la sección propia, la forma «Emprendimiento» y los accesos desde cada lugar
