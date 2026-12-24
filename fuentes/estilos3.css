@@ -327,3 +327,6 @@ dialog#modal.wide.doc-w { width: min(800px, calc(100% - 24px)); }
   .opf-s { padding: 14px; } .opc-q { grid-template-columns: 1.22fr .92fr .95fr 1.08fr .8fr; gap: 5px; } .opc-t { min-height: 60px; font-size: 12px; padding: 8px 2px; } .opc-pie > .row-wrap { width: 100%; } .opc-pie > .row-wrap .btn { flex: 1; min-height: 44px; } .opf-bs .btn { flex: 1 1 44%; min-height: 40px; } .opf-n h2 { font-size: 20px; } .mini-f.gr { width: 52px; height: 52px; } .oph-x .linkbtn { margin: -9px 0; }
 }
 @media (max-width: 375px) { .opf-ac { gap: 5px; } .opf-ac .btn:not(.icon) { font-size: 13px; padding-left: 5px; padding-right: 5px; } .opf-ac .btn.icon { width: 28px; } }
+/* una lista de opciones más alta que la pantalla se recorre con el dedo: antes la primera quedaba cortada arriba */
+.menu { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; } .menu > * { flex: none; }
+@media (max-width: 760px) { .menu { max-height: calc(100vh - 64px); max-height: calc(100dvh - 64px); } }

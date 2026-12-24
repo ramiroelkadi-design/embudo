@@ -215,3 +215,12 @@
       if (v === 'del') { REU.P = (REU.P || []).filter(function (p) { return p.id !== x.id; }); gW(col.doc(x.id).delete()); var c = clone(x); delete c.id; undoToast('Lámina borrada.', function () { REU.P.push(x); gW(col.doc(x.id).set(c)); }); } fin();
     });
   }
+
+  /* ----- también en el menú: en los tres puntitos costaba encontrarlas ----- */
+  ICONS.tele = '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'; ICONS.diario = '<path d="M17 19H6a2 2 0 0 1-2-2V5h13z"/><path d="M17 9h3v8a2 2 0 0 1-2 2h-1M8 9h5M8 12.500h5M8 16h3"/>';
+  (function () {
+    var i = document.querySelector('#views .vbtn[data-v="inm"]'); if (!i) return;
+    i.after.apply(i, [el('span', { class: 'vgl vgl-g', 'aria-hidden': 'true', text: 'Reunión y redes' })].concat([['Reunión de equipo', 'tele', function () { reuPrep(); }], ['Placas para redes', 'redes', function () { redOfi(); }], ['Noticias y datos', 'diario', function () { merVentana('not'); }]].map(function (x) {
+      return el('button', { type: 'button', class: 'vbtn vb-ab', onclick: function () { sideClose(); if (document.body.classList.contains('gp-page')) closePanels(); x[2](); } }, icon(x[1], 20), el('span', { class: 'vl', text: x[0] })); })));
+  })();
+  applyRoles = (function (o) { return function () { var r = o.apply(this, arguments); document.querySelectorAll('#views .vb-ab').forEach(function (b) { b.hidden = !canGestion(); }); return r; }; })(applyRoles);
