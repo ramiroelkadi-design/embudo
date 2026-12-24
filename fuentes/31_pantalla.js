@@ -160,15 +160,21 @@
   function pzEstrella() { var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path'); s.setAttribute('viewBox', '0 0 100 96'); s.setAttribute('class', 'pz-es'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', 'M50 0 61.8 36.3H100L69.1 58.8 80.9 95.1 50 72.7 19.1 95.1 30.9 58.8 0 36.3H38.2Z'); s.append(p); return s; }
   /* rectángulos proporcionales: cada localidad ocupa lo que vendió */
   function pzMosaico(L0, R) {
-    var L = L0.slice(0, 12).filter(function (x) { return x.v > 0; }), caja = pzEl('do-m'), W = 100, H = 100, fx = R > 1 ? 17.3 : 7.9, fy = R > 1 ? 7.1 : 11, chico;
-    function tot(A) { return A.reduce(function (s, x) { return s + x.v; }, 0); } function pon(x) { L.push(x); L.sort(function (a, b) { return b.v - a.v; }); }
-    /* si a alguna no le entra el nombre, la más chica pasa a «Otras» y se arma de nuevo */
-    if (L.length > 1) pon(L.pop()); do { chico = 0; if (L.length < 5) break; corta(L, 0, 0, W, H, 0, function (a, x, y, w, h) { var p = Math.max.apply(null, a.n.split(/\s+/).map(function (t) { return t.length; })); if (w * fx < Math.max(128, p * 17 + 44) || h * fy < 112) chico = 1; }); if (chico) { var o = L.filter(function (x) { return x.n === 'Otras'; })[0], u = L.filter(function (x) { return x !== o; }).pop(); L = L.filter(function (x) { return x !== u && x !== o; }); pon({ n: 'Otras', v: u.v + (o ? o.v : 0) }); } } while (chico);
-    function corta(A, x, y, w, h, i0, prueba) {
-      if (!A.length) return; if (A.length === 1) { if (prueba) { prueba(A[0], x, y, w, h); return; } var a = A[0], pw = w * fx, ph = h * fy, c = pzEl('do-1' + (pw < 180 || ph < 140 ? ' ch' : pw < 270 || ph < 235 ? ' me' + (ph < 190 ? ' ba' : '') : ''), el('b', { text: fmtN(a.v) }), pzT('', a.n), a.s ? el('small', { text: a.s }) : null); c.style.cssText = 'left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;--i:' + i0 + ';--o:' + (a.n === 'Otras' ? 0.12 : Math.max(0.24, 1 - i0 * 0.085)).toFixed(2); caja.append(c); return; }
-      var T = tot(A), s = 0, k = 0; do { s += A[k].v; k++; } while (k < A.length - 1 && s + A[k].v / 2 < T / 2); var p = s / T; if (w * R > h) { corta(A.slice(0, k), x, y, w * p, h, i0, prueba); corta(A.slice(k), x + w * p, y, w * (1 - p), h, i0 + k, prueba); } else { corta(A.slice(0, k), x, y, w, h * p, i0, prueba); corta(A.slice(k), x, y + h * p, w, h * (1 - p), i0 + k, prueba); }
+    var fx = R > 1 ? 17.3 : 7.9, fy = R > 1 ? 7.1 : 11, W = 100 * fx, H = 100 * fy, an = R > 1 ? 14 : 12.5, L = L0.filter(function (x) { return x.v > 0; }), caja = pzEl('do-m');
+    /* reparte la superficie en bloques lo más cuadrados posible */
+    function cuadra(A) {
+      var T = A.reduce(function (s, x) { return s + x.v; }, 0), k = W * H / T, x = 0, y = 0, w = W, h = H, i = 0, out = [];
+      function peor(F, s, l) { return F.reduce(function (m, f) { var r = l * l * f.v * k / (s * s); return Math.max(m, r, 1 / r); }, 0); }
+      while (i < A.length) {
+        var l = Math.min(w, h), F = [A[i]], s = A[i].v * k; i++; while (i < A.length && peor(F.concat([A[i]]), s + A[i].v * k, l) <= peor(F, s, l)) { F.push(A[i]); s += A[i].v * k; i++; }
+        var g = s / l, p = 0, ac = w >= h; F.forEach(function (f) { var q = f.v * k / g; out.push(ac ? { a: f, x: x, y: y + p, w: g, h: q } : { a: f, x: x + p, y: y, w: q, h: g }); p += q; }); if (ac) { x += g; w -= g; } else { y += g; h -= g; }
+      } return out;
     }
-    corta(L, 0, 0, W, H, 0);
+    function entra(P) { return P.every(function (r) { var p = Math.max.apply(null, r.a.n.split(/\s+/).map(function (t) { return t.length; })), rn = r.a.n.length * an + 36 > r.w ? 2 : 1; return r.w >= Math.max(104, p * an + 36) && r.h >= 78 + rn * 25; }); }
+    /* si a alguna no le entra el nombre, la más chica pasa a «Otras» y se arma de nuevo */
+    var o = L.filter(function (x) { return x.n === 'Otras'; })[0], Z = L.filter(function (x) { return x !== o; }).slice(0, 14), ot = L.reduce(function (s, x) { return s + (Z.indexOf(x) < 0 ? x.v : 0); }, 0), P;
+    for (;;) { var A = ot ? Z.concat([{ n: 'Otras', v: ot }]) : Z; P = cuadra(A); if (Z.length < 5 || entra(P)) break; if (ot) { P = cuadra(A.slice().sort(function (a, b) { return b.v - a.v; })); if (entra(P)) break; } ot += Z.pop().v; }
+    P.forEach(function (r, i) { var a = r.a, c = pzEl('do-1' + (r.w < 180 || r.h < 140 ? ' ch' : r.w < 270 || r.h < 235 ? ' me' + (r.h < 190 ? ' ba' : '') : ''), el('b', { text: fmtN(a.v) }), pzT('', a.n), a.s ? el('small', { text: a.s }) : null); c.style.cssText = 'left:' + r.x / fx + '%;top:' + r.y / fy + '%;width:' + r.w / fx + '%;height:' + r.h / fy + '%;--i:' + i + ';--o:' + (a.n === 'Otras' ? 0.12 : Math.max(0.24, 1 - i * 0.085)).toFixed(2); caja.append(c); });
     return caja;
   }
   var PZ_ORD = ['por', 'num', 'cie', 'rop', 'rca', 'nue', 'baj', 'emp', 'bus', 'con', 'mer', 'm2', 'esc', 'dat', 'not', 'don', 'lvi', 'ven', 'sem', 'pra', 'fes', 'pro', 'fin'];

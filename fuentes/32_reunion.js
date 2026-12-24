@@ -68,7 +68,7 @@
     pone('not', function () { return merNot().slice(0, 4).map(function (n) { return { t: n.t, r: n.c, s: n.s, f: merFecha(n.f), u: n.u }; }); });
     pone('don', function () {
       var O = {}, n = 0; cierresDe(y).forEach(function (c) { if (c.operacion !== 'venta') return; var l = String(c.localidad || '').trim(), k = !l ? '' : jurisDe(l) === 'CABA' || /^(caba|capital( federal)?|ciudad aut)/i.test(l) ? 'CABA' : l; n++; if (!k) return; var q = O[norm(k)] = O[norm(k)] || { n: k === 'CABA' ? k : cap(k), v: 0, s: 0, t: 0 }, u = cValorUSD(c); q.v++; if (u > 0) { q.s += u; q.t++; } });
-      var L = Object.keys(O).map(function (k) { return O[k]; }).sort(function (a, b) { return b.v - a.v; }), H = L.slice(0, 11), R = L.slice(11).reduce(function (t, x) { return t + x.v; }, 0); if (R) H.push({ n: 'Otras', v: R }); if (L.length < 3) return null;
+      var L = Object.keys(O).map(function (k) { return O[k]; }).sort(function (a, b) { return b.v - a.v; }), H = L.slice(0, 14), R = L.slice(14).reduce(function (t, x) { return t + x.v; }, 0); if (R) H.push({ n: 'Otras', v: R }); if (L.length < 3) return null;
       return { t: 'Dónde vendimos', sub: n + ' ventas en ' + y + ', con el valor promedio de cada zona.', L: H.map(function (x) { return { n: x.n, v: x.v, s: x.t > 1 ? 'U$S ' + pzPlata(x.s / x.t) : '' }; }) };
     });
     pone('lvi', function () {
