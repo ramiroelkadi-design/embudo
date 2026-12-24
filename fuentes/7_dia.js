@@ -131,9 +131,9 @@
     function guarda() {
       var p = L.filter(function (y) { return String(y.tid) === ps.value; })[0], prop = p ? dirCorta(p.dir || p.titulo || '') : ps.value === 'otra' ? po.value.trim() : '';
       if (!prop) { msg.textContent = 'Elegí la propiedad.'; msg.hidden = false; return null; }
-      var v = { tipo: 'visita', ase: aid, fecha: f.value || hoy, hora: hr.value, prop: prop, tid: p ? +p.tid : null, quien: q.value.trim(), tel: t.value.trim(), res: 'pend', cons: x ? x.id : prev.cons || '', consDoc: x ? x.doc : prev.consDoc || '', nota: prev.nota || '', conf: '' };
-      if (prev.id) gUpd('actividad', prev.id, v); else gSet('actividad', gNewId('actividad'), Object.assign(v, { creado: new Date().toISOString(), creadoPor: meNameSafe() }));
-      if (x) segAnota(x, 'v', '', true);
+      var v = { tipo: 'visita', ase: aid, fecha: f.value || hoy, hora: hr.value, prop: prop, tid: p ? +p.tid : null, quien: q.value.trim(), tel: t.value.trim(), res: 'pend', cons: x ? x.id : prev.cons || '', consDoc: x ? x.doc : prev.consDoc || '', nota: prev.nota || '', conf: '' }; if (prev.opo) v.opo = prev.opo;
+      var vid = prev.id || gNewId('actividad'); if (prev.id) gUpd('actividad', vid, v); else gSet('actividad', vid, Object.assign(v, { creado: new Date().toISOString(), creadoPor: meNameSafe() }));
+      if (x) segAnota(x, 'v', '', true); try { opoVisHook(gGet('actividad', vid)); } catch (e) { console.error(e); }
       closeModal(true); toast('Visita agendada para ' + (dayDiff(v.fecha) === 0 ? 'hoy' : dayDiff(v.fecha) === 1 ? 'mañana' : 'el ' + indDia(v.fecha).toLowerCase()) + ' a las ' + v.hora + '. ' + (M ? 'Te llega al calendario.' : '')); diaRepinta(); return v;
     }
     var wa = el('a', { class: 'btn primary', href: '#', target: '_blank', rel: 'noopener', onclick: function (ev) { var v = guarda(); if (!v) { ev.preventDefault(); return; } var u = waLink(v.tel, visMsg(v)); if (u) ev.currentTarget.setAttribute('href', u); else ev.preventDefault(); } }, icon('chat', 17), 'Guardar y avisarle');
@@ -143,9 +143,9 @@
   function visRes(v) {
     if (!diaPuede()) return; var ta = el('input', { type: 'text', placeholder: 'Un comentario, si querés', value: '' });
     function pon(r) {
-      var antes = { res: v.res || 'pend', nota: v.nota || '' }; gUpd('actividad', v.id, { res: r, nota: ta.value.trim() || v.nota || '', resEl: isoLoc() }); closeModal(true);
+      var antes = { res: v.res || 'pend', nota: v.nota || '' }; gUpd('actividad', v.id, { res: r, nota: ta.value.trim() || v.nota || '', resEl: isoLoc() }); var vq = null; try { vq = opoVisHook(gGet('actividad', v.id) || v, r); } catch (e) { console.error(e); } closeModal(true);
       var x = v.cons && consAll().filter(function (c) { return c.id === v.cons && c.doc === v.consDoc; })[0]; if (x) consGuarda(x, r === 'no' ? { p: '' } : { p: addDaysStr(todayStr(), r === 'susp' ? 1 : 2) });
-      undoToast(r === 'susp' ? 'Anotado. Te lo recordamos mañana para reprogramarla.' : 'Anotado. Va al informe del propietario.', function () { gUpd('actividad', v.id, antes); diaRepinta(); }); diaRepinta();
+      undoToast(r === 'susp' ? 'Anotado. Te lo recordamos mañana para reprogramarla.' : 'Anotado. Va al informe del propietario.', function () { gUpd('actividad', v.id, antes); if (vq) vq(); diaRepinta(); }); diaRepinta();
     }
     showModal('¿Cómo salió la visita?', el('div', { class: 'field' }, el('p', { class: 'sm', text: [v.quien || 'Sin nombre', v.prop, (haceD(v.fecha) ? indDia(v.fecha) + ' ' : 'hoy ') + v.hora].filter(Boolean).join(' · ') }), el('div', { class: 'vis-r' }, [['int', 'Le gustó', 'ok'], ['caro', 'Le pareció cara', 'today'], ['no', 'No es lo que busca', 'muted'], ['oferta', 'Va a ofertar', 'ok'], ['susp', 'No se hizo', 'late']].map(function (r) { return el('button', { type: 'button', class: 'vis-b ' + r[2], text: r[1], onclick: function () { pon(r[0]); } }); })), ta), [el('button', { type: 'button', class: 'btn ghost', text: 'Después', onclick: function () { closeModal(null); } })]);
   }
@@ -195,7 +195,7 @@
   }
 
   /* ----- propietarios: cada tasación abre su seguimiento ----- */
-  function tasSuelta(t) { return !G.prelistings.some(function (p) { return p.tasId === t.id || p.id === 't' + t.id || (p.ase === t.ase && norm(p.dir || '') && norm(p.dir).slice(0, 12) === norm((t.s || {}).dir || '').slice(0, 12)); }); }
+  function tasSuelta(t) { return !G.prelistings.some(function (p) { return p.tasId === t.id || p.id === 't' + t.id || (p.tass || []).indexOf(t.id) >= 0 || (p.ase === t.ase && norm(p.dir || '') && norm(p.dir).slice(0, 12) === norm((t.s || {}).dir || '').slice(0, 12)); }) && !G.actividad.some(function (b) { return (b.tass || []).indexOf(t.id) >= 0; }); }
   function segTas(aid) {
     return G.tasaciones.filter(function (t) { return t.ase === aid && (t.s || {}).dir && t.creado && haceD(t.creado) <= 35 && tasSuelta(t) && segVent(haceD(t.creado) - 3); });
   }
@@ -208,18 +208,29 @@
     var L = [];
     consDeAse(aid).filter(segToca).forEach(function (x) { L.push({ k: 'cons', x: x, n: consNombre(x), s: segFrase(x), tel: x.t, mail: x.m, foto: (x.tid && (capPorTid(x.tid) || {}).foto) || '', msg: segMsg(x), v: (x.msg ? 2 : 0) + (x.volvio ? 2 : 0) + (x.w ? 1 : 0) + (segUlt(x) ? 3 : 0) }); });
     segTas(aid).forEach(function (t) { var s = t.s || {}, r = null; try { r = tasCalc(t); } catch (e) {} L.push({ k: 'tas', x: t, n: t.cliente || 'Propietario de ' + s.dir, s: 'Tasaste ' + s.dir + ' ' + haceTx(haceD(t.creado)) + (r && r.valorF ? ' en ' + usd(r.valorF) : ''), tel: '', msg: '', v: 9 }); });
-    opoRows(aid).filter(opoVence).forEach(function (o) { var due = o.lado === 'v'; L.push({ k: due ? 'due' : 'bus', x: o, n: o.quien, s: due ? (o.r.etapa === 'interes' ? 'Quiere ' + (o.op === 'alquiler' ? 'alquilar' : 'vender') + (o.r.dir || o.desc ? ' (' + (o.r.dir || o.desc) + ')' : '') + ': coordiná la reunión' : (o.r.etapa === 'contactar' ? 'Dueño directo: ' : '') + (o.r.dir || o.desc)) + (o.ultimo ? ' · último contacto ' + haceTx(haceD(o.ultimo)) : '') : 'Busca ' + (o.desc || (o.op === 'alquiler' ? 'para alquilar' : 'para comprar')), tel: o.tel, msg: due ? segMsgDue(o) : segMsgBus(o), v: due ? 8 : 6, foto: (o.r.foto) || '' }); });
+    opoRows(aid).filter(opoVence).filter(function (o) { return !segReu(o); }).forEach(function (o) {
+      var due = o.lado === 'v', r = o.r, pq = r.proxQ ? cap(r.proxQ) + ' · ' : '';
+      L.push({ k: due ? 'due' : 'bus', x: o, n: o.quien, s: pq + (due ? (o.etapa === 'interes' ? 'Quiere ' + (o.op === 'alquiler' ? 'alquilar' : 'vender') + (r.dir || o.desc ? ' (' + (r.dir || o.desc) + ')' : '') + (pq ? '' : ': coordiná la reunión') : (o.etapa === 'contactar' ? 'Dueño directo: ' : '') + (r.dir || o.desc)) + (o.ultimo ? ' · último contacto ' + haceTx(haceD(o.ultimo)) : '') : 'Busca ' + (o.desc || (o.op === 'alquiler' ? 'para alquilar' : 'para comprar'))), tel: o.tel, msg: opoMsgWa(o), v: (due ? 8 : 6) + (o.prio === 'alta' ? 1 : 0), foto: r.foto || '' });
+    });
     return L.sort(function (a, b) { return b.v - a.v; });
   }
+  /* con una reunión agendada no hay que llamarlo: tiene su renglón, para confirmarla y para contar cómo fue */
+  function segReu(o) { return o.etapa === 'agendado' && !!o.r.reuH && haceD(o.r.fecha) <= 15; }
   function segYo() { var M = window.ASE_MODE; return M ? aseName(M.asesorId) : meName(); }
-  function segMsgDue(o) { var n = pri(o.r.propietario); return 'Hola' + (n ? ' ' + n : '') + ', soy ' + segYo() + ', de Coldwell Banker Juntos. ' + (o.r.etapa === 'interes' ? '¿Cuándo te viene bien que pase a ver la propiedad' + (o.r.dir ? ' de ' + dirPub(o.r.dir) : '') + '? La reunión es corta y te llevás una idea del valor.' : o.r.etapa === 'contactar' ? 'Vi el aviso de tu propiedad' + (o.r.dir ? ' de ' + dirPub(o.r.dir) : '') + ' y me gustaría ayudarte a venderla. ¿Te puedo llamar?' : 'Te escribo por la propiedad de ' + dirPub(o.r.dir || '') + '. ¿Pudiste pensar lo que hablamos? Cuando quieras lo vemos.'); }
-  function segMsgBus(o) { var n = pri(o.quien); return 'Hola' + (n ? ' ' + n : '') + ', soy ' + segYo() + ', de Coldwell Banker Juntos. ¿Seguís buscando? Contame si cambió algo de lo que necesitás y te paso lo que tenemos.'; }
+  function segMsgDue(o) {
+    var r = o.r, n = pri(r.propietario), d = r.dir ? dirPub(r.dir) : '', la = d ? 'la propiedad de ' + d : 'tu propiedad', e = o.etapa, T = opoTass(r).length || opoAcms(r).length;
+    return opoHola(o, n) + (e === 'interes' || e === 'agendado' ? '¿Cuándo te viene bien que pase a ver la propiedad' + (d ? ' de ' + d : '') + '? La reunión es corta y te llevás una idea del valor.' : e === 'contactar' ? 'Vi el aviso de tu propiedad' + (d ? ' de ' + d : '') + ' y me gustaría ayudarte a ' + (o.op === 'alquiler' ? 'alquilarla' : 'venderla') + '. ¿Te puedo llamar?'
+      : e === 'reunion' ? (T ? 'Ya tengo lista la tasación de ' + la + '. ¿Cuándo te viene bien que la veamos?' : 'Estoy preparando la tasación de ' + la + '. ¿Cuándo te viene bien que te la muestre?') : e === 'negociando' ? 'Te escribo por ' + la + '. ¿Te quedó alguna duda de lo que hablamos? Cuando quieras, avanzamos.' : e === 'pausa' || e === 'futuro' ? 'Quedamos en hablar más adelante por ' + la + '. ¿Cómo venís con eso?' : e === 'no' ? 'Hace un tiempo hablamos por ' + la + '. ¿Cómo te fue? Si querés, actualizamos el valor y lo vemos de nuevo.' : 'Te escribo por ' + la + '. ¿Pudiste pensar lo que hablamos? Cuando quieras lo vemos.');
+  }
+  function segMsgBus(o) {
+    var r = o.r, n = pri(o.quien), P = (r.props || []).filter(function (p) { return !p.s && p.t && haceD(p.t) <= 20; }), u = P.map(function (p) { return p.t; }).sort().slice(-1)[0], k = P.filter(function (p) { return p.t === u; }).length;
+    return opoHola(o, n) + (k ? (k === 1 ? '¿Pudiste ver la propiedad que te pasé? Contame qué te pareció.' : '¿Pudiste ver las propiedades que te pasé? Contame si alguna te gustó.') : o.etapa === 'pausa' || o.etapa === 'futuro' ? 'Quedamos en hablar más adelante. ¿Cómo venís con la búsqueda?' : '¿Seguís buscando? Contame si cambió algo de lo que necesitás y te paso lo que tenemos.');
+  }
   function segHecho(it, q) {
     if (it.k === 'cons') { segAnota(it.x, q); return; }
-    var hoy = todayStr(), por = meNameSafe(), tx = { w: 'Le escribió', l: 'Lo llamó', h: 'Hablaron', s: 'No contestó', y: 'Ya le respondió' }[q];
-    if (it.k === 'tas') { tasAPre(it.x, { ultimo: hoy, proximo: addDaysStr(hoy, q === 'h' ? 15 : 3), hist: [{ f: hoy, txt: tx, por: por }] }); toast('Anotado. Te lo recordamos en ' + (q === 'h' ? '15' : '3') + ' días.'); diaRepinta(); return; }
-    var o = it.x, p = q === 'h' ? addDaysStr(hoy, it.k === 'due' ? 15 : 7) : addDaysStr(hoy, 3), f = { hist: (o.r.hist || []).concat([{ f: hoy, txt: tx, por: por }]), ultimo: hoy, proximo: p, recMail: '' };
-    if ((o.r.etapa === 'contactar' || o.r.etapa === 'interes') && q === 'h') { f.etapa = 'agendado'; f.resultado = 'seg'; } gUpd(o.src, o.id, f); toast('Anotado. Te lo recordamos el ' + dmy(p).slice(0, 5) + '.'); diaRepinta();
+    var hoy = todayStr();
+    if (it.k === 'tas') { tasAPre(it.x, { ultimo: hoy, proximo: addDaysStr(hoy, q === 'h' ? 15 : 3), hist: opoSuma({}, q, ''), tass: [it.x.id] }); toast('Anotado. Te lo recordamos en ' + (q === 'h' ? '15' : '3') + ' días.'); diaRepinta(); return; }
+    opoAnota(it.x, q, { p: addDaysStr(hoy, q === 'h' ? (it.k === 'due' && !/^(contactar|interes)$/.test(it.x.etapa) ? 15 : 7) : 3) });
   }
   function segNoVa(it) { if (it.k === 'cons') { segCierra(it.x); return; } if (it.k === 'tas') { tasAPre(it.x, { resultado: 'baja', proximo: '' }); toast('Listo.'); diaRepinta(); return; } opoGuardar(it.x, { etapa: 'baja' }); toast('Listo: no aparece más.'); diaRepinta(); }
   function segLuego(it, d) { if (it.k === 'cons') { segPospone(it.x, d); return; } if (it.k === 'tas') { tasAPre(it.x, { proximo: addDaysStr(todayStr(), d) }); diaRepinta(); return; } gUpd(it.x.src, it.x.id, { proximo: addDaysStr(todayStr(), d), recMail: '' }); diaRepinta(); }
@@ -230,33 +241,30 @@
     t.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); g(); } });
     return el('div', { class: 'seg-te' }, t, el('button', { type: 'button', class: 'btn', text: 'Guardar', onclick: g }));
   }
+  /* una tasación suelta pasa a tener su ficha */
+  function segConFicha(aid, it) { var id = tasAPre(it.x, { proximo: todayStr(), tass: [it.x.id] }), o = opoDe('prelistings', id); return o ? { k: 'due', x: o, n: it.n, s: it.s, tel: it.tel, msg: opoMsgWa(o), v: 9 } : it; }
   /* de a uno, con botones grandes */
   function segRepasa(aid, L, i) {
     if (!diaPuede()) return; i = i || 0; var it = L[i]; if (!it) { closeModal(true); toast(L.length === 1 ? 'Listo.' : 'Listo: repasaste los ' + L.length + '.'); diaRepinta(); return; }
     var toco = false; function sig() { segRepasa(aid, L, i + 1); }
     function paso2() {
-      if (it.k !== 'cons') { segHecho(it, 'h'); sig(); return; }
+      if (it.k === 'tas') it = L[i] = segConFicha(aid, it); if (it.k !== 'cons') { toco = false; opoAnotar(it.x, 'h', sig); return; }
       body.replaceChildren(el('p', { class: 'sm', text: 'Hablaste con ' + it.n + '. ¿Cómo sigue?' }), el('div', { class: 'vis-r' }, el('button', { type: 'button', class: 'vis-b ok', text: 'Agendar una visita', onclick: function () { segAnota(it.x, 'h', '', true); closeModal(true); setTimeout(function () { visForm(aid, it.x); }, 60); } }),
         [['Lo llamo mañana', 1], ['En una semana', 7], ['En un mes', 30]].map(function (o) { return el('button', { type: 'button', class: 'vis-b', text: o[0], onclick: function () { segAnota(it.x, 'h', addDaysStr(todayStr(), o[1]), true); sig(); } }); }), el('button', { type: 'button', class: 'vis-b', text: 'Busca otra cosa', onclick: function () { segAnota(it.x, 'h', '', true); closeModal(true); setTimeout(function () { busDeCons(it.x, aid); }, 60); } })));
     }
-    var wa = it.tel ? waLink(it.tel, it.msg) : null, tel = String(it.tel || '').replace(/[^\d+]/g, '');
-    var body = el('div', { class: 'seg-c' }, el('div', { class: 'seg-q' }, it.foto ? el('img', { src: it.foto, alt: '', referrerpolicy: 'no-referrer' }) : null, el('div', {}, el('b', { text: it.n }), el('span', { class: 'sm', text: it.s }), it.k === 'cons' && it.x.msg ? el('span', { class: 'cs-msg', text: '«' + it.x.msg + '»' }) : null, it.k === 'cons' && (it.x.mi || {}).n ? el('span', { class: 'sm', text: 'Nota: ' + it.x.mi.n }) : null)),
-      el('div', { class: 'seg-a' }, wa ? el('a', { class: 'btn primary', href: wa, target: '_blank', rel: 'noopener', onclick: function () { toco = 'w'; } }, icon('chat', 17), 'WhatsApp') : null, tel ? el('a', { class: 'btn', href: 'tel:' + tel, onclick: function () { toco = 'l'; } }, icon('phone', 16), 'Llamar') : it.k === 'cons' ? el('p', { class: 'sm', text: 'Sin teléfono: ' + (it.mail || '') }) : segTel(aid, L, i)),
+    var wa = it.tel ? waLink(it.tel, it.msg) : null, tel = String(it.tel || '').replace(/[^\d+]/g, ''), ul = it.k === 'due' || it.k === 'bus' ? opoUlt(it.x) : null;
+    var body = el('div', { class: 'seg-c' }, el('div', { class: 'seg-q' }, it.foto ? el('img', { src: it.foto, alt: '', referrerpolicy: 'no-referrer' }) : null, el('div', {}, el('b', { text: it.n }), el('span', { class: 'sm', text: it.s }), it.k === 'cons' && it.x.msg ? el('span', { class: 'cs-msg', text: '«' + it.x.msg + '»' }) : null, it.k === 'cons' && (it.x.mi || {}).n ? el('span', { class: 'sm', text: 'Nota: ' + it.x.mi.n }) : null, ul ? el('span', { class: 'cs-msg', text: 'La última vez (' + opoFe(ul.f) + '): ' + opoUltTx(ul) }) : null, it.k === 'cons' ? null : el('button', { type: 'button', class: 'linkish', text: 'Ver su ficha', onclick: function () { toco = false; if (it.k === 'tas') it = segConFicha(aid, it); opoIr(it.x.src, it.x.id); } }))),
+      el('div', { class: 'seg-a' }, wa ? el('a', { class: 'btn primary', autofocus: '', href: wa, target: '_blank', rel: 'noopener', onclick: function () { toco = 'w'; } }, icon('chat', 17), 'WhatsApp') : null, tel ? el('a', { class: 'btn', href: 'tel:' + tel, onclick: function () { toco = 'l'; } }, icon('phone', 16), 'Llamar') : it.k === 'cons' ? el('p', { class: 'sm', text: 'Sin teléfono: ' + (it.mail || '') }) : segTel(aid, L, i)),
       el('b', { class: 'sm seg-t', text: '¿Qué pasó?' }), el('div', { class: 'seg-b' }, el('button', { type: 'button', class: 'btn', text: 'Hablamos', onclick: paso2 }), el('button', { type: 'button', class: 'btn', text: 'Le escribí', onclick: function () { segHecho(it, 'w'); sig(); } }), el('button', { type: 'button', class: 'btn', text: 'No contestó', onclick: function () { segHecho(it, 's'); sig(); } }), el('button', { type: 'button', class: 'btn', text: 'No va más', onclick: function () { segNoVa(it); sig(); } })),
       el('div', { class: 'seg-l' }, el('span', { class: 'sm', text: 'Recordámelo' }), [['mañana', 1], ['en una semana', 7], ['en un mes', 30]].map(function (o) { return el('button', { type: 'button', class: 'chip', text: o[0], onclick: function () { segLuego(it, o[1]); sig(); } }); })));
     showModal(L.length > 1 ? 'Seguimientos · ' + (i + 1) + ' de ' + L.length : 'Seguimiento', body, [el('button', { type: 'button', class: 'btn ghost', text: 'Cerrar', onclick: function () { closeModal(null); } }), L.length > 1 ? el('button', { type: 'button', class: 'btn', text: i + 1 < L.length ? 'Pasar al siguiente' : 'Terminar', onclick: function () { if (toco) segHecho(it, toco); sig(); } }) : null].filter(Boolean)).then(function (v) { if (v == null && toco) segHecho(it, toco); });
   }
-  /* de una consulta a «cliente que busca», con lo que ya se sabe */
-  function busDeCons(x, aid) {
-    var p = x.tid ? capPorTid(x.tid) : null, v = p && (capVenta(p) || (p.ops || [])[0]);
-    actForm('busqueda', null, aid); setTimeout(function () { var F = document.querySelectorAll('#modalBody .field input, #modalBody .field select'), m = {}; F.forEach(function (i) { var l = i.closest('.field'); var t = l && l.querySelector('span'); if (t) m[t.textContent] = m[t.textContent] || i; });
-      function s(k, w) { if (m[k] && w) { m[k].value = w; } } s('Cliente', consNombre(x) === 'Sin nombre' ? '' : consNombre(x)); s('Teléfono', x.t); if (m['Operación']) m['Operación'].value = p && !capVenta(p) ? 'alquiler' : 'compra'; s('Tipo de propiedad', (p && p.tipo) || x.ty); s('Zonas', (p && p.loc) || x.z); s('Ambientes / requisitos', p && p.amb ? p.amb + ' amb.' : ''); if (v && v.precio) { var pr = document.querySelector('#modalBody .pre-rng input'), mo = document.querySelector('#modalBody .pre-rng select'); if (pr) pr.value = fmtN(Math.round(v.precio * 1.1 / 1000) * 1000); if (mo) mo.value = v.mon; } }, 80);
-  }
+  var busDeCons = null;   /* de una consulta a su ficha: 28_oportficha.js */
 
   /* con estos todavía no hubo reunión: no cuentan como prelisting */
   function preSin(p) { return p.etapa === 'contactar' || p.etapa === 'interes'; }
   /* los contactos de los seguimientos suman solos en «Tu semana» */
-  function djSolos(aid) { var m = {}; try { consDeAse(aid).forEach(function (x) { ((x.mi && x.mi.c) || []).forEach(function (c) { if (c[1] === 'h' || c[1] === 'v') { var f = c[0].slice(0, 10); m[f] = (m[f] || 0) + 1; } }); }); G.prelistings.forEach(function (p) { if (p.ase === aid) (p.hist || []).forEach(function (h) { if (h.txt === 'Hablaron') m[h.f] = (m[h.f] || 0) + 1; }); }); G.actividad.forEach(function (b) { if (b.ase === aid && b.tipo === 'busqueda') (b.hist || []).forEach(function (h) { if (h.txt === 'Hablaron') m[h.f] = (m[h.f] || 0) + 1; }); }); } catch (e) {} return m; }
+  function djSolos(aid) { var m = {}; try { consDeAse(aid).forEach(function (x) { ((x.mi && x.mi.c) || []).forEach(function (c) { if (c[1] === 'h' || c[1] === 'v') { var f = c[0].slice(0, 10); m[f] = (m[f] || 0) + 1; } }); }); G.prelistings.concat(G.actividad.filter(function (b) { return b.tipo === 'busqueda'; })).forEach(function (p) { if (p.ase === aid) (p.hist || []).forEach(function (h) { if (opoHablo(h)) m[h.f] = (m[h.f] || 0) + 1; }); }); } catch (e) {} return m; }
   djCont = (function (o) { return function (aid) { var C = o.apply(this, arguments), S = djSolos(aid); Object.keys(S).forEach(function (f) { C[f] = (+C[f] || 0) + S[f]; }); return C; }; })(djCont);
   djPoner = (function (o) { return function (aid, f, v) { return o.call(this, aid, f, Math.max(0, (+v || 0) - (djSolos(aid)[f] || 0))); }; })(djPoner);
   /* una tasación hecha es una reunión con un propietario: cuenta aunque no la hayan anotado aparte */
@@ -278,7 +286,7 @@
       var pr = p.precios || [], u = pr[pr.length - 1], a = pr[pr.length - 2], baja = null, f = String(p.alta || p.primeraVez || '').slice(0, 10);
       if (u && a && u.f >= d0) { var n = capPrecioUSD({ ops: u.ops }), v = capPrecioUSD({ ops: a.ops }); if (n && v && n < v * 0.99) baja = { f: u.f, de: v }; }
       if (f < d0 && !baja) return;
-      L.push({ tid: p.tid, dir: dirPub(p.dir || ''), loc: p.loc || '', tipo: p.tipo || '', ops: p.ops, amb: p.amb || null, sup: capM2(p), foto: p.foto || '', url: p.url || '', a: capAse(p) || '', f: baja ? baja.f : f, de: baja ? baja.de : 0 });
+      L.push({ tid: p.tid, dir: dirPub(p.dir || ''), loc: p.loc || '', tipo: p.tipo || '', ops: p.ops, amb: p.amb || null, sup: capM2(p), foto: p.foto || '', url: p.url || '', a: capAse(p) || '', q: capAse(p) ? aseName(capAse(p)) : '', f: baja ? baja.f : f, de: baja ? baja.de : 0 });
     });
     return L.sort(function (x, y) { return x.f < y.f ? 1 : -1; }).slice(0, 40);
   }
@@ -296,16 +304,20 @@
     });
     return L;
   }
+  /* primero los que cargó en Oportunidades y buscan algo así; después, los que consultaron por algo parecido */
   function novInter(aid) {
-    var ok = diaDe(aid).nov || {}, R = consDeAse(aid); if (!R.length) return [];
-    return novPortal().filter(function (p) { return !ok[p.tid + (p.de ? 'b' : '')]; }).map(function (p) { return { p: p, L: interesados(p, R) }; }).filter(function (x) { return x.L.length; }).sort(function (a, b) { return b.L.length - a.L.length; });
+    var ok = diaDe(aid).nov || {}, R = consDeAse(aid), B = opoRows(aid).filter(function (x) { return x.lado === 'c' && opoAbierta(x) && x.tel; }); if (!R.length && !B.length) return [];
+    return novPortal().filter(function (p) { return !ok[p.tid + (p.de ? 'b' : '')]; }).map(function (p) {
+      var T = {}, L = B.filter(function (x) { return opoSirve(x.r, p) >= 0 && (p.de || !(x.r.props || []).some(function (q) { return +q.tid === +p.tid; })); }).map(function (x) { T[relTelK(x.tel)] = 1; return { n: x.quien, t: x.tel, m: x.r.mail || '', d: '', f: x.fecha || '', opo: x }; });
+      return { p: p, L: L.concat(interesados(p, R).filter(function (c) { return !T[relTelK(c.t)]; })) };
+    }).filter(function (x) { return x.L.length; }).sort(function (a, b) { return b.L.length - a.L.length; });
   }
-  function ofrMsg(x, p) { var n = pri(x.n), pr = capPrecioTxt(p); return 'Hola' + (n ? ' ' + n : '') + ', soy ' + segYo() + ', de Coldwell Banker Juntos. ' + (x.d ? 'Consultaste por ' + dirPub(x.d) + ' y ' : '') + (p.de ? 'bajó de precio' : 'entró') + ' una que te puede interesar: ' + [p.tipo, p.amb ? p.amb + ' ambientes' : '', p.loc].filter(Boolean).join(', ') + (pr ? ', ' + pr : '') + '.' + (p.url ? '\n' + p.url : '') + '\n¿Querés que coordinemos para verla?'; }
+  function ofrMsg(x, p) { var n = pri(x.n), pr = capPrecioTxt(p); return (x.opo ? opoHola(x.opo, n) : 'Hola' + (n ? ' ' + n : '') + ', soy ' + segYo() + ', de Coldwell Banker Juntos. ') + (x.d ? 'Consultaste por ' + dirPub(x.d) + ' y ' + (p.de ? 'bajó de precio' : 'entró') : p.de ? 'Bajó de precio' : 'Entró') + ' una que te puede interesar: ' + [p.tipo, p.amb ? p.amb + ' ambientes' : '', p.loc].filter(Boolean).join(', ') + (pr ? ', ' + pr : '') + '.' + (p.url ? '\n' + p.url : '') + '\n¿Querés que coordinemos para verla?'; }
   function novVer(aid, o) {
-    var p = o.p, de = p.a && p.a !== aid ? aseName(p.a) : '', k = p.tid + (p.de ? 'b' : ''), hechos = 0;
+    var p = o.p, de = p.a && p.a !== aid ? p.q || (gGet('asesores', p.a) ? aseName(p.a) : '') : '', k = p.tid + (p.de ? 'b' : ''), hechos = 0;
     showModal('A quién ofrecerle ' + (p.dir || 'esta propiedad'), el('div', { class: 'ofr' }, el('div', { class: 'seg-q' }, p.foto ? el('img', { src: p.foto, alt: '', referrerpolicy: 'no-referrer' }) : null, el('div', {}, el('b', { text: [p.dir, p.loc].filter(Boolean).join(', ') }), el('span', { class: 'sm', text: [capPrecioTxt(p), p.tipo, p.amb ? p.amb + ' amb.' : '', p.de ? 'bajó de ' + usd(p.de) : 'entró ' + haceTx(haceD(p.f)), de ? 'la tiene ' + de : ''].filter(Boolean).join(' · ') }))),
-      el('p', { class: 'sm', text: (o.L.length === 1 ? 'Esta persona preguntó' : 'Estas ' + o.L.length + ' personas preguntaron') + ' por algo parecido en los últimos meses.' }),
-      el('div', { class: 'cs-list' }, o.L.slice(0, 40).map(function (x) { var wa = waLink(x.t, ofrMsg(x, p)); return el('div', { class: 'ofr-r' }, el('div', {}, el('b', { text: consNombre(x) }), el('span', { class: 'sm', text: (x.d ? dirPub(x.d) + ' · ' : '') + haceTx(haceD(x.f)) })), wa ? el('a', { class: 'btn sm-btn', href: wa, target: '_blank', rel: 'noopener', onclick: function (ev) { ev.currentTarget.classList.add('ya'); hechos++; if (aseLive() || !window.ASE_MODE) segAnota(x, 'w', null, true); } }, icon('chat', 15), 'Escribirle') : el('span', { class: 'sm', text: x.m || '' })); }))),
+      el('p', { class: 'sm', text: (o.L.length === 1 ? 'A esta persona le puede interesar' : 'A estas ' + o.L.length + ' personas les puede interesar') + ', por lo que buscan o por lo que consultaron.' }),
+      el('div', { class: 'cs-list' }, o.L.slice(0, 40).map(function (x) { var wa = waLink(x.t, ofrMsg(x, p)); return el('div', { class: 'ofr-r' }, el('div', {}, el('b', { text: consNombre(x) }), el('span', { class: 'sm', text: x.opo ? 'Busca ' + (x.opo.desc || 'con vos') : (x.d ? 'Consultó por ' + dirPub(x.d) + ' ' : 'Consultó ') + haceTx(haceD(x.f)) })), wa ? el('a', { class: 'btn sm-btn', href: wa, target: '_blank', rel: 'noopener', onclick: function (ev) { ev.currentTarget.classList.add('ya'); hechos++; if (aseLive() || !window.ASE_MODE) { if (x.opo) setTimeout(function () { opoEnviadas(opoYa(x.opo), [p]); }, 60); else segAnota(x, 'w', null, true); } } }, icon('chat', 15), 'Escribirle') : el('span', { class: 'sm', text: x.m || '' })); }))),
       [el('button', { type: 'button', class: 'btn ghost', text: 'Después', onclick: function () { closeModal(null); } }), el('button', { type: 'button', class: 'btn primary', text: 'Listo, no mostrar más', onclick: function () { diaPon(aid, 'nov', k, todayStr()); closeModal(true); diaRepinta(); } })]);
   }
 
@@ -359,6 +371,12 @@
       var c = visCuando(v), d = dayDiff(v.fecha), q = pri(v.quien) || 'sin nombre';
       if (c < new Date(ahora - 36e5)) { if (haceD(v.fecha) <= 10) add(95, 'calendar', 'n', '¿Cómo salió la visita con ' + q + '?', v.prop + ' · ' + (haceD(v.fecha) ? haceTx(haceD(v.fecha)) : 'hoy') + ' a las ' + v.hora, 'Contar', function () { visRes(v); }); }
       else if (d <= 1) { var wa = waLink(v.tel, visMsg(v, 'conf')); add(d ? 70 : 100, 'calendar', 'n', (d ? 'Mañana ' : '') + v.hora + ' · Visita en ' + v.prop, 'Con ' + q + (v.conf ? '. Ya le confirmaste.' : wa ? '. Confirmale antes de salir.' : ''), v.conf || !wa ? 'Cambiar' : 'Confirmar', v.conf || !wa ? function () { visForm(aid, null, v); } : function () { if (diaPuede()) gUpd('actividad', v.id, { conf: isoLoc() }); diaRepinta(); }, v.conf || !wa ? {} : { href: wa }); }
+    });
+    /* reuniones con propietarios: la de hoy, la de mañana y la que falta contar */
+    opoRows(aid).filter(function (o) { return o.etapa === 'agendado' && o.r.reuH; }).forEach(function (o) {
+      var r = o.r, c = new Date(r.fecha + 'T' + r.reuH), d = dayDiff(r.fecha), wa = waLink(o.tel, opoMsgWa(o)), dir = r.dir ? dirCorta(r.dir) : '';
+      if (c < new Date(ahora - 36e5)) { if (haceD(r.fecha) <= 15) add(94, 'users', 'n', '¿Cómo te fue en la reunión con ' + o.quien + '?', [dir, (haceD(r.fecha) ? haceTx(haceD(r.fecha)) : 'hoy') + ' a las ' + r.reuH].filter(Boolean).join(' · '), 'Contar', function () { if (diaPuede()) opoAnotar(o, 'r'); }); }
+      else if (d <= 1) add(d ? 69 : 99, 'users', 'n', (d ? 'Mañana ' : '') + r.reuH + ' · Reunión con ' + o.quien, dir + (r.reuC ? '. Ya le confirmaste.' : wa ? '. Confirmale antes de salir.' : ''), r.reuC || !wa ? 'Ver ficha' : 'Confirmar', r.reuC || !wa ? function () { opoIr(o.src, o.id); } : function () { if (diaPuede()) gUpd(o.src, o.id, { reuC: isoLoc() }); diaRepinta(); }, r.reuC || !wa ? {} : { href: wa });
     });
     G.guardias.filter(function (g) { return g.aseId === aid && g.fecha >= hoy && dayDiff(g.fecha) <= 1 && guaHoras(g) > -4; }).forEach(function (g) { add(dayDiff(g.fecha) ? 60 : 92, 'shield', 'n', (dayDiff(g.fecha) ? 'Mañana tenés guardia' : 'Hoy tenés guardia'), 'De ' + GUA_T[g.turno].h + ' en la oficina', 'Ver', diaIr('guard')); });
     G.guardias.filter(function (g) { return g.busca && g.aseId !== aid && guaHoras(g) > 0 && dayDiff(g.fecha) <= 3; }).slice(0, 1).forEach(function (g) { add(30, 'hand', 'm', (g.nombre || 'Un asesor') + ' busca reemplazo', 'Guardia del ' + guaDia(g.fecha) + ', ' + GUA_T[g.turno].h, 'Ver', diaIr('guard')); });
@@ -414,7 +432,7 @@
   function diaSemana(a) {
     var aid = a.id, hoy = todayStr(), D = []; for (var i = 0; i < 7; i++) D.push(addDaysStr(hoy, i)); var ob = null; try { ob = aseOnbData(a); } catch (e) {}
     var F = D.map(function (d) {
-      var E = []; G.actividad.filter(function (v) { return v.ase === aid && visPend(v) && v.fecha === d; }).forEach(function (v) { E.push([v.hora, 'calendar', v.hora + ' · Visita, ' + v.prop]); }); G.guardias.filter(function (g) { return g.aseId === aid && g.fecha === d; }).forEach(function (g) { E.push([GUA_T[g.turno].i, 'shield', 'Guardia, ' + GUA_T[g.turno].h]); });
+      var E = []; G.actividad.filter(function (v) { return v.ase === aid && visPend(v) && v.fecha === d; }).forEach(function (v) { E.push([v.hora, 'calendar', v.hora + ' · Visita, ' + v.prop]); }); opoRows(aid).forEach(function (o) { if (o.etapa === 'agendado' && o.r.reuH && o.r.fecha === d) E.push([o.r.reuH, 'users', o.r.reuH + ' · Reunión, ' + o.quien]); }); G.guardias.filter(function (g) { return g.aseId === aid && g.fecha === d; }).forEach(function (g) { E.push([GUA_T[g.turno].i, 'shield', 'Guardia, ' + GUA_T[g.turno].h]); });
       G.reservas.filter(function (r) { return r.estado === 'aceptada' && (r.asesorIds || []).indexOf(aid) >= 0 && String(r.fechaFirma || '').slice(0, 10) === d; }).forEach(function (r) { E.push(['12', 'key', 'Firma prevista, ' + dirCorta(r.propiedad || '')]); }); if (ob && !ob.exp && ob.f && ob.f.indexOf(d) >= 0 && !ob.est) E.push([ob.hora || '15', 'grad', (ob.hora ? ob.hora + ' · ' : '') + 'Inducción ' + (ob.f.indexOf(d) + 1)]);
       vtoProx(aid).filter(function (x) { return x.i.v === d; }).forEach(function (x) { E.push(['99', 'alert', 'Vence la autorización de ' + dirPub(x.p.dir || '')]); }); return { d: d, E: E.sort(function (p, q) { return p[0] < q[0] ? -1 : 1; }) };
     }).filter(function (x) { return x.E.length; });
@@ -496,9 +514,3 @@
     } catch (e) {}
     return n;
   }; })(capRow);
-  /* Oportunidades: arriba, lo que toca hoy */
-  aseOpoTab = (function (o) { return function (a) {
-    var r = o.apply(this, arguments);
-    try { var S = segItems(a.id), pane = $('#gpBody .g-pane'); if (S.length && pane) pane.prepend(el('section', { class: 'dia-sec opo-a' }, el('div', { class: 'dia-h' }, el('h3', { class: 'dia-h3' }, 'Para contactar hoy', el('span', { class: 'dia-k az', text: String(S.length) })), S.length > 1 ? el('button', { type: 'button', class: 'btn primary sm-btn', text: 'Repasar de a uno', onclick: function () { segRepasa(a.id, S); } }) : null), el('div', { class: 'g-card dia-box' }, S.slice(0, 8).map(function (i) { return diaFila({ ico: i.k === 'cons' ? 'chat' : i.k === 'bus' ? 'search' : 'phone', tono: i.k === 'cons' ? 'n' : 'a', t: i.n, s: i.s, btn: 'Abrir', fn: function () { segRepasa(a.id, [i]); } }); })))); } catch (e) {}
-    return r;
-  }; })(aseOpoTab);

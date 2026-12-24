@@ -343,7 +343,7 @@
     function sigue() {
       var e = $('#docErr'); function mal(t) { e.hidden = false; e.textContent = t; } if (!s.dir) return mal('Falta la dirección.'); if (!s.z) return mal('Falta la jurisdicción.'); if (s.z === 'PBA' && !s.loc) return mal('Falta la localidad.');
       var ya = PAP.L.filter(function (p) { return p.g === s.g && p.op === s.op && (s.tid ? +p.tid === +s.tid : norm(p.dir) === norm(s.dir)) && !papPas(p); })[0]; if (ya) { docModal({ c: 'papeles', id: ya.id }); return; }
-      var id = papCrea({ g: s.g, op: s.op, dir: s.dir, loc: s.loc, z: s.z, f: s.op === 'venta' ? s.f : '', tid: s.tid || null, pr: s.pr || null, mon: s.mon || '', ase: M ? M.asesorId : s.ase || '' }); papTrae(papDe(id)); docModal({ c: 'papeles', id: id });
+      var id = papCrea({ g: s.g, op: s.op, dir: s.dir, loc: s.loc, z: s.z, f: s.op === 'venta' ? s.f : '', tid: s.tid || null, pr: s.pr || null, mon: s.mon || '', ase: M ? M.asesorId : s.ase || '', P: s.P ? jc(s.P) : {}, opo: s.opo || '' }); papTrae(papDe(id)); docModal({ c: 'papeles', id: id });
     }
     papCarga().catch(function () {}); ver(); $('#modal').classList.remove('wide', 'doc-w'); showModal('Documento nuevo', box, [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }), el('button', { type: 'button', class: 'btn primary', text: 'Seguir', onclick: sigue })]);
   }

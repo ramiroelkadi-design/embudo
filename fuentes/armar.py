@@ -5,6 +5,16 @@ def rep(a,b,n=1):
     global s
     c=s.count(a); assert c==n, ('esperaba %d y hay %d: '%(n,c))+a[:140]
     s=s.replace(a,b)
+# Oportunidades: tocar la pestaña o el menú vuelve a la lista; al volver de una tasación se vuelve a la ficha
+rep("onclick: function () { gOpen.tab = x[0]; gFill(); $('#gpBody').scrollTop = 0; }, text: x[1] });","onclick: function () { gOpen.tab = x[0]; gOpen.opo = ''; gFill(); $('#gpBody').scrollTop = 0; }, text: x[1] });")
+rep("          else { gOpen.tab = x[0]; }\n","          else { gOpen.tab = x[0]; gOpen.opo = ''; }\n")
+rep("o.backAse = { id: gOpen.id, tab: gOpen.tab };","o.backAse = { id: gOpen.id, tab: gOpen.tab, opo: gOpen.opo || '' };")
+rep("if (gOpen && gOpen.backAse) openAse(gOpen.backAse.id, gOpen.backAse.tab); else closePanels(); });","if (gOpen && gOpen.backAse) aseVolver(gOpen.backAse); else closePanels(); });",2)
+rep("if (window.ASE_MODE && gOpen && gOpen.backAse) { openAse(gOpen.backAse.id, gOpen.backAse.tab); return; }","if (window.ASE_MODE && gOpen && gOpen.backAse) { aseVolver(gOpen.backAse); return; }")
+rep("onclick: function () { gOpen.tab = x.tab; gFill(); } }, el('span', { class: 'notif-dot' })","onclick: function () { if (x.opo) { var k = x.opo.split(':'); opoIr(k[0], k[1]); return; } gOpen.tab = x.tab; gFill(); } }, el('span', { class: 'notif-dot' })")
+rep("  window.addEventListener('popstate', function (e) {\n    if (onbOpen","  window.addEventListener('popstate', function (e) {\n    if (opoAtras()) return;\n    if (onbOpen")
+# el título de la sección no se vuelve a escribir si ya está: se llevaba el botón de ayuda
+rep("      if (it && tt) tt.textContent = it[1];","      if (it && tt && !(tt.firstChild && tt.firstChild.nodeValue === it[1])) tt.textContent = it[1];")
 # pestañas de Captaciones
 rep("[['act', 'Publicadas', act.length], ['hist', 'Historial', bajas.length], ['vend', 'Vendidos', null], ['m2', 'Valores por m²', null]].map(function (t) {","capTabsLista(act.length, bajas.length).map(function (t) {")
 # pestaña Consultas en el perfil del asesor
@@ -174,7 +184,7 @@ rep("    model.value = cur.model;\n    var shared","    model.value = { 'claude-
 rep("var DEFAULT_MODEL = 'claude-sonnet-5-5';","var DEFAULT_MODEL = 'claude-sonnet-5-6';")
 rep("showModal('Chat con IA: clave y modelo', body, [","showModal('Chat con IA: clave y modelo', body, [\n      el('a', { class: 'btn', href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener', text: 'Crear la clave' }),")
 rep("function () { toast('Listo, se guardó la configuración del chat.'); }","iaPrueba")
-mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','18_prueba.js'])
+mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','18_prueba.js'])
 rep(ancla, mod+ancla)
 # documentos: la sección propia, la forma «Emprendimiento» y los accesos desde cada lugar
 rep("var GEST_V = ['res', 'cie', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];","var GEST_V = ['res', 'cie', 'doc', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];")
@@ -211,7 +221,7 @@ rep("      kpi('Proyectado', usdK(s.real + aCob), usdK(s.real) + ' cobrado · '"
 rep("      if (due.length && pane) pane.prepend(el('div', { class: 'banner-lite warn pre-ban' }","      if (due.length && pane && !window.ASE_MODE) pane.prepend(el('div', { class: 'banner-lite warn pre-ban' }")
 # tasaciones del asesor
 rep("' comparables no se pueden usar') + ' hasta que tenga precio, m² y fotos.'","' comparables no se pueden usar') + ' hasta que ' + (nMal === 1 ? 'tenga' : 'tengan') + ' precio, m² y fotos.'")
-rep("icon('back', 14), 'Volver a ' + aseFull(aa))","icon('back', 14), window.ASE_MODE ? (ba.tab === 'tas' ? 'Volver a mis tasaciones' : 'Volver') : 'Volver a ' + aseFull(aa))")
+rep("onclick: function () { openAse(ba.id, ba.tab); } }, icon('back', 14), 'Volver a ' + aseFull(aa))","onclick: function () { aseVolver(ba); } }, icon('back', 14), ba.opo ? 'Volver a su ficha' : window.ASE_MODE ? (ba.tab === 'tas' ? 'Volver a mis tasaciones' : 'Volver') : 'Volver a ' + aseFull(aa))")
 rep("    gBody([el('div', { class: 'g-pane' },\n      el('div', { class: 'row-wrap' }, el('p', { class: 'sm', style: 'flex:1', text: window.ASE_MODE ? 'Tus análisis","    gBody([el('div', { class: 'g-pane tas-tab' },\n      el('div', { class: 'row-wrap' }, el('p', { class: 'sm', style: 'flex:1', text: window.ASE_MODE ? 'Tus análisis")
 rep("      el('div', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn primary', text: 'Siguiente: comparables'","      el('div', { class: 'row-wrap tas-sig' }, el('button', { type: 'button', class: 'btn primary', text: 'Siguiente: comparables'")
 # el COTI no existe más desde mayo de 2025 (RG ARCA 5697/2025): sale de la lista de papeles del informe

@@ -290,6 +290,8 @@ function probarInforme() { informeMensual(true); }
 
 /* ---------- recordatorio de prelistings: el día que toca volver a contactar al propietario ---------- */
 var MOTIVOS_ = { precio: 'no aceptó el valor de la tasación', comision: 'no aceptó la comisión', exclusiva: 'no quiso exclusividad', papeles: 'los papeles no estaban listos', tiempo: 'todavía no había decidido vender', otra: 'eligió otra inmobiliaria', otro: 'otro motivo' };
+/* lo último que se habló o se anotó: ni los cambios de etapa ni de dónde vino */
+function opoUlt_(r) { return (r.hist || []).filter(function (h) { return h && h.txt && h.k !== 'e' && h.k !== 'o' && !/^(Etapa: |Viene de )/.test(h.txt); }).sort(function (x, y) { return (x.t || x.f) < (y.t || y.f) ? -1 : 1; }).slice(-1)[0] || null; }
 function revisarPrelistings() {
   var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
   var hora = +Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'H'); if (hora < 9) return;
@@ -297,16 +299,16 @@ function revisarPrelistings() {
   buscar_('prelistings', [['proximo', '>=', '2020-01-01'], ['proximo', '<=', hoy]]).forEach(function (p) {
     if (!p.proximo || p.proximo > hoy || p.resultado === 'cap' || p.resultado === 'baja' || p.recMail === p.proximo) return;
     var a = asesor_(p.ase), mail = a.mail || a.email || ''; if (!mail || a.activo === false) return;
-    var ult = (p.hist || []).slice(-1)[0];
-    var txt = 'Hola ' + String(a.nombre || a.apodo || '').split(' ')[0] + ':\n\nHoy toca volver a contactar al propietario de ' + (p.dir || 'la propiedad') + (p.loc ? ' (' + p.loc + ')' : '') + '.\n\n' +
-      (p.propietario ? 'Propietario: ' + p.propietario + (p.tel ? ' · ' + p.tel : '') + '\n' : '') +
-      'Primera reunión: ' + String(p.fecha || '').split('-').reverse().join('/') + '\n' +
+    var ult = opoUlt_(p), reu = p.etapa === 'agendado' && p.reuH && p.fecha === hoy, sin = p.etapa === 'contactar' || p.etapa === 'interes', que = p.dir ? 'el propietario de ' + p.dir : p.propietario || 'el propietario';
+    var txt = 'Hola ' + String(a.nombre || a.apodo || '').split(' ')[0] + ':\n\n' + (reu ? 'Hoy a las ' + p.reuH + ' tenés la reunión con ' + que : 'Hoy toca volver a contactar ' + (/^el /.test(que) ? 'al ' + que.slice(3) : 'a ' + que)) + (p.loc ? ' (' + p.loc + ')' : '') + '.\n' + (p.proxQ && !reu ? 'Para: ' + p.proxQ + '.\n' : '') + '\n' +
+      (p.propietario ? 'Propietario: ' + p.propietario + (p.tel ? ' · ' + p.tel : '') + '\n' : p.tel ? 'Teléfono: ' + p.tel + '\n' : '') +
+      (p.fecha && !sin && !reu ? 'Primera reunión: ' + String(p.fecha).split('-').reverse().join('/') + '\n' : '') +
       (p.resultado === 'no' && p.motivo ? 'En ese momento ' + (MOTIVOS_[p.motivo] || 'no avanzó') + (p.motivoTx ? ' (' + p.motivoTx + ')' : '') + '.\n' : '') +
       (p.pide ? 'Pretendía: ' + (p.pideMon || 'U$S') + ' ' + fmt_(p.pide).replace(/,00$/, '') + '\n' : '') +
       (p.valor ? 'Tasación: ' + (p.valMon || 'U$S') + ' ' + fmt_(p.valor).replace(/,00$/, '') + '\n' : '') +
-      (ult ? 'Último contacto (' + String(ult.f).split('-').reverse().join('/') + '): ' + ult.txt + '\n' : '') +
-      '\nCuando lo llames, registrá cómo te fue en Juntos Gestión → Prelistings.\n\n' + OFICINA;
-    MailApp.sendEmail(mail, 'Recontactar propietario: ' + (p.dir || 'prelisting'), txt);
+      (ult ? 'La última vez (' + String(ult.f).split('-').reverse().join('/') + '): ' + ult.txt + '\n' : '') +
+      '\nCuando hables, anotá cómo te fue en su ficha: Juntos Gestión → Oportunidades.\n\n' + OFICINA;
+    MailApp.sendEmail(mail, (reu ? 'Reunión hoy ' + p.reuH + ': ' : 'Recontactar propietario: ') + (p.dir || p.propietario || 'oportunidad'), txt);
     marcar_(p.id, { recMail: p.proximo }, 'prelistings');
   });
 }
@@ -321,11 +323,11 @@ function revisarBusquedas() {
   buscar_('actividad', [['proximo', '>=', '2020-01-01'], ['proximo', '<=', hoy]]).forEach(function (b) {
     if (b.tipo !== 'busqueda' || !b.proximo || b.proximo > hoy || b.recMail === b.proximo || cerr[b.etapa] || /comp|afuera|baja/.test(b.estado || '')) return;
     var a = asesor_(b.ase), mail = a.mail || a.email || ''; if (!mail || a.activo === false) return;
-    var ult = (b.hist || []).slice(-1)[0];
-    var txt = 'Hola ' + String(a.nombre || a.apodo || '').split(' ')[0] + ':\n\nHoy toca volver a contactar a ' + (b.quien || 'tu cliente') + (b.tel ? ' (' + b.tel + ')' : '') + '.\n\n' +
+    var ult = opoUlt_(b);
+    var txt = 'Hola ' + String(a.nombre || a.apodo || '').split(' ')[0] + ':\n\nHoy toca volver a contactar a ' + (b.quien || 'tu cliente') + (b.tel ? ' (' + b.tel + ')' : '') + '.\n' + (b.proxQ ? 'Para: ' + b.proxQ + '.\n' : '') + '\n' +
       'Busca: ' + [b.op === 'alquiler' ? 'alquiler' : 'compra', b.tprop, b.zona, b.amb, b.pres ? 'hasta ' + (b.presMon || 'U$S') + ' ' + fmt_(b.pres).replace(/,00$/, '') : ''].filter(Boolean).join(' · ') + '\n' +
-      (ult ? 'Último contacto (' + String(ult.f).split('-').reverse().join('/') + '): ' + ult.txt + '\n' : '') +
-      '\nCuando hables, tocá «Contacté» en Juntos Gestión → Oportunidades.\n\n' + OFICINA;
+      (ult ? 'La última vez (' + String(ult.f).split('-').reverse().join('/') + '): ' + ult.txt + '\n' : '') +
+      '\nCuando hables, anotá cómo te fue en su ficha: Juntos Gestión → Oportunidades.\n\n' + OFICINA;
     MailApp.sendEmail(mail, 'Recontactar cliente: ' + (b.quien || 'búsqueda'), txt);
     marcar_(b.id, { recMail: b.proximo }, 'actividad');
   });

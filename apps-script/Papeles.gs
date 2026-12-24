@@ -44,9 +44,26 @@ function legDrive_(id) {
 /* una vez por día: lo que quedó sin pasar a su carpeta, los cambios de asesor y las copias que falten */
 function legRepaso_() {
   var pr = PropertiesService.getScriptProperties(), hoy = avHoy_(), t0 = Date.now(), n = 0; if (avMin_() < 390 || pr.getProperty('legRepaso') === hoy) return; pr.setProperty('legRepaso', hoy);
+  try { opoCopia_(); } catch (e) { console.warn('Oportunidades: ' + e.message); }
   listaCruda_('cargas').forEach(function (c) { if (c.ed || !+c.tid || c.leg || !(c.docs || []).length) return; try { if (legPasa_(c, c.tid, legTit_(c))) rbSet_(c, { leg: 1 }); } catch (e) { console.warn('Papeles: ' + e.message); } });
   var L = listaCruda_('legajos'); if (!L.length) return; var A = {}, r = pedir_(base_().replace(/\/documents\/$/, '/documents:runQuery'), { method: 'post', payload: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'captaciones' }], select: { fields: [{ fieldPath: 'ase' }, { fieldPath: 'aseM' }, { fieldPath: 'prod' }] } } }) }); (Array.isArray(r) ? r : []).forEach(function (x) { if (x.document) { var o = doc_(x.document), m = o.aseM; A[o.id] = (m && m.a && m.prod === (o.prod || '') ? m.a : o.ase) || ''; } });   // si la oficina la asignó a mano, vale eso
   L.forEach(function (d) { try { if (A[d.id] && A[d.id] !== d.ase) legAse_(d.id, A[d.id], d); } catch (e) { console.warn('Papeles: ' + e.message); } });
   L.forEach(function (d) { var dv = d.dv || {}; if (Date.now() - t0 < 180000 && (d.docs || []).some(function (x) { return !x.del && !dv[x.id]; })) { try { n += legDrive_(d.id); } catch (e) { console.warn('Papeles, copia de ' + (d.dir || d.id) + ': ' + e.message); } } }); if (n) console.log('Papeles copiados a Drive: ' + n);
+}
+/* ---------- lo que se sube a la ficha de una oportunidad (un ACM, la escritura, un plano): también queda copia en Drive ---------- */
+function opoCopia_() {
+  var pr = PropertiesService.getScriptProperties(), t0 = Date.now(), n = 0, ayer = Utilities.formatDate(new Date(Date.now() - 4 * 864e5), 'UTC', "yyyy-MM-dd'T'HH:mm"), raiz = null;
+  ['prelistings', 'actividad'].forEach(function (col) {
+    buscar_(col, [['archT', '>=', ayer]]).forEach(function (o) {
+      var dv = o.archDv || {}, L = (o.arch || []).filter(function (y) { return y && !y.u && y.id && !dv[y.id]; }); if (!L.length || Date.now() - t0 > 150000) return;
+      try {
+        raiz = raiz || legDir_(pr.getProperty('opoRaiz')); if (!raiz) { raiz = DriveApp.createFolder('Archivos de Oportunidades (Juntos Gestión)'); pr.setProperty('opoRaiz', raiz.getId()); }
+        var dir = legDir_(o.archDir) || raiz.createFolder(String([o.dir, o.propietario || o.quien].filter(Boolean).join(' - ') || 'Sin nombre').replace(/[\\\/:*?"<>|]+/g, ' ').slice(0, 90).trim()), h = 0;
+        L.forEach(function (y) { try { dv[y.id] = dir.createFile(rbArch_(y, String(y.nom || 'archivo').replace(/[\\\/:*?"<>|]+/g, ' ').trim())).getId(); h++; } catch (e) { console.warn('Oportunidades, ' + (y.nom || y.id) + ': ' + e.message); } });
+        if (h) { pedir_(base_() + col + '/' + o.id + '?updateMask.fieldPaths=archDv&updateMask.fieldPaths=archDir&currentDocument.exists=true', { method: 'patch', payload: JSON.stringify({ fields: { archDv: enc_(dv), archDir: enc_(dir.getId()) } }) }); n += h; }
+      } catch (e) { console.warn('Oportunidades, copia: ' + e.message); }
+    });
+  });
+  if (n) console.log('Archivos de oportunidades copiados a Drive: ' + n);
 }
 function legTit_(c) { var d = c.dir || {}; return [[d.calle, d.nro].filter(Boolean).join(' '), [d.piso ? 'Piso ' + d.piso : '', d.depto || ''].filter(Boolean).join(' ')].filter(Boolean).join(' - ') || c.titulo || ''; }

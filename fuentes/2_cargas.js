@@ -336,7 +336,10 @@
   function carTasLista(c) { return (G.tasaciones || []).filter(function (t) { return (t.s || {}).dir && (!c.ase || !t.ase || t.ase === c.ase); }).sort(function (a, b) { return String(b.actualizado || b.creado) < String(a.actualizado || a.creado) ? -1 : 1; }).slice(0, 12); }
   async function carDesdeTas(c, T) {
     var t = await showModal('Traer de una tasación', el('div', { class: 'g-links' }, T.map(function (t) { var s = t.s || {}; return el('button', { type: 'button', class: 'g-link', onclick: function () { closeModal(t); } }, el('b', { text: s.dir }), el('span', { class: 'sm', text: [s.loc, s.tipo, s.m2c ? s.m2c + ' m²' : '', dmy(String(t.creado || '').slice(0, 10))].filter(Boolean).join(' · ') })); })), [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } })]);
-    if (!t) return; var s = t.s || {}, f = { tasId: t.id }, m = /^(.*?[a-záéíóúüñ.]\s+)(\d{1,5})\b(.*)$/i.exec(String(s.dir || '')), d = {};
+    if (t) await carDeTas(c, t);
+  }
+  async function carDeTas(c, t) {
+    var s = t.s || {}, f = { tasId: t.id }, m = /^(.*?[a-záéíóúüñ.]\s+)(\d{1,5})\b(.*)$/i.exec(String(s.dir || '')), d = {};
     if (m) { d.calle = tituloDir(m[1]); d.nro = m[2]; var u = /piso\s*(\w+)/i.exec(m[3]) || /\b(\d{1,2}|pb)\s*[°º]/i.exec(m[3]), v = /(?:depto|dpto|departamento|unidad|uf)\.?\s*(\w+)/i.exec(m[3]) || /[°º]\s*["']?(\w{1,3})/.exec(m[3]); if (u) d.piso = u[1].toUpperCase(); if (v) d.depto = v[1].toUpperCase(); } else d.calle = tituloDir(s.dir);
     f.dir = Object.assign({}, c.dir || {}, d);
     var ti = CAR_TIPOS.filter(function (x) { return norm(x[1]) === norm(s.tipo) || (/lote|terreno/i.test(s.tipo || '') && x[0] === '1') || (/local/i.test(s.tipo || '') && x[0] === '7'); })[0]; if (ti) f.tipo = ti[0];

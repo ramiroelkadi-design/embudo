@@ -141,10 +141,10 @@ function propis_(P, A) {
   Object.keys(V).forEach(function (a) { if (!N[a]) { try { pedir_(base_() + 'propis/' + a, { method: 'delete' }); } catch (e) {} delete V[a]; } }); pr.setProperty('propisV', JSON.stringify(V));
 }
 
-/* ======================= Agenda: visitas, entrevistas y encuentros en el calendario de cada uno =======================
+/* ======================= Agenda: visitas, reuniones con propietarios, entrevistas y encuentros en el calendario de cada uno =======================
    Van a un calendario aparte, con cada persona como invitada: le aparecen en el suyo. Si cambia la fecha en la plataforma, se corrigen solas.
    Las firmas no van: la fecha de la reserva es estimada y cada asesor se agenda la suya. */
-var CAL_AGENDA = 'Agenda · Juntos Gestión', AG_COL_ = { vis: 'actividad', ent: 'candidatos' };
+var CAL_AGENDA = 'Agenda · Juntos Gestión', AG_COL_ = { vis: 'actividad', reu: 'prelistings', ent: 'candidatos' };
 function calAg_() { return CalendarApp.getCalendarsByName(CAL_AGENDA)[0] || CalendarApp.createCalendar(CAL_AGENDA, { summary: 'Visitas, entrevistas y encuentros (los crea Juntos Gestión)', selected: true }); }
 function mailDe_(aid) { var a = asesor_(aid); return a.activo === false ? '' : String(a.mail || a.email || '').trim().toLowerCase(); }
 var _eq = null; function mailEq_(n) { if (!_eq) { _eq = {}; try { lista_('equipo').forEach(function (e) { _eq[e.id] = String(e.email || '').trim().toLowerCase(); }); } catch (x) {} } return _eq[n] || ''; }
@@ -152,6 +152,8 @@ var _eq = null; function mailEq_(n) { if (!_eq) { _eq = {}; try { lista_('equipo
 function agQuiero_(k, x) {
   var hoy = avHoy_(), O = {};
   if (k === 'vis' && x.tipo === 'visita' && x.fecha >= hoy && x.hora && x.res !== 'susp') { var m = mailDe_(x.ase); if (m) O['vis:' + x.id] = { t: 'Visita: ' + (x.prop || 'propiedad') + (x.quien ? ' · ' + x.quien : ''), f: x.fecha, h: x.hora, d: 45, l: x.prop || '', g: [m], x: [x.quien, x.tel].filter(Boolean).join(' · ') + (x.nota ? '\n' + x.nota : '') }; }
+  /* la reunión con un propietario, agendada en Oportunidades. El mismo día queda aunque ya se haya contado cómo fue */
+  if (k === 'reu' && x.reuH && x.fecha >= hoy && x.resultado !== 'baja' && (x.etapa === 'agendado' || x.fecha === hoy)) { var mr = mailDe_(x.ase); if (mr) O['reu:' + x.id] = { t: 'Reunión con ' + (x.propietario || 'el propietario') + (x.dir ? ': ' + x.dir : ''), f: x.fecha, h: x.reuH, d: 60, l: [x.dir, x.loc].filter(Boolean).join(', '), g: [mr], x: [x.propietario, x.tel].filter(Boolean).join(' · ') + (x.obs ? '\n' + String(x.obs).slice(0, 400) : '') }; }
   if (k === 'ent' && !/^(se-suma|descartado|no-)/.test(x.estado || '')) (Array.isArray(x.entrevistas) ? x.entrevistas : []).forEach(function (e, i) { var f = String((e && e.fecha) || ''); if (f.slice(0, 10) < hoy || !/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(f)) return; var g = (e.asistentes || []).map(mailEq_).filter(Boolean); if (g.length) O['ent:' + x.id + ':' + i] = { t: 'Entrevista: ' + (x.nombre || 'candidato'), f: f.slice(0, 10), h: f.slice(11, 16), d: 60, l: e.lugar || '', g: g, x: [x.inmobiliaria, x.telefono].filter(Boolean).join(' · ') }; });
   return O;
 }
@@ -175,8 +177,8 @@ function agCambia_(cal, id, q, ini, fin) {
   Calendar.Events.update(e, cal.getId(), e.id, { sendUpdates: pinta() === antes ? 'none' : 'all' }); return true;
 }
 function agenda_() {
-  /* de noche (21:30 a 8) solo entran las visitas, que se las agenda uno mismo: el resto de las invitaciones sale a la mañana */
-  var hm = avMin_(), dia = hm >= 480 && hm < 1290, cols = Object.keys(AG_COL_).filter(function (k) { return dia || k === 'vis'; });
+  /* de noche (21:30 a 8) solo entran las visitas y las reuniones, que se las agenda uno mismo: el resto de las invitaciones sale a la mañana */
+  var hm = avMin_(), dia = hm >= 480 && hm < 1290, cols = Object.keys(AG_COL_).filter(function (k) { return dia || k === 'vis' || k === 'reu'; });
   var conf; if (!cada_('agenda', 0.2)) return; var L = {}, hay = false; cols.forEach(function (k) { L[k] = cambios_(AG_COL_[k]); if (L[k].length || _camb[AG_COL_[k]].hoy) hay = true; }); var conEnc = dia && cada_('agendaEnc', 1);
   if (!hay && !conEnc) { cols.forEach(function (k) { visto_(AG_COL_[k]); }); return; }
   var A = {}; try { A = JSON.parse(doc_(pedir_(base_() + 'tkdatos/agenda')).j || '{}'); } catch (e) { if (!/NOT_FOUND|not found/i.test(e.message)) throw e; } var antes = JSON.stringify(A), hoy = avHoy_(), Q = {}, saca = {};

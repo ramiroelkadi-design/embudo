@@ -49,6 +49,15 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-tv', 'adm-nov', 'adm-resp'] };","'adm-tv', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-23zzzopo', t: 'Oportunidades: una ficha para cada cliente y cada propietario', items: [
+    ['La ficha', 'Tocando a cualquiera se abre todo lo suyo: qué busca o qué vende, con detalle, en qué etapa está, cuándo volver a hablarle y para qué.'],
+    ['La historia', 'Charlas, notas, reuniones, visitas y cómo salieron, propiedades que le mandaron, tasaciones y cambios de etapa, con fecha y quién lo anotó.'],
+    ['Tasaciones y ACM', 'Se asocia una hecha en la plataforma, se empieza una con los datos ya puestos, o se sube el archivo o el link. Compara lo que pide el dueño con lo tasado.'],
+    ['Qué mandarle', 'A quien busca le propone las de la oficina que le sirven, arma el WhatsApp y guarda qué le mandaron y qué le pareció. Al dueño, le cuenta cuántas personas buscan algo así.'],
+    ['Reuniones con propietarios', 'Se agendan desde la ficha, le llegan al calendario al asesor y después le pregunta cómo le fue.'],
+    ['Todo enlazado', 'Desde la ficha se hace la autorización y se empieza la carga de la propiedad con sus datos. Desde Consultas, un toque la suma a Oportunidades.'],
+    ['Para la oficina', 'El buscador las encuentra, le podés dejar una nota al asesor y pasarle una ficha a otro con todo lo que tiene.']
+    ] },
     { id: '2026-12-23zzexc', t: 'Base de relaciones: filtros y excusas para hablar', items: [
     ['Más filtros', 'Por profesión, hijos y su edad, si es dueño o alquila, edad y gustos. Se combinan entre sí y sirven también para las campañas.'],
     ['La excusa sale sola', 'El día de la profesión de cada uno, el alquiler que se le vence en los próximos tres meses y las fechas que anote el asesor aparecen en «Hoy», con el mensaje escrito.'],

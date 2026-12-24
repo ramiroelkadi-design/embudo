@@ -83,21 +83,12 @@
     var otro = await dueOtro(p); if (otro && !(await confirmBox('Ya lo está trabajando ' + (otro.n || 'otro asesor'), 'Lo guardó ' + haceTx(haceD(otro.t)) + '. Hablalo antes de llamar, así el propietario no recibe dos llamados de la oficina.', 'Guardarlo igual', false))) return null;
     gSet('prelistings', id, p); if (!otro) dueMarca(p); toast('Dueño directo guardado: ' + (p.dir || 'sin dirección') + (p.tel ? '' : '. Falta el teléfono') + '. Te aparece hoy en Inicio.', { ms: 9000, action: { label: p.tel ? 'Ver' : 'Completar', fn: function () { dueForm(gGet('prelistings', id)); } } }); try { diaRepinta(); } catch (e) {} return id;
   }
-  async function dueForm(p) {
-    if (!p) return; var n = el('input', { type: 'text', value: p.propietario || '' }), t = el('input', { type: 'tel', value: p.tel || '' }), d = el('input', { type: 'text', value: p.dir || '' }), l = el('input', { type: 'text', value: p.loc || '' }), pr = el('input', { type: 'text', inputmode: 'numeric', value: p.pide ? fmtN(p.pide) : '' }), nt = el('textarea', { rows: 2 }); nt.value = p.obs || '';
-    var r = await showModal('Dueño directo', el('div', { class: 'field' }, p.foto || p.url ? el('div', { class: 'seg-q' }, p.foto ? el('img', { src: p.foto, alt: '', referrerpolicy: 'no-referrer' }) : null, el('div', {}, el('b', { text: p.dir || 'Aviso' }), p.url ? el('a', { class: 'sm', href: p.url, target: '_blank', rel: 'noopener', text: 'Ver el aviso ↗' }) : null)) : null, el('div', { class: 'grid' }, fld('Nombre', n), fld('Teléfono', t)), el('div', { class: 'grid' }, fld('Dirección', d), fld('Localidad', l)), fld('Pide (' + (p.pideMon || 'U$S') + ')', pr), fld('Nota', nt)), [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }), el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () { closeModal(true); } })]);
-    if (r) { gUpd('prelistings', p.id, { propietario: n.value.trim(), tel: t.value.trim(), dir: d.value.trim(), loc: l.value.trim(), pide: numIn(pr.value) || null, obs: nt.value.trim() }); toast('Guardado.'); diaRepinta(); }
-  }
+  var dueForm = null;   /* su ficha: 28_oportficha.js */
   async function dueLink(aid) {
     var u = el('input', { type: 'url', placeholder: 'https://…' }), t = el('input', { type: 'tel', placeholder: 'Teléfono' }), d = el('input', { type: 'text', placeholder: 'Calle y altura' }), l = el('input', { type: 'text', placeholder: 'Localidad' }), pr = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'Cuánto pide' });
     var r = await showModal('Cargar un dueño directo', el('div', { class: 'field' }, el('p', { class: 'sm', text: 'Más rápido desde la computadora: en el aviso, tocá «★ Enviar a Juntos» y se carga solo.' }), el('div', { class: 'grid' }, fld('Dirección', d), fld('Localidad', l)), el('div', { class: 'grid' }, fld('Teléfono', t), fld('Precio en U$S', pr)), fld('Link del aviso', u)), [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }), el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () { if (!d.value.trim() && !u.value.trim()) { d.focus(); return; } closeModal(true); } })]);
     if (r) dueGuarda({ url: u.value.trim(), texto: t.value, titulo: '' }, { dir: d.value.trim(), loc: l.value.trim(), precio: numIn(pr.value) || null }, aid);
   }
-  aseOpoTab = (function (o) { return function (a) {
-    var r = o.apply(this, arguments);
-    try { var pane = $('#gpBody .g-pane'), D = G.prelistings.filter(function (p) { return p.ase === a.id && p.etapa === 'contactar'; }), vivo = !window.ASE_MODE || aseLive(); if (pane && vivo) pane.prepend(el('div', { class: 'tk-act opo-a' }, el('div', {}, el('b', { text: D.length ? D.length + (D.length === 1 ? ' dueño directo para contactar' : ' dueños directos para contactar') : 'Dueños directos' }), el('span', { class: 'sm', text: 'En el aviso de un dueño, tocá «★ Enviar a Juntos»: queda acá con foto, precio y recordatorio.' })), el('span', { class: 'row-wrap' }, tkMovil() ? null : el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Instalar el botón', onclick: bookmarkletModal }), el('button', { type: 'button', class: 'btn sm-btn', text: 'Cargar a mano', onclick: function () { dueLink(a.id); } })))); } catch (e) {}
-    return r;
-  }; })(aseOpoTab);
 
   /* ----- qué es el aviso que llegó: la propiedad que se está tasando, un comparable o un dueño directo ----- */
   async function avisoQueEs(o, t, inm) {
