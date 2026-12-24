@@ -222,6 +222,33 @@ for (const q of ['oficina', 'recepcion', 'prueba']) await debe(q + ' guarda en l
 await debe('la oficina lee los números', true, () => leer('oficina', 'negocio/a1'));
 await debe('el usuario de prueba usa la suya', true, () => leer('prueba', 'mundos/prueba/relaciones/prueba/contactos/b0')); await debe('el usuario de prueba guarda en la suya', true, () => poner('prueba', 'mundos/prueba/relaciones/prueba/campanas/k1', { n: 'x' }));
 
+console.log('\n— Opiniones de clientes');
+const K = 'abcdefghij0123456789', resp = (x) => ({ estado: 'r', r: Object.assign({ e: 5, x: 'Muy buena atención', p: 'si', nm: 'Juan P.', f: '2026-12-24T10:00:00.000Z' }, x || {}) }); let u = 0;
+const opi = (antes, hace) => async () => { const id = 'opiniones/' + K + 'z' + (++u); await poner('admin', id, Object.assign({ ase: 'a1', estado: 'p', n: 'Juan', t: '2026-12-23' }, antes || {})); return hace(id); };
+await debe('el asesor pide una', true, () => poner('ana', 'opiniones/' + K + 'a', { ase: 'a1', estado: 'p', n: 'Juan' }));
+await debe('el asesor pide una con una clave corta', false, () => poner('ana', 'opiniones/corta', { ase: 'a1', estado: 'p', n: 'Juan' }));
+await debe('el asesor pide una a nombre de otro', false, () => poner('ana', 'opiniones/' + K + 'b', { ase: 'b1', estado: 'p', n: 'Juan' }));
+await debe('el asesor carga una que le mandaron por WhatsApp', true, () => poner('ana', 'opiniones/' + K + 'c', Object.assign({ ase: 'a1', via: 'wa' }, resp())));
+await debe('el asesor inventa una como si viniera del link', false, () => poner('ana', 'opiniones/' + K + 'd', Object.assign({ ase: 'a1' }, resp())));
+await debe('el cliente abre su link', true, opi(null, (id) => leer('nadie', id)));
+await debe('alguien lista las opiniones', false, () => lista('nadie', 'opiniones')); await debe('el asesor lista las suyas', true, () => lista('ana', 'opiniones', 'a1')); await debe('el asesor lista las de otro', false, () => lista('ana', 'opiniones', 'b1'));
+await debe('el cliente contesta', true, opi(null, (id) => cambiar('nadie', id, resp())));
+await debe('el cliente contesta solo con las estrellas', true, opi(null, (id) => cambiar('nadie', id, { estado: 'r', r: { e: 4, p: 'no', f: 'x' } })));
+await debe('el cliente contesta dos veces', false, opi(resp(), (id) => cambiar('nadie', id, resp({ e: 1 }))));
+await debe('el cliente pone seis estrellas', false, opi(null, (id) => cambiar('nadie', id, resp({ e: 6 }))));
+await debe('el cliente manda un texto enorme', false, opi(null, (id) => cambiar('nadie', id, resp({ x: 'a'.repeat(1501) }))));
+await debe('el cliente agrega otra cosa', false, opi(null, (id) => cambiar('nadie', id, Object.assign({ xp: 'x' }, resp()))));
+await debe('el cliente la pasa a otro asesor', false, opi(null, (id) => cambiar('nadie', id, Object.assign({ ase: 'b1' }, resp()))));
+await debe('el cliente avisa que fue a Google', true, opi(resp(), (id) => cambiar('nadie', id, { gg: '2026-12-24T10:01:00.000Z' })));
+await debe('el cliente borra', false, opi(null, (id) => sacar('nadie', id))); await debe('el cliente crea una', false, () => poner('nadie', 'opiniones/' + K + 'e', { ase: 'a1', estado: 'p' }));
+await debe('el asesor elige la frase para publicar', true, opi(resp(), (id) => cambiar('ana', id, { xp: 'Muy buena atención', gr: '2026-12-24' })));
+await debe('el asesor le cambia lo que escribió', false, opi(resp(), (id) => cambiar('ana', id, resp({ x: 'Otra cosa' })))); await debe('el asesor la hace pasar por propia', false, opi(resp({ e: 1 }), (id) => cambiar('ana', id, { via: 'wa' })));
+await debe('el asesor borra la que mandó un cliente', false, opi(resp({ e: 1 }), (id) => sacar('ana', id))); await debe('el asesor cancela un pedido', true, opi(null, (id) => sacar('ana', id)));
+await debe('el asesor corrige una que cargó él', true, opi(Object.assign({ via: 'wa' }, resp()), (id) => cambiar('ana', id, resp({ x: 'Con la coma' })))); await debe('otro asesor la toca', false, opi(resp(), (id) => cambiar('beto', id, { xp: 'x' })));
+await debe('la oficina la ve y la oculta', true, opi(resp(), (id) => cambiar('oficina', id, { oc: 1 })));
+await debe('el asesor guarda su tarjeta', true, () => poner('ana', 'tarjetas/a1', { n: 'Ana', f: '', g: '' })); await debe('el asesor guarda la de otro', false, () => poner('ana', 'tarjetas/b1', { n: 'x' })); await debe('el asesor guarda de más en su tarjeta', false, () => poner('ana', 'tarjetas/a1', { n: 'Ana', mail: 'x' }));
+await debe('el cliente ve la tarjeta', true, () => leer('nadie', 'tarjetas/a1')); await debe('el cliente la cambia', false, () => poner('nadie', 'tarjetas/a1', { n: 'x' }));
+
 console.log('\n— Lo demás');
 for (const c of ['reservas/r1', 'cierres/z1', 'captaciones/k1', 'ajustes/gestion', 'honorarios/2026', 'uso/a1_2026-12-22']) await debe('el asesor lee ' + c.split('/')[0], false, () => leer('ana', c));
 for (const c of ['reservas/r1', 'cierres/z1', 'captaciones/k1', 'cargas/n1', 'tkfichas/100', 'honorarios/2026', 'uso/a1_2026-12-22']) await debe('recepción lee ' + c.split('/')[0], false, () => leer('recepcion', c));
