@@ -139,8 +139,15 @@
     if (!window.ASE_MODE || window.ASE_MODE.preview || !CONS.listo) return; if (!gC.vT || Date.now() - gC.vT > 6e5) gC.v0 = consVisto();
     gC.vT = Date.now(); lsSet(CONS_VISTO, isoDia(0)); setTimeout(function () { try { aseSideSync(); } catch (e) {} }, 0);
   }
+  /* los clientes son de cada asesor: la oficina ve todo, pero no les escribe ni los llama. Si la consulta no es de nadie, sí: alguien la tiene que contestar */
+  function consDeOtro(x) { if (window.ASE_MODE) return false; var a = gGet('asesores', consK(x)); return !!a && a.activo !== false; }
+  /* en «Ver como lo ve» se ven los botones del asesor, pero tampoco le escriben al cliente */
+  function vistaPrevia() { var M = window.ASE_MODE; return !!M && !aseLive(); }
+  var CLI_LK = 'a[href*="wa.me/"], a[href^="tel:"], a[href^="mailto:"]';
+  document.addEventListener('click', function (e) { var a = vistaPrevia() && e.target.closest && e.target.closest(CLI_LK); if (!a) return; e.preventDefault(); e.stopImmediatePropagation(); toast('Es una vista previa: al cliente le escribe su asesor.'); }, true);
+  document.addEventListener('click', function (e) { if (vistaPrevia() && !e.defaultPrevented && e.target.closest && e.target.closest(CLI_LK)) { e.preventDefault(); toast('Es una vista previa: al cliente le escribe su asesor.'); } });
   function consFila(x, conAse) {
-    var wa = x.t ? waLink(x.t, consMsg(x)) : null, tel = String(x.t || '').replace(/[^\d+]/g, ''), cp = x.tid ? capPorTid(x.tid) : null;
+    var aj = consDeOtro(x), wa = !aj && x.t ? waLink(x.t, consMsg(x)) : null, tel = aj ? '' : String(x.t || '').replace(/[^\d+]/g, ''), cp = x.tid ? capPorTid(x.tid) : null;
     var prop = x.tid ? el('a', { class: 'cs-prop', href: (cp && cp.url) || 'https://www.tokkobroker.com/property/' + x.tid + '/', target: '_blank', rel: 'noopener', title: x.exacta ? 'Propiedad que consultó' : 'Deducida por zona, operación, tipo y asesor' }, dirCorta(x.d || (cp && (cp.dir || cp.titulo)) || 'Propiedad ' + x.tid))
       : el('span', { class: 'cs-prop dud', text: x.lla && x.d ? x.d : x.c && x.c.length ? 'Puede ser: ' + x.c.slice(0, 3).map(function (t) { var c = capPorTid(t); return c ? dirCorta(c.dir || c.titulo) : 'N.º ' + t; }).join(' o ') : [x.op, x.ty, x.z].filter(Boolean).join(' · ') || 'Propiedad sin identificar' });
     var nv = window.ASE_MODE && gC.v0 && x.f > gC.v0;
@@ -152,7 +159,7 @@
       el('div', { class: 'cs-acts' },
         wa ? el('a', { class: 'btn icon sm-btn', href: wa, target: '_blank', rel: 'noopener', title: 'WhatsApp', 'aria-label': 'WhatsApp a ' + consNombre(x) }, icon('chat', 17)) : null,
         tel ? el('a', { class: 'btn icon sm-btn', href: 'tel:' + tel, title: 'Llamar ' + x.t, 'aria-label': 'Llamar a ' + consNombre(x) }, icon('phone', 16)) : null,
-        x.m ? el('a', { class: 'btn icon sm-btn', href: 'mailto:' + x.m + '?subject=' + encodeURIComponent('Tu consulta' + (x.d ? ' de ' + dirPub(x.d) : '')) + '&body=' + encodeURIComponent(consMsg(x)), title: x.m, 'aria-label': 'Mail a ' + consNombre(x) }, icon('mail', 16)) : null,
+        x.m && !aj ? el('a', { class: 'btn icon sm-btn', href: 'mailto:' + x.m + '?subject=' + encodeURIComponent('Tu consulta' + (x.d ? ' de ' + dirPub(x.d) : '')) + '&body=' + encodeURIComponent(consMsg(x)), title: x.m, 'aria-label': 'Mail a ' + consNombre(x) }, icon('mail', 16)) : null,
         consPuede(x) ? el('button', { type: 'button', class: 'btn icon sm-btn', title: (x.mi || {}).n ? 'Cambiar la nota' : 'Agregar una nota', 'aria-label': 'Nota sobre ' + consNombre(x), onclick: function () { consNota(x); } }, icon('edit', 16)) : null,
         x.id ? el('a', { class: 'btn ghost sm-btn cs-tk', href: 'https://www.tokkobroker.com/contact/' + x.id + '/', target: '_blank', rel: 'noopener', title: 'Abrir el contacto en Tokko' }, 'Tokko', icon('ext', 13)) : null));
   }

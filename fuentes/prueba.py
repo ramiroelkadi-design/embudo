@@ -56,7 +56,8 @@ rep("var NOVEDADES = [","""var NOVEDADES = [
     ['Negocio y reunión, en una sola pantalla', 'En la ficha de cada asesor: cómo viene en el año, sus captaciones una por una, cuántas reuniones y visitas necesita para cerrar, de dónde salen sus oportunidades y cómo va su base.'],
     ['Los acuerdos, siempre al costado', 'Recorrés los temas y con «Acordar» sumás lo que haya que hacer. El asesor lo ve en su Inicio. «Imprimir» arma el PDF.'],
     ['De dónde sale cada oportunidad', 'Al cargarla se elige si vino de su base, de un recomendado, de un aviso o de la guardia. Así se ve qué le trae más negocio a cada uno.'],
-    ['Los datos de los asesores, con tu Excel', 'En Asesores, «Completar con Excel» compara la planilla de la oficina con cada perfil y carga lo que falta: DNI, CUIT, fechas y domicilio. Lo distinto lo elegís vos.']
+    ['Los datos de los asesores, con tu Excel', 'En Asesores, «Completar con Excel» compara la planilla de la oficina con cada perfil y carga lo que falta: DNI, CUIT, fechas y domicilio. Lo distinto lo elegís vos.'],
+    ['Al cliente le escribe solo su asesor', 'En Consultas y en Oportunidades, la oficina ya no tiene los botones para escribirle o llamarlo. Ves todo igual y podés dejar notas. Si una consulta no es de nadie, los botones siguen.']
     ] },
     { id: '2026-12-24zmer', t: 'Noticias y datos que llegan solos', items: [
     ['Algo para compartir, casi todos los días', 'De lunes a sábado, los asesores encuentran en «Para tus redes» noticias, un consejo o algo de la zona, con la placa y el texto listos. En ⋯ → «Noticias y datos del mercado» los ves y ocultás los que no te gusten.'],

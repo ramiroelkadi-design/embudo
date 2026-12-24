@@ -3,6 +3,8 @@
      Lo que falta viene tildado; lo distinto lo decide quien carga. Nada cambia hasta tocar «Cargar». */
   var APL = [['ingreso', 'Ingreso', /^(aniversario|ingreso|fecha de (alta|ingreso))/, 'fe'], ['contrato', 'Último contrato', /contrato/, 'fe'], ['nacimiento', 'Cumpleaños', /nacimiento|^cumple/, 'na'], ['dni', 'DNI', /^(d\.? ?n\.? ?i|documento)/, 'dn'], ['cuit', 'CUIT', /^c\.? ?u\.? ?i\.? ?[tl]/, 'cu'], ['iva', 'IVA', /impositiva|\biva\b/, 'iv'],
     ['tel', 'Teléfono', /^(celular|cel\b|movil)/, 'te'], ['mail', 'Mail', /^(e-?mail|mail|correo)$/, 'ma'], ['mailPers', 'Mail personal', /(mail|correo) personal/, 'ma'], ['domicilio', 'Domicilio', /^(domicilio|direccion)/, ''], ['cp', 'Código postal', /^(c\.? ?p\b|codigo postal)/, ''], ['locDom', 'Localidad', /^localidad/, ''], ['instagram', 'Instagram', /^instagram/, 'ig'], ['profesion', 'Profesión', /^profesion/, '']];
+  /* al pasar a Coldwell todos firmaron de nuevo: un contrato anterior a esa fecha quedó viejo en la planilla y no se toma */
+  var APL_CB = '2026-08-24';
   function aplDig(x) { return String(x || '').replace(/\D/g, ''); }
   /* el último número del CUIT sale de los otros diez */
   function cuitVale(c) { c = aplDig(c); if (c.length !== 11) return false; var v = 11 - [5, 4, 3, 2, 7, 6, 5, 4, 3, 2].reduce(function (t, p, i) { return t + p * +c.charAt(i); }, 0) % 11; return (v === 11 ? 0 : v === 10 ? 9 : v) === +c.charAt(10); }
@@ -58,7 +60,7 @@
     var L = [], sin = [], ido = [], ya = {};
     D.G.forEach(function (g) {
       var a = aplQuien(g); if (!a) { if (g.v.ingreso) sin.push((g.nom + ' ' + g.ape).trim()); return; } if (a.activo === false) { ido.push(aseFull(a)); return; } if (ya[a.id]) return; ya[a.id] = 1;
-      APL.forEach(function (c) { var y = g.v[c[0]], x = a[c[0]] || ''; if (!y || (x && (c[3] === 'te' ? aplDig(x).slice(-10) === aplDig(y).slice(-10) : c[3] === 'dn' || c[3] === 'cu' ? aplDig(x) === aplDig(y) : c[3] ? norm(x) === norm(y) : norm(x).replace(/[^a-z0-9]/g, '') === norm(y).replace(/[^a-z0-9]/g, '')))) return; var mal = c[0] === 'cuit' && !cuitVale(y); L.push({ a: a, k: c[0], t: c[1], x: x, y: y, mal: mal, on: !x && !mal }); });
+      APL.forEach(function (c) { var y = g.v[c[0]], x = a[c[0]] || ''; if (c[0] === 'contrato' && y < APL_CB) return; if (!y || (x && (c[3] === 'te' ? aplDig(x).slice(-10) === aplDig(y).slice(-10) : c[3] === 'dn' || c[3] === 'cu' ? aplDig(x) === aplDig(y) : c[3] ? norm(x) === norm(y) : norm(x).replace(/[^a-z0-9]/g, '') === norm(y).replace(/[^a-z0-9]/g, '')))) return; var mal = c[0] === 'cuit' && !cuitVale(y); L.push({ a: a, k: c[0], t: c[1], x: x, y: y, mal: mal, on: !x && !mal }); });
     });
     var no = aseActive().filter(function (a) { return !ya[a.id]; }).map(aseFull), ir = el('button', { type: 'button', class: 'btn primary' });
     function pie() { var n = L.filter(function (x) { return x.on; }).length; ir.textContent = n ? 'Cargar ' + n + (n === 1 ? ' dato' : ' datos') : 'Elegí qué cargar'; ir.disabled = !n; }
