@@ -37,7 +37,9 @@ rep("  /* ----- base de datos: misma interfaz que dentro de Claude ----- */\n","
   function conCopia() { try { return !window.__FB_MOCK && !!fb.persistentLocalCache && !!fb.persistentSingleTabManager && localStorage.getItem('juntos-sin-copia') !== '1' && /Chrome\\/|Firefox\\//.test(navigator.userAgent) && !/iPhone|iPad/.test(navigator.userAgent); } catch (e) { return false; } }
   /* primero llega lo guardado y enseguida lo del servidor. Se espera lo del servidor, así nada se decide con datos viejos; en el portal, si la conexión
      no contesta en 4 segundos, se muestra lo guardado */
-  function oye(r, cb, err) {
+  function oye(r, cb0, err) {
+    /* mientras se recibe algo, la página no dibuja: lo anota y dibuja una sola vez al final (ver «Que responda al toque») */
+    function cb(x) { if (window.__corta) window.__corta(); window.__llega = (window.__llega || 0) + 1; try { cb0(x); } finally { window.__llega--; } }
     if (!copia) return fb.onSnapshot(r, cb, err);
     var ya = false, ult = null, js = null, t = setTimeout(function () { if (!ya && ult && window.ASE_MODE && (ult.docs ? ult.docs.length : ult.exists())) { ya = true; pasa(ult); } }, 4000);
     function pasa(s) { if (!s.docs) js = JSON.stringify(s.data() || null); cb(s); }
@@ -182,7 +184,7 @@ rep("    model.value = cur.model;\n    var shared","    model.value = { 'claude-
 rep("var DEFAULT_MODEL = 'claude-sonnet-5-5';","var DEFAULT_MODEL = 'claude-sonnet-5-6';")
 rep("showModal('Chat con IA: clave y modelo', body, [","showModal('Chat con IA: clave y modelo', body, [\n      el('a', { class: 'btn', href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener', text: 'Crear la clave' }),")
 rep("function () { toast('Listo, se guardó la configuración del chat.'); }","iaPrueba")
-mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','36_cierre.js','38_opiniones.js','39_practica.js','18_prueba.js'])
+mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','36_cierre.js','38_opiniones.js','39_practica.js','18_prueba.js','40_agil.js'])
 rep(ancla, mod+ancla)
 # documentos: la sección propia, la forma «Emprendimiento» y los accesos desde cada lugar
 rep("var GEST_V = ['res', 'cie', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];","var GEST_V = ['res', 'cie', 'doc', 'ase', 'rel', 'opi', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];")
