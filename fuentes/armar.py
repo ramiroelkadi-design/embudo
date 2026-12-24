@@ -189,6 +189,8 @@ rep("var GEST_V = ['res', 'cie', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu']
 rep("    else if (gOpen.tab === 'con') aseConTab(a);\n","    else if (gOpen.tab === 'con') aseConTab(a);\n    else if (gOpen.tab === 'doc') aseDocTab(a);\n    else if (gOpen.tab === 'rel') aseRelTab(a);\n    else if (gOpen.tab === 'red') aseRedTab(a);\n    else if (gOpen.tab === 'opi') aseOpiTab(a);\n")
 rep("el('td', {}, tag(x.cls, x.est), x.docs ? el('span', { class: 'sm', text: ' ' + x.docs + ' docs' }) : null),","el('td', {}, tag(x.cls, x.est), x.docs ? el('span', { class: 'sm', text: ' ' + x.docs + ' docs' }) : null, opiCelda(x)),")
 rep(".concat(['Escritura', 'Crédito', 'Boleto'].map(function (x) { return el('option', { value: x, text: x }); }))",".concat(DOC_F.map(function (x) { return el('option', { value: x[0], text: x[1] }); }))")
+# una ventana larga arranca arriba: el foco iba al primer link, que en las novedades está al final
+rep("if (d.showModal) { if (!d.open) d.showModal(); } else d.setAttribute('open', '');","if (d.showModal) { if (!d.open) { d.showModal(); var mb = $('#modalBody'); if (d.scrollTop || mb.scrollTop) { d.scrollTop = 0; mb.scrollTop = 0; var mt = $('#modalTitle'); mt.tabIndex = -1; mt.style.outline = 'none'; mt.focus({ preventScroll: true }); } } } else d.setAttribute('open', '');")
 # «Uso de la plataforma»: el registro y la pantalla son nuevos (37_uso.js), en el mismo lugar
 i=s.index(" /* ===================== Uso de la plataforma por los asesores (solo lo ve el dueño) ===================== */"); j=s.index("gRenderView = (function (o) { return function () { if (view === 'uso')"); s=s[:i]+open(S+'37_uso.js',encoding='utf-8').read()+s[j:]
 # el set() de la base ignoraba {merge:true}: sin esto, sumar un dato pisaría el documento entero
@@ -286,6 +288,9 @@ rep("if (h < 24) return 'hace ' + Math.round(h) + ' h'; var d = Math.round(h / 2
 for _c in ("dmy(String(t.creado || '').slice(0, 10))","dmy(x.t.slice(0, 10))"): assert s.count(_c); s=s.replace(_c,_c.replace("String(","",1).replace(").slice(0, 10))",")") if 'String' in _c else "dmy(x.t)")
 if os.path.exists(S+'ayuda_nueva.py'): exec(open(S+'ayuda_nueva.py',encoding='utf-8').read())
 exec(open(S+'prueba.py',encoding='utf-8').read())
+# el ícono navideño vuelve al normal el 2 de enero (lo hace una tarea programada, sobre la página ya publicada): si se arma después, que no lo pise
+import datetime
+if datetime.date.today()>=datetime.date(2027,1,2): s=s.replace('href="apple-touch-icon-xmas.png"','href="apple-touch-icon.png"')
 import hashlib
 _v=hashlib.sha1(s.encode('utf-8')).hexdigest()[:12]; assert s.count("window.__JVER='-'")==1
 s=s.replace("window.__JVER='-'","window.__JVER='"+_v+"'")

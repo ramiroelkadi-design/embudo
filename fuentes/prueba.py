@@ -49,6 +49,11 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-24zmer', t: 'Noticias y datos que llegan solos', items: [
+    ['Algo para compartir, casi todos los días', 'De lunes a sábado, los asesores encuentran en «Para tus redes» noticias, un consejo o algo de la zona, con la placa y el texto listos. En ⋯ → «Noticias y datos del mercado» los ves y ocultás los que no te gusten.'],
+    ['Los números del mes', 'Cerca del 27 llegan el m², los alquileres y las escrituras, con sus fuentes. Te aparecen en Inicio: los mirás, guardás y salen en la reunión, los informes y las placas.'],
+    ['Sin gastar crédito de IA', 'Las dos cosas las busca Claude por su cuenta, aparte de la plataforma.']
+    ] },
     { id: '2026-12-24opi', t: 'Las opiniones de los clientes', items: [
     ['Se piden solas', 'Al día siguiente de cada firma, al asesor le aparece en Inicio el mensaje para pedirle su opinión al cliente. Antes salía a la semana, y en los alquileres no salía.'],
     ['El cliente contesta en un minuto', 'Abre un link con la foto del asesor, pone las estrellas, escribe dos líneas y elige si se puede publicar. Después puede dejarla en Google, con su texto ya copiado.'],
