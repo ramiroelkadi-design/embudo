@@ -100,7 +100,7 @@
     var n = i + 1, l = str(obInd.links[n]), m = (CLA.M || {})[n], s = CLA.S[n], inp = el('input', { type: 'file', accept: 'application/pdf,.pdf', multiple: true, class: 'cla-i', tabindex: '-1', 'aria-label': 'PDF del Encuentro ' + n });
     inp.addEventListener('change', function () { var F = Array.prototype.slice.call(inp.files || []); inp.value = ''; if (F.length) claElige(n, F); }); function sube() { inp.click(); }
     return el('li', { class: 'cla-f' }, el('span', { class: 'ind-n', text: String(n) }),
-      el('div', { class: 'cla-t' }, el('b', { text: E.t }), el('span', { class: 'sm', text: s ? (s[1] ? 'Subiendo ' + s[0] + ' de ' + s[1] + '…' : 'En espera…') : !CLA.M ? '' : m ? m.p + (m.p === 1 ? ' lámina' : ' láminas') + ', subida el ' + dmy(m.t) : 'Falta subirla' })),
+      el('div', { class: 'cla-t' }, el('b', { text: E.t }), el('span', { class: 'sm', text: s ? (s[1] ? 'Subiendo ' + s[0] + ' de ' + s[1] + '…' : 'En espera…') : !CLA.M ? '' : m ? m.p + (m.p === 1 ? ' lámina' : ' láminas') + ' · ' + dmy(m.t).slice(0, 5) : 'Falta subirla' })),
       el('div', { class: 'cla-a' }, l ? el('a', { class: 'btn sm-btn', href: l, target: '_blank', rel: 'noopener', 'aria-label': 'Abrir la presentación del Encuentro ' + n }, icon('ext', 14), 'Abrir') : null, s || !CLA.M ? null : m ? moreBtn([{ label: 'Verla como la ve el asesor', fn: function () { claVer(n); } }, { label: 'Subir otra versión', fn: sube }, { sep: true }, { label: 'Que los asesores no la vean', danger: true, fn: function () { claQuita(n); } }]) : el('button', { type: 'button', class: 'btn sm-btn', text: 'Subir el PDF', onclick: sube }), inp));
   }
   function claPinta() { var u = document.querySelector('#modal .cla-l'); if (u) u.replaceChildren.apply(u, OB_ENC.map(claFila)); }
