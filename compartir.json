@@ -1,0 +1,37 @@
+{
+  "hecho": "2026-12-24",
+  "ideas": [
+    {
+      "i": "261224-1", "f": "2026-12-24", "k": "noticia", "e": "Créditos",
+      "t": "La Corte dejó firmes unos 20 fallos que bajan cuotas de créditos UVA de 2017",
+      "c": "Vale para esos casos, no para todos los créditos UVA.",
+      "x": "La Corte Suprema rechazó los recursos de los bancos en unas 20 causas. Así quedaron firmes los fallos que ordenaron ajustar la cuota de créditos UVA tomados en 2017, cuando había subido más que los sueldos. Sobre el sistema en general no opinó.\n\nSi estás por comprar con crédito, la clave es elegir una cuota que entre cómoda en tu ingreso y dejar margen. Escribime y te cuento por dónde empezar.",
+      "h": ["Crédito Hipotecario", "Créditos UVA", "Comprar Casa"],
+      "s": "iProfesional", "u": "https://www.iprofesional.com/legales/473095-la-corte-fallo-a-favor-de-bajar-cuotas-de-creditos-hipotecarios-uva-tomados-en-2017", "n": "2026-12-22"
+    },
+    {
+      "i": "261224-2", "f": "2026-12-24", "k": "consejo", "e": "Para vender",
+      "t": "Antes de publicar tu casa, buscá estos cuatro papeles",
+      "c": "Si falta alguno, conviene saberlo ahora y no con el comprador esperando.",
+      "x": "Muchas ventas se demoran por un papel que aparece tarde. Antes de publicar, tené a mano:\n\n• La escritura.\n• El plano, y si hay algo construido que no figura.\n• Los impuestos y los servicios al día.\n• El reglamento y las expensas, si es un departamento.\n\n¿Te falta alguno o no sabés dónde está? Escribime y te digo cómo conseguirlo.",
+      "h": ["Vender Tu Casa", "Consejos Inmobiliarios"],
+      "s": "", "u": "", "n": ""
+    },
+    {
+      "i": "261224-3", "f": "2026-12-24", "k": "zona", "e": "Martínez y Acassuso",
+      "t": "Unos 1.200 metros para caminar junto al río, de Martínez a Acassuso",
+      "c": "La idea es abrir el nuevo tramo a fines de febrero.",
+      "x": "San Isidro empezó las obras para unir dos sectores del Parque El Águila que hoy están separados. Sumado al paseo de Alvear y el Río, que abrió en noviembre, van a quedar unos 1.200 metros seguidos de costa, de acceso libre.\n\nElegir dónde vivir también es esto: el verde cerca y el río a unas cuadras. Si estás buscando por la zona, contame qué necesitás y te aviso cuando entre algo.",
+      "h": ["Martínez", "Acassuso", "San Isidro"],
+      "s": "Que Pasa Web", "u": "https://www.quepasaweb.com.ar/avanzan-con-la-recuperacion-de-costa-publica-en-san-isidro-un-nuevo-paseo-vinculara-dos-espacios-junto-al-rio-en-martinez-y-acassuso-szn1/", "n": "2026-12-14"
+    },
+    {
+      "i": "261224-4", "f": "2026-12-24", "k": "noticia", "e": "Mercado",
+      "t": "En la Provincia se vendió en noviembre casi lo mismo que hace un año",
+      "c": "Las hipotecas fueron 1.621, un 10% más.",
+      "x": "En noviembre se firmaron 12.412 compraventas en la provincia de Buenos Aires, 1% menos que un año antes. Con hipoteca fueron 1.621, un 10% más.\n\nSi estás por vender, hay compradores, y comparan mucho antes de decidir. Un valor de salida bien puesto y buenas fotos hacen la diferencia. ¿Querés saber en cuánto conviene publicar tu propiedad? Escribime y la vemos.",
+      "h": ["Mercado Inmobiliario", "Vender Tu Casa", "Zona Norte"],
+      "s": "Ámbito", "u": "https://www.ambito.com/real-estate/se-vendieron-10000-propiedades-menos-la-provincia-buenos-aires-pero-crecio-el-monto-las-operaciones-n6359126", "n": "2026-12-23"
+    }
+  ]
+}

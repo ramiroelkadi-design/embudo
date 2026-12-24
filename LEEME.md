@@ -1,10 +1,13 @@
-# Datos del mercado del mes
+# Lo que las tareas programadas le dejan a la plataforma
 
-`mercado.json` lo lee la plataforma de la oficina (rama `main`, `fuentes/29_mercado.js`, función `merNueTrae`). Cuando el mes es más nuevo que el que está usando, le aparece en Inicio a la oficina para revisarlo. **Nada cambia en la plataforma hasta que alguien lo mira y lo guarda.**
+Esta rama no se junta con `main`. Tiene dos archivos que lee la plataforma de la oficina, y los que sirven para controlarlos:
 
-Lo actualiza una vez por mes una tarea programada de Claude. Esta rama no se junta con `main` y tiene solo estos tres archivos.
+- `mercado.json`: los números del mercado del último mes. Se actualiza el 27 de cada mes. Control: `python3 revisar.py`.
+- `compartir.json`: noticias, consejos y temas de la zona para las redes de los asesores. Se actualiza de lunes a sábado. Control: `python3 revisar_compartir.py`.
 
-## Qué va en cada campo
+## `mercado.json`
+
+Lo lee `merNueTrae` (rama `main`, `fuentes/29_mercado.js`). Cuando el mes es más nuevo que el que está usando, le aparece en Inicio a la oficina para revisarlo. **Nada cambia en la plataforma hasta que alguien lo mira y lo guarda.**
 
 Los números van sin separador de miles y con punto decimal. Los porcentajes, como número: `3.4` es 3,4%; con menos si bajó. Lo que no se publicó va `null`.
 
@@ -23,3 +26,21 @@ Los números van sin separador de miles y con punto decimal. Los porcentajes, co
 | `nota` | una frase corta para la oficina, solo si hay algo que mirar | |
 
 `python3 revisar.py` controla la forma, los rangos y qué cambió contra el mes anterior.
+
+## `compartir.json`
+
+Lo lee `ideTrae` (el mismo archivo). A los asesores les aparece en «Para tus redes», arriba de todo: la plataforma dibuja la placa y ellos la publican con su nombre. La oficina puede ocultar cualquiera desde ⋯ → «Noticias y datos del mercado».
+
+`ideas` va con las más nuevas primero, y se guardan las últimas 60. Cada una:
+
+| Campo | Qué es |
+|---|---|
+| `i` | id: `AAMMDD-número` del día en que se agregó |
+| `f` | el día en que se agregó, `AAAA-MM-DD` |
+| `k` | `noticia`, `consejo`, `pregunta` o `zona` |
+| `e` | de qué es, corto: «Créditos», «Para vender», «Olivos» |
+| `t` | título de la placa, de 12 a 90 letras, con palabras propias |
+| `c` | una frase para la placa, hasta 140 letras |
+| `x` | el texto de la publicación, de 150 a 900 letras, sin link ni hashtags |
+| `h` | de 2 a 5 temas para los hashtags, sin `#` y con espacios: «Crédito Hipotecario» |
+| `s`, `u`, `n` | medio, link y fecha de la nota. En los consejos y las preguntas van vacíos |
