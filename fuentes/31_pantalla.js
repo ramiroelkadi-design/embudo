@@ -9,7 +9,7 @@
   /* la foto grande de Tokko; si no está, la chica, y si tampoco, un fondo liso */
   function pzFoto(F, c, ic) {
     var L = (Array.isArray(F) ? F : [F]).filter(Boolean), i = 0, d = pzEl('pz-f' + (c ? ' ' + c : '') + (L.length ? '' : ' sin')); if (!L.length) { d.append(icon(ic || 'home', 64)); return d; }
-    var im = el('img', { alt: '', referrerpolicy: 'no-referrer', src: L[0], onerror: function () { i++; if (L[i]) im.src = L[i]; else { im.remove(); d.classList.add('sin'); d.append(icon(ic || 'home', 64)); } } }); d.append(im); return d;
+    var im = el('img', { alt: '', referrerpolicy: 'no-referrer', src: L[0], onerror: function () { i++; if (L[i]) im.src = L[i]; else { im.remove(); d.classList.add('sin'); d.append(icon(ic || 'home', 64)); } } }); im.__F = L; d.append(im); return d;
   }
   function pzAv(q, c) {
     var n = (q && q.n) || '?', i = n.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ ]/g, '').trim().split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || '?';
@@ -141,7 +141,7 @@
     /* para practicar: una objeción y cómo encararla */
     pra: function (D) {
       var x = D.pra; if (!x) return [];
-      return [{ s: 'Para practicar', t: 'Para practicar', c: 'az-cie l-pra', n: [pzEl('pa-i', pzT('pa-e', x.q === 'c' ? 'Un comprador te dice' : 'Un propietario te dice'), el('h2', { text: '«' + x.o + '»' }), el('p', { text: 'De a dos: uno lo dice, el otro responde.' })), pzEl('pa-d', el('h3', { text: 'Para responder' }), pzLista(x.r, function (t) { return pzEl('pa-1', pzEstrella(), el('p', { text: t })); }))] }];
+      return [{ s: 'Para practicar', t: 'Para practicar', c: 'az-cie l-pra', n: [pzEl('pa-i', pzT('pa-e', PRA_Q[x.q][0]), el('h2', { text: '«' + x.o + '»' }), el('p', { text: 'De a dos: uno lo dice, el otro responde.' })), pzEl('pa-d', el('h3', { text: 'Para responder' }), pzLista(x.r, function (t) { return pzEl('pa-1', pzEstrella(), el('p', { text: t })); }))] }];
     },
     /* 18 · para festejar */
     fes: function (D) {

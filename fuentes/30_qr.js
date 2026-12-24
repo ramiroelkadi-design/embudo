@@ -40,5 +40,5 @@
   function pzQR(u) {
     var M = qrMatriz(u), ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path'), d = ''; if (!M) return el('span'); var n = M.length;
     for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) if (M[y][x]) { var l = 1; while (x + l < n && M[y][x + l]) l++; d += 'M' + (x + 2) + ' ' + (y + 2) + 'h' + l + 'v1h-' + l + 'z'; x += l - 1; }
-    s.setAttribute('viewBox', '0 0 ' + (n + 4) + ' ' + (n + 4)); s.setAttribute('class', 'pz-qr'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('shape-rendering', 'crispEdges'); p.setAttribute('d', d); s.append(p); return s;
+    s.setAttribute('viewBox', '0 0 ' + (n + 4) + ' ' + (n + 4)); s.setAttribute('class', 'pz-qr'); s.setAttribute('data-u', u); s.setAttribute('aria-hidden', 'true'); s.setAttribute('shape-rendering', 'crispEdges'); p.setAttribute('d', d); s.append(p); return s;
   }
