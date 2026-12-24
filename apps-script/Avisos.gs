@@ -75,13 +75,14 @@ function avDiario_() {
   if (cg.relAse) try { L = L.concat(avBase_(cg)); } catch (e) { console.warn('Base de relaciones: ' + e.message); }
   pushA_(L);
 }
-/* base de relaciones: los cumpleaños y con quién toca hablar (días hábiles). Lo deja calculado cada asesor en su base: acá se lee solo eso, no los contactos */
+/* base de relaciones: los cumpleaños, los días para saludar (la profesión, el de la Madre…) y con quién toca hablar (días hábiles). Lo deja calculado cada asesor en su base: acá se lee solo eso, no los contactos */
 function avBase_(conf) {
   var hoy = avHoy_(), w = +Utilities.formatDate(new Date(), ZONA_AR_, 'u'), hab = w <= 5 && !esFeriado_(hoy, conf), act = {}, L = [];
   asesLista_().forEach(function (a) { if (a.activo !== false && !(a.pausa && a.pausa.desde && hoy >= a.pausa.desde && (!a.pausa.hasta || hoy <= a.pausa.hasta))) act[a.id] = 1; });
   lista_('relaciones').forEach(function (d) {
     var x; if (!act[d.id]) return; try { x = JSON.parse(d.av || '{}')[hoy]; } catch (e) {} if (!x) return;
     if (x.c) L.push({ a: d.id, q: 'rel', g: 'relc', u: 'rel', ti: (/, | y /.test(x.c) ? 'Hoy cumplen años ' : 'Hoy cumple años ') + x.c, tx: 'El saludo ya está escrito.' });
+    if (x.x && x.x[0]) L.push({ a: d.id, q: 'rel', g: 'relx', u: 'rel', ti: String(x.x[0]).slice(0, 90), tx: String(x.x[1] || '').slice(0, 160) });
     if (hab && x.n && x.t) L.push({ a: d.id, q: 'rel', g: 'rel', u: 'rel', ti: 'Hoy te toca hablar con ' + x.t, tx: 'De tu base de relaciones.' });
   });
   return L;

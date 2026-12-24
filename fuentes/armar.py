@@ -174,7 +174,7 @@ rep("    model.value = cur.model;\n    var shared","    model.value = { 'claude-
 rep("var DEFAULT_MODEL = 'claude-sonnet-5-5';","var DEFAULT_MODEL = 'claude-sonnet-5-6';")
 rep("showModal('Chat con IA: clave y modelo', body, [","showModal('Chat con IA: clave y modelo', body, [\n      el('a', { class: 'btn', href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener', text: 'Crear la clave' }),")
 rep("function () { toast('Listo, se guardó la configuración del chat.'); }","iaPrueba")
-mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','18_prueba.js'])
+mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','18_prueba.js'])
 rep(ancla, mod+ancla)
 # documentos: la sección propia, la forma «Emprendimiento» y los accesos desde cada lugar
 rep("var GEST_V = ['res', 'cie', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];","var GEST_V = ['res', 'cie', 'doc', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];")

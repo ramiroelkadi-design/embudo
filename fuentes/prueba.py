@@ -49,6 +49,14 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-tv', 'adm-nov', 'adm-resp'] };","'adm-tv', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-23zzexc', t: 'Base de relaciones: filtros y excusas para hablar', items: [
+    ['Más filtros', 'Por profesión, hijos y su edad, si es dueño o alquila, edad y gustos. Se combinan entre sí y sirven también para las campañas.'],
+    ['La excusa sale sola', 'El día de la profesión de cada uno, el alquiler que se le vence en los próximos tres meses y las fechas que anote el asesor aparecen en «Hoy», con el mensaje escrito.'],
+    ['Los días para muchos', 'El Día de la Madre, del Padre, del Niño, del Amigo, del Vecino y del Animal se ofrecen como campaña para quienes corresponde.'],
+    ['Cargarlo es rápido', 'La profesión se toma del archivo o del nombre con que lo tienen agendado. El resto se completa de a uno, a varios juntos o después de cada charla.'],
+    ['Lo que no se guarda', 'Religión, política, salud y origen: la ley 25.326 no permite armar registros con esos datos.'],
+    ['Tus campañas', 'Cuando les proponés una, ahora también podés elegir mamás, papás, dueños o inquilinos.']
+    ] },
     { id: '2026-12-23zinv', t: 'Lo que invierte cada asesor en cada propiedad', items: [
     ['Horas y gastos', 'En cada captación: el tiempo que lleva, los gastos y lo que le queda si la vende. Las horas se calculan con las visitas, las consultas y los informes que ya están en la plataforma, y se pueden corregir.'],
     ['Los gastos', 'Los cargos de la cuenta corriente entran solos. El cartel, las redes o lo que pagó por su cuenta lo suma él.'],

@@ -9,7 +9,8 @@
   /* cuando la oficina habilita la base de relaciones */
   var NOV_REL = { id: 'rel1', t: 'Nuevo: tu base de relaciones', items: [
     ['agenda', 'Tu gente, en un lugar', 'Cargala desde la agenda del celular, con un archivo o de a uno.'],
-    ['phone', 'Con quién hablar cada día', 'Cinco por día, con el mensaje ya escrito. También te recuerda los cumpleaños.'],
+    ['phone', 'Con quién hablar cada día', 'Cinco por día, con la excusa y el mensaje ya escritos: el cumpleaños, el día de su profesión o el alquiler que se le vence.'],
+    ['filter', 'Filtros para elegir a quién', 'Por profesión, hijos, vivienda, zona, gustos o última charla.'],
     ['mega', 'Campañas por WhatsApp', 'Un mensaje para muchos, que sale de a uno y desde tu número.'],
     ['shield', 'Es tuya', 'La oficina ve cuántos contactos tenés, no quiénes son.']] };
   function novAse() {
