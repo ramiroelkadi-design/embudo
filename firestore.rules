@@ -126,6 +126,19 @@ service cloud.firestore {
     match /propis/{aseId} {
       allow read: if esAsesor() && aseId == miAsesorId();
     }
+    // PRESENTACIONES DE LA INDUCCIÓN: las sube la oficina. A cada asesor se le abre cada una recién cuando termina ese encuentro, según las
+    // fechas de su grupo. Esas fechas las publica la oficina en su portal: el asesor las lee, pero no las puede cambiar.
+    match /induccion/{n} {
+      allow read, write: if esRecep();
+      allow read: if esAsesor();
+      match /hojas/{h} {
+        function onb() { return get(/databases/$(database)/documents/portal/$(miAsesorId())).data.onb; }
+        function dia(t) { return timestamp.date(int(t.split('-')[0]), int(t.split('-')[1]), int(t.split('-')[2])); }
+        function cierra(t) { return duration.value(int(t.split(':')[0]) * 60 + int(t.split(':')[1]) + 180, 'm'); }
+        allow read, write: if esRecep();
+        allow read: if esAsesor() && onb().est == false && request.time > dia(onb().f[int(n) - 1]) + cierra(onb().g.hasta);
+      }
+    }
     // LLAMADOS Y VISITAS A LA OFICINA: los carga recepción. El asesor ve los suyos y anota solo su seguimiento («s»).
     match /llamados/{id} {
       allow read, write: if esRecep();

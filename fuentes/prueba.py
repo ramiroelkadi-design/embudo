@@ -4,7 +4,7 @@ rep("""  var cfg = window.FIREBASE_CONFIG;
   var SDK_VERSION""","""  /* ----- modo prueba: todo se lee y se guarda en una copia aparte de la base, con datos inventados -----
      Se entra desde ⋯ → «Usuario de prueba» (?prueba=asesor o ?prueba=oficina) o con un ingreso propio. De la base de verdad se leen solo los modelos
      de documentos y los comparables. Lo que se guarda en el navegador también va aparte. */
-  var PRU = (/[?&]prueba=(asesor|oficina)\\b/.exec(location.search) || [])[1] || '', PRU_VER = { modelos: 1, tasbase: 1 }, PRU_IGUAL = { buzonKeys: 1, buzon: 1 };
+  var PRU = (/[?&]prueba=(asesor|oficina)\\b/.exec(location.search) || [])[1] || '', PRU_VER = { modelos: 1, tasbase: 1, induccion: 1 }, PRU_IGUAL = { buzonKeys: 1, buzon: 1 };
   window.PRUEBA = PRU;
   if (PRU) try {
     (function () {
@@ -12,7 +12,7 @@ rep("""  var cfg = window.FIREBASE_CONFIG;
       ['getItem', 'setItem', 'removeItem'].forEach(function (f) { var o = P[f]; P[f] = function (n) { var a = Array.prototype.slice.call(arguments); a[0] = k(this, String(n)); return o.apply(this, a); }; });
     })();
   } catch (e) {}
-  function donde(n) { return PRU && !PRU_VER[n] && !PRU_IGUAL[n] ? 'mundos/prueba/' + n : n; }
+  function donde(n) { var r = String(n).split('/')[0]; return PRU && !PRU_VER[r] && !PRU_IGUAL[r] ? 'mundos/prueba/' + n : n; }
   function noPru() { return Promise.reject(new Error('Estás en el modo prueba: eso no se cambia desde acá.')); }
   var cfg = window.FIREBASE_CONFIG;
   var SDK_VERSION""")
@@ -23,7 +23,7 @@ rep("then(function (s) { if (s.exists()) sharedAi = s.data(); return 'staff'; },
 rep("if (s.exists()) { window.ASE_MODE = { asesorId: (s.data() || {}).asesorId, email: em };","if (s.exists()) { var pm = !!(s.data() || {}).mundo; if (pm !== (PRU === 'asesor') || (PRU && !pm)) { location.replace(location.pathname + (pm ? '?prueba=asesor' : '')); return new Promise(function () {}); } window.ASE_MODE = { asesorId: (s.data() || {}).asesorId, email: em };")
 rep("  var dbApi = { collection: function (name) { return mkColl(name); } };","""  /* en el modo prueba, lo que se comparte con la base de verdad se puede leer y no cambiar */
   function soloVer(c) { var o = Object.assign({}, c); o.doc = function (id) { var d = c.doc(id); return Object.assign({}, d, { set: noPru, update: noPru, delete: noPru }); }; return o; }
-  var dbApi = { collection: function (name) { var c = mkColl(donde(name)); return PRU && PRU_VER[name] ? soloVer(c) : c; } };
+  var dbApi = { collection: function (name) { var c = mkColl(donde(name)); return PRU && PRU_VER[String(name).split('/')[0]] ? soloVer(c) : c; } };
   /* para armar la copia: algunos ajustes de la oficina, solo leer */
   window.__pruReal = function (col, id) { return fb.getDoc(fb.doc(dbi, col, id)).then(function (d) { return d.exists() ? d.data() : null; }); };""")
 rep("  window.__usoPut = function (id, d) { return","  window.__usoPut = function (id, d) { if (PRU) return Promise.resolve(); return")
@@ -58,7 +58,8 @@ rep("var NOVEDADES = [","""var NOVEDADES = [
     ['De dónde sale cada oportunidad', 'Al cargarla se elige si vino de su base, de un recomendado, de un aviso o de la guardia. Así se ve qué le trae más negocio a cada uno.'],
     ['Los datos de los asesores, con tu Excel', 'En Asesores, «Completar con Excel» compara la planilla de la oficina con cada perfil y carga lo que falta: DNI, CUIT, fechas y domicilio. Lo distinto lo elegís vos.'],
     ['Al cliente le escribe solo su asesor', 'En Consultas y en Oportunidades, la oficina ya no tiene los botones para escribirle o llamarlo. Ves todo igual y podés dejar notas. Si una consulta no es de nadie, los botones siguen.'],
-    ['La inducción, con o sin invitaciones', 'Al poner las fechas elegís si a cada uno le llegan los encuentros al calendario o si quedan solo en la plataforma.']
+    ['La inducción, con o sin invitaciones', 'Al poner las fechas elegís si a cada uno le llegan los encuentros al calendario o si quedan solo en la plataforma.'],
+    ['Las presentaciones, para los asesores', 'Cada asesor ve la de un encuentro cuando ese encuentro termina, nunca antes. Se suben en Onboarding, con el botón «Presentaciones».']
     ] },
     { id: '2026-12-24zmer', t: 'Noticias y datos que llegan solos', items: [
     ['Algo para compartir, casi todos los días', 'De lunes a sábado, los asesores encuentran en «Para tus redes» noticias, un consejo o algo de la zona, con la placa y el texto listos. En ⋯ → «Noticias y datos del mercado» los ves y ocultás los que no te gusten.'],
