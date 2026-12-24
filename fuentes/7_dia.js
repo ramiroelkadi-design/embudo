@@ -98,19 +98,7 @@
     var d = duenoDe(aid, p.tid) || {}, n = pri(d.n), L = ['Hola' + (n ? ' ' + n : '') + ', ¿cómo estás?', estTexto(o)], vs = visResumen(visDe(aid, p.tid)); if (vs) L.push('• ' + vs.charAt(0).toUpperCase() + vs.slice(1) + '.');
     L.push(conPrecio ? 'Con estos números me gustaría que hablemos del precio. ¿Cuándo te puedo llamar?' : 'Cualquier duda, escribime.'); return L.join('\n');
   }
-  function infForm(aid, p, sigue) {
-    if (!diaPuede()) return; var o = estDe(p), C = infConsejo(aid, p, o), d = duenoDe(aid, p.tid) || {}, pre = C.length > 0 && !!capVenta(p);
-    var ta = el('textarea', { rows: 9, 'aria-label': 'Mensaje' }), tel = el('input', { type: 'tel', value: d.t || '', placeholder: 'Celular del propietario' }), nom = el('input', { type: 'text', value: d.n || '', placeholder: 'Nombre' }), cb = el('input', { type: 'checkbox', checked: pre || null });
-    function arma() { ta.value = infTexto(aid, p, o, cb.checked); } arma(); cb.addEventListener('change', arma);
-    function dueno() { if (tel.value.trim() !== (d.t || '') || nom.value.trim() !== (d.n || '')) diaPon(aid, 'due', p.tid, { n: nom.value.trim(), t: tel.value.trim(), m: d.m || '' }); }
-    nom.addEventListener('change', function () { dueno(); arma(); });
-    function listo() { dueno(); var antes = (diaDe(aid).inf || {})[p.tid] || null; diaPon(aid, 'inf', p.tid, { f: todayStr() }); closeModal(true); undoToast('Anotado: le mandaste el informe. Vuelve a tocar en 15 días.', function () { diaPon(aid, 'inf', p.tid, antes); diaRepinta(); }); diaRepinta(); if (sigue) setTimeout(sigue, 60); }
-    var wa = el('a', { class: 'btn primary', href: '#', target: '_blank', rel: 'noopener', onclick: function (ev) { ev.currentTarget.setAttribute('href', waLink(tel.value, ta.value) || 'https://wa.me/?text=' + encodeURIComponent(ta.value)); setTimeout(listo, 50); } }, icon('chat', 17), 'Mandar por WhatsApp');
-    showModal('Informe para el propietario', el('div', { class: 'field inf-f' }, el('p', { class: 'sm', text: capLinea(p) }), el('div', { class: 'grid' }, fld('Propietario', nom), fld('Teléfono', tel)),
-      C.length ? el('div', { class: 'inf-c' }, el('b', { text: 'Para hablar con el propietario (esto no se manda)' }), C.map(function (t) { return el('p', { text: t }); })) : null,
-      fld('Mensaje', ta), capVenta(p) ? el('label', { class: 'check' }, cb, 'Proponerle hablar del precio') : null),
-      [el('button', { type: 'button', class: 'btn', text: 'Copiar', onclick: function () { copyText(ta.value); listo(); } }), wa]);
-  }
+  /* la ventana para mandarlo (mensaje, flyer o PDF) está en 35_informe.js */
 
   /* ----- visitas: se agendan desde la consulta y después se cuenta cómo salieron ----- */
   ACT_T.visita.res = { pend: 'Agendada', int: 'Le gustó', caro: 'Le pareció cara', no: 'No es lo que busca', oferta: 'Va a ofertar', 'ofertó': 'Ofertó', susp: 'No se hizo' };

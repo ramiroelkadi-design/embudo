@@ -84,6 +84,7 @@ function revisarGuardias() {
   try { asegurarTareas_(); } catch (e) { console.error(e); }
   try { revisarGuardias_(); } finally { lock.releaseLock(); }
   try { respaldoPendiente_(); } catch (e) { console.error(e); }
+  try { mercado_(); } catch (e) { console.error(e); }
   try { legRepaso_(); } catch (e) { console.error(e); }
 }
 /* Las tareas programadas nuevas se crean solas: cuando se publica una versión con una tarea nueva,

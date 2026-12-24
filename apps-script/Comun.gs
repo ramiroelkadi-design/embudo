@@ -213,7 +213,14 @@ function comun_(G, gConf) {
   function edTitulo(c) { return dirCorta(carDir(c.b && c.b.dir ? c.b : c)) || 'Propiedad ' + c.ed; }
   function edLog(c) { return edDif(c.b, c).map(function (x) { var o = { k: x.k, s: x.s, n: x.n, a: String(x.a).slice(0, 9000), d: String(x.d).slice(0, 9000) }; if ((c.pis || {})[x.k]) o.p = c.pis[x.k]; return o; }); }
   var ED_FK = 'id reference_code status deleted_at address real_address fake_address floor apartment_door address_complement lot_number age room_amount suite_amount bathroom_amount toilet_amount parking_lot_amount floors_amount appartments_per_floor roofed_surface semiroofed_surface unroofed_surface total_surface surface front_measure depth_measure zonification expenses property_condition situation orientation disposition credit_eligible publication_title public_url'.split(' ');
-  return { carMapa: carMapa, edFalta: edFalta, edDe: edDe, edPend: edPend, edPlan: edPlan, edDif: edDif, edLog: edLog, edTitulo: edTitulo, edPideOk: edPideOk, edResumen: edResumen, capAse: capAse, norm: norm, dirCorta: dirCorta, carDir: carDir, aseName: aseName, aseFull: aseFull, ED_FK: ED_FK, edListo: edListo };
+  var MER_BC = { BNA: 'Nación', BANCOR: 'Bancor', BBVA: 'BBVA', ICBC: 'ICBC' };
+  function merIndArma(dol, uva, inf, ia, rp) {
+    function ser(L, k) { L = (Array.isArray(L) ? L : []).filter(function (x) { return x && x.fecha && isFinite(+x[k]) && +x[k] > 0; }); if (!L.length) return null; var u = L[L.length - 1], d0 = new Date(new Date(u.fecha + 'T12:00:00').getTime() - 30 * 864e5).toISOString().slice(0, 10), R = L.filter(function (x) { return x.fecha >= d0; }), a = R[0]; return { v: +u[k], f: u.fecha, d: a && a !== u ? (+u[k] / +a[k] - 1) * 100 : null, h: R.map(function (x) { return +x[k]; }) }; }
+    var U = (Array.isArray(uva) ? uva : []).filter(function (x) { return x && +x.tna > 0; }).map(function (x) { var n = String(x.nombreComercial || x.entidad || '').replace(/^banco\s+(de\s+la\s+|de\s+)?/i, ''); return [MER_BC[n] || n, Math.round((+x.tna < 1 ? +x.tna * 100 : +x.tna) * 100) / 100]; }).sort(function (a, b) { return a[1] - b[1]; });
+    var I = (Array.isArray(inf) ? inf : []).slice(-12), A = (Array.isArray(ia) ? ia : []).slice(-1)[0], ui = I[I.length - 1];
+    return { dol: ser(dol, 'venta'), rp: ser(rp, 'valor'), uva: U.length ? U : null, inf: ui ? { v: +ui.valor, f: ui.fecha, ia: A ? +A.valor : null, h: I.map(function (x) { return +x.valor; }) } : null, t: new Date().toISOString() };
+  }
+  return { carMapa: carMapa, edFalta: edFalta, edDe: edDe, edPend: edPend, edPlan: edPlan, edDif: edDif, edLog: edLog, edTitulo: edTitulo, edPideOk: edPideOk, edResumen: edResumen, capAse: capAse, norm: norm, dirCorta: dirCorta, carDir: carDir, aseName: aseName, aseFull: aseFull, ED_FK: ED_FK, edListo: edListo, merIndArma: merIndArma };
 }
 /* títulos de los 12 encuentros de la inducción */
 var ENC_T = ["Bienvenida y cultura Coldwell","Mi negocio y mi agenda","Prospección","Captación y publicación","ACM","Consultas y compradores","Negociación y cierre","Documentación y derecho","Derecho avanzado y marco legal","Alquileres","Marketing y marca personal","Simulación y plan de 90 días"];

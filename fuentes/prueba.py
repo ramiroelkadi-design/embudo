@@ -47,8 +47,16 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
     p: ['«Entrar como asesor» abre su portal. «Entrar como oficina» abre la otra punta: ahí aprobás lo que mandó el asesor, y él lo ve al instante.', 'Lo que se aprueba aparece publicado a los pocos segundos, como si lo hubiera hecho Tokko. Tu Tokko no se toca.', 'Arriba queda un cartel violeta. Tocándolo pasás de una punta a la otra, simulás que entra una consulta, empezás de cero o salís.', 'Para entrar desde otro teléfono o prestárselo a alguien, creale un mail y una contraseña en el mismo lugar. Con ese ingreso solo se entra a la prueba.'],
     tips: ['No salen mails, avisos al celular ni invitaciones al calendario. WhatsApp se abre con el mensaje escrito, sin destinatario.', 'Los modelos de documentos y la base de comparables son los de la oficina, sin poder cambiarlos.', 'Es una sola copia para toda la oficina: si otro la está usando, ven lo mismo.'] },
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
-rep("'adm-tv', 'adm-nov', 'adm-resp'] };","'adm-tv', 'adm-pru', 'adm-nov', 'adm-resp'] };")
+rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-24reu', t: 'La reunión, los informes a propietarios y las redes', items: [
+    ['Pantalla para la reunión', 'Rediseñada, con veinte láminas que se arman solas. Suma el m² por zona, las escrituras, los créditos, las noticias, quiénes buscan comprar, qué propiedades necesitan un cliente, lo que viene, dónde vendimos y una objeción por semana para practicar.'],
+    ['Preparar la reunión', 'En ⋯ → «Pantalla para la reunión» elegís las láminas, el orden y sumás las tuyas. Se presenta, se deja en una tele o se guarda en PDF.'],
+    ['Informe al propietario', 'Además del mensaje, el asesor manda un flyer o un PDF con lo que quiera sumar: con quién compite, lo que se vendió cerca, su propuesta de precio, el mercado, noticias, próximos pasos y fotos.'],
+    ['La competencia, con un toque', 'Desde un aviso, «★ Enviar a Juntos» también lo suma al informe de una propiedad.'],
+    ['Para tus redes', 'Una sección nueva en el portal de los asesores, con datos del mercado y noticias: la imagen, firmada por cada uno, y el texto para publicar. La oficina arma las suyas en ⋯ → «Placas para redes».'],
+    ['Noticias y datos del mercado', 'Las noticias, el dólar y los créditos se actualizan solos. El m² y las escrituras, una vez por mes: la IA los busca y vos los revisás.']
+    ] },
     { id: '2026-12-23zzzopo', t: 'Oportunidades: una ficha para cada cliente y cada propietario', items: [
     ['La ficha', 'Tocando a cualquiera se abre todo lo suyo: qué busca o qué vende, con detalle, en qué etapa está, cuándo volver a hablarle y para qué.'],
     ['La historia', 'Charlas, notas, reuniones, visitas y cómo salieron, propiedades que le mandaron, tasaciones y cambios de etapa, con fecha y quién lo anotó.'],

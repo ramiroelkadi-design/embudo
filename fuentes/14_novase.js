@@ -18,9 +18,14 @@
     ['edit', 'Lo que hablaron', 'Anotá cada charla, visita o nota. Queda la historia, con la fecha.'],
     ['calc', 'Su tasación', 'Asociale una que ya hiciste, empezala desde ahí o subí el ACM en PDF.'],
     ['send', 'Qué mandarle', 'Te propone las propiedades que le sirven y guarda cuáles le mandaste y qué le parecieron.']] };
+  var NOV_RED = { id: 'red1', t: 'Nuevo: informes y placas para mandar', items: [
+    ['home', 'Informe al propietario', 'Además del mensaje, un flyer o un PDF con la competencia, lo que se vendió cerca, el mercado y qué sigue.'],
+    ['star', 'La competencia, con un toque', 'En un aviso, «★ Enviar a Juntos» también lo suma al informe de una propiedad tuya.'],
+    ['redes', 'Para tus redes', 'Datos del mercado y noticias, con la imagen y el texto listos. Salen con tu nombre y tu foto.']] };
   function novAse() {
     var M = window.ASE_MODE, F = document.activeElement; if (!M || M.preview || !aseLive() || document.querySelector('dialog[open]') || !gOpen || gOpen.tab !== 'resumen' || (F && /^(INPUT|TEXTAREA|SELECT)$/.test(F.tagName))) return; /* a quien ya está en otra cosa no se lo interrumpe: se muestra la próxima vez */ if (lsGet('juntos-novase') !== NOV_ASE.id) { lsSet('juntos-novase', NOV_ASE.id); novMira(NOV_ASE); return; }
     if (lsGet('juntos-novopo') !== NOV_OPO.id) { lsSet('juntos-novopo', NOV_OPO.id); novMira(NOV_OPO, 'Verlas', diaIr('opo')); return; }
+    if (lsGet('juntos-novred') !== NOV_RED.id) { lsSet('juntos-novred', NOV_RED.id); novMira(NOV_RED, 'Ver las placas', diaIr('red')); return; }
     if (relAseOn() && lsGet('juntos-novrel') !== NOV_REL.id) { lsSet('juntos-novrel', NOV_REL.id); novMira(NOV_REL, 'Armar mi base', diaIr('rel')); }
   }
   function novMira(N, bt, fn) {
