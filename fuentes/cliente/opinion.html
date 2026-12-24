@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>¿Cómo te fue con nosotros?</title>
+<meta name="description" content="Contanos en un minuto. Coldwell Banker Juntos, Olivos.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#012169">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Coldwell Banker Juntos">
+<meta property="og:title" content="¿Cómo te fue con nosotros?">
+<meta property="og:description" content="Contanos en un minuto. Coldwell Banker Juntos, Olivos.">
+<meta property="og:image" content="__BASE__opinion-tapa.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="/icon-192.png">
+<!-- La página que abre el cliente para dejar su opinión. Se arma con herramientas en fuentes/cliente: no se edita acá.
+     Lee y escribe un solo documento de la base (opiniones/{clave del link}); lo que puede hacer está en firestore.rules. -->
+<style>
+__LETRAS__
+:root { --azul: #012169; --hondo: #0B2F86; --vivo: #1F69FF; --cielo: #DCE7FF; --papel: #F3F5FB; --tinta: #0B1B44; --suave: #4A5A85; --raya: #C9D4EC; --mal: #B3261E; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--azul); color: var(--tinta); font: 400 17px/1.5 Poppins, system-ui, sans-serif; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
+h1, h2, p, fieldset, legend { margin: 0; padding: 0; border: 0; }
+button, input, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* arriba, el cielo azul: la pregunta y las estrellas. La grande del fondo crece con la nota que pone el cliente */
+.cielo { position: relative; isolation: isolate; overflow: hidden; color: #fff; padding: max(28px, env(safe-area-inset-top)) 24px 36px; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.cielo > * { width: 100%; max-width: 560px; margin-inline: auto; }
+.sola { position: absolute; z-index: -1; width: 720px; max-width: none; right: -330px; top: -170px; fill: var(--hondo); transform-origin: 50% 53%; transform: scale(var(--k, .82)) rotate(var(--g, -8deg)); transition: transform .7s cubic-bezier(.2, .8, .2, 1); }
+.logo { display: block; width: 132px !important; margin-left: 0 !important; height: auto; }
+.quien { display: flex; align-items: center; gap: 14px; margin-top: auto; padding-top: 48px; }
+.foto { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; object-position: 50% 28%; background: #2F5CC4; flex: none; display: grid; place-items: center; font-weight: 600; font-size: 26px; }
+.quien p { color: #C3D3FB; line-height: 1.35; } .quien b { display: block; color: #fff; font-weight: 600; font-size: 19px; }
+h1 { font-weight: 700; font-size: clamp(38px, 11.4vw, 60px); line-height: 1.02; letter-spacing: -.045em; margin-top: 22px; text-wrap: balance; }
+.baja { color: #C3D3FB; margin-top: 14px; font-size: 18px; text-wrap: pretty; }
+
+.notas { display: flex; justify-content: space-between; margin-top: 34px; max-width: 420px !important; margin-left: 0 !important; }
+@media (min-width: 608px) { .cielo > .logo, .cielo > .notas, .cielo > .dice { margin-left: calc((100% - 560px) / 2) !important; } }
+.notas label { position: relative; display: grid; place-items: center; width: 62px; height: 62px; margin: 0 -4px; cursor: pointer; border-radius: 14px; -webkit-tap-highlight-color: transparent; }
+.notas input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.notas svg { width: 46px; height: 46px; fill: transparent; stroke: #9DB8F8; stroke-width: 5; stroke-linejoin: round; transition: transform .28s cubic-bezier(.3, 1.6, .5, 1), fill .15s, stroke .15s; }
+.notas .si svg { fill: #fff; stroke: #fff; transform: scale(1.08); }
+.notas label:has(input:focus-visible) { outline: 3px solid #fff; outline-offset: -2px; }
+.dice { min-height: 28px; margin-top: 10px; margin-bottom: auto; color: #C3D3FB; } .dice b { color: #fff; font-weight: 600; }
+
+/* abajo, el papel: aparece recién cuando tocó una estrella */
+.papel { background: var(--papel); padding: 34px 24px calc(34px + env(safe-area-inset-bottom)); }
+.papel > * { max-width: 560px; margin-inline: auto; }
+.con .cielo { min-height: 0; padding-bottom: 30px; } .con .quien { margin-top: 0; padding-top: 34px; } .con .dice { margin-bottom: 0; }
+label.t, legend { display: block; font-weight: 600; font-size: 19px; letter-spacing: -.01em; margin-bottom: 10px; }
+.pista { color: var(--suave); font-size: 15.5px; margin: -4px 0 12px; }
+textarea, input[type=text] { display: block; width: 100%; background: #fff; border: 1.5px solid var(--raya); border-radius: 4px; padding: 14px 16px; font-size: 17px; line-height: 1.5; }
+textarea { min-height: 148px; resize: vertical; field-sizing: content; } ::placeholder { color: #6E7CA3; opacity: 1; }
+textarea:focus, input[type=text]:focus { outline: 0; border-color: var(--vivo); box-shadow: 0 0 0 3px rgba(31, 105, 255, .2); }
+.campo { margin-top: 30px; }
+.op { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 10px 2px; border-top: 1px solid var(--raya); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.op:last-of-type { border-bottom: 1px solid var(--raya); }
+.op input { appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border: 2px solid #7C8CB8; border-radius: 50%; background: #fff; cursor: pointer; }
+.op input:checked { border: 8px solid var(--vivo); } .op input:focus-visible { outline: 3px solid var(--vivo); outline-offset: 3px; } .op:has(input:checked) { font-weight: 600; }
+.falta { color: var(--mal); font-weight: 500; margin-top: 10px; }
+.bt { display: block; width: 100%; border: 0; border-radius: 4px; background: var(--azul); color: #fff; font-weight: 600; font-size: 18px; line-height: 1.25; padding: 18px 20px; cursor: pointer; text-align: center; text-decoration: none; }
+.bt:hover { background: var(--hondo); } .bt:focus-visible, .li:focus-visible { outline: 3px solid var(--vivo); outline-offset: 3px; } .bt[disabled] { opacity: .65; cursor: progress; }
+.cielo .bt { background: #fff; color: var(--azul); margin-top: 30px; } .cielo .bt:hover { background: var(--cielo); } .cielo .bt:focus-visible, .cielo .li:focus-visible { outline-color: #fff; }
+.li { display: inline-block; background: none; border: 0; padding: 12px 0; color: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; font-size: 16px; }
+.chico { color: var(--suave); font-size: 14.5px; margin-top: 16px; }
+.pie { color: #A9BFF5; font-size: 14px; padding-top: 34px; margin-top: auto !important; }
+.cita { border-left: 3px solid var(--vivo); padding-left: 16px; margin-top: 26px; color: #E6EDFF; white-space: pre-line; max-height: 34vh; overflow: auto; }
+.muestra:not([hidden]) ~ main .cielo { min-height: calc(100dvh - 43px); } .muestra { background: #1F69FF; color: #fff; font-weight: 500; font-size: 15px; padding: 10px 24px; text-align: center; }
+.fin .cielo { min-height: 100vh; min-height: 100dvh; } .fin h1 { margin-top: 48px; }
+.abre { margin: auto !important; color: #C3D3FB; }
+
+/* en la computadora, el azul a la izquierda y el papel a la derecha */
+@media (min-width: 980px) {
+  .con main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; }
+  .con .cielo { min-height: 100vh; padding: 48px 56px; } .con .quien { margin-top: auto; } .con .dice { margin-bottom: auto; } .con .papel { padding: 64px 56px; align-content: center; display: grid; }
+  .con .papel > * { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<p class="muestra" id="muestra" hidden>Es una muestra: no se guarda nada.</p>
+<main id="m"><section class="cielo"><p class="abre">Abriendo…</p></section></main>
+<noscript><p style="color:#fff;padding:24px">Para dejar tu opinión, activá JavaScript en el navegador.</p></noscript>
+<script>
+(function () {
+  'use strict';
+  var API = 'https://firestore.googleapis.com/v1/projects/embudo-asesores/databases/(default)/documents/', GOOGLE = 'https://search.google.com/local/writereview?placeid=ChIJB8Z_7hGxvJUR2MZbPmaxgto', LOGO = '__LOGO__', EST = 'M50 4 61.800 36.300 96 37.300 69.100 58.300 78.500 91.500 50 72.300 21.500 91.500 30.900 58.300 4 37.300 38.200 36.300Z';
+  var Q = new URLSearchParams(location.search), K = Q.get('k') || (/\/o\/(demo|[A-Za-z0-9]{20,})\/?$/.exec(location.pathname) || [])[1] || '', DEMO = K === 'demo', D = null, T = null, S = { e: 0, p: '', x: '', nm: '' }, main = document.getElementById('m'), GUARDA = 'opinion-' + K;
+  var NOTA = ['', 'Mala', 'Regular', 'Buena', 'Muy buena', 'Excelente'];
+
+  function el(t, a) { var n = document.createElement(t), i, c; for (var k in a || {}) { if (a[k] == null || a[k] === false) continue; if (k === 'text') n.textContent = a[k]; else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), a[k]); else n.setAttribute(k, a[k] === true ? '' : a[k]); } for (i = 2; i < arguments.length; i++) { c = arguments[i]; if (c == null) continue; (Array.isArray(c) ? c : [c]).forEach(function (x) { if (x != null) n.append(x); }); } return n; }
+  function est(cl) { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 100 100'); s.setAttribute('aria-hidden', 'true'); if (cl) s.setAttribute('class', cl); p.setAttribute('d', EST); s.append(p); return s; }
+
+  /* ---- la base ---- */
+  function saca(v) { if (!v) return null; if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return +v.integerValue; if ('doubleValue' in v) return v.doubleValue; if ('booleanValue' in v) return v.booleanValue; if (v.mapValue) return campos(v.mapValue); return null; }
+  function campos(d) { var o = {}, f = (d && d.fields) || {}; Object.keys(f).forEach(function (k) { o[k] = saca(f[k]); }); return o; }
+  function arma(v) { return typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'string' ? { stringValue: v } : { mapValue: { fields: arma2(v) } }; }
+  function arma2(o) { var f = {}; Object.keys(o).forEach(function (k) { f[k] = arma(o[k]); }); return f; }
+  async function lee(ruta) { var r = await fetch(API + ruta, { cache: 'no-store' }); if (r.status === 404 || r.status === 403) return null; if (!r.ok) throw new Error(r.status); return campos(await r.json()); }
+  function escribe(o) { return fetch(API + 'opiniones/' + K + '?currentDocument.exists=true&' + Object.keys(o).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&'), { method: 'PATCH', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: arma2(o) }) }); }
+
+  /* ---- lo que se ve ---- */
+  function google() { var g = T && T.g || ''; return /^https:\/\//.test(g) ? g : GOOGLE; }
+  function de() { return D && D.of ? 'nosotros' : (T && T.n ? T.n.split(' ')[0] : 'nosotros'); }
+  function pregunta() { return '¿Cómo fue ' + ({ v: 'vender', c: 'comprar', p: 'alquilar tu propiedad', i: 'alquilar' }[D.l] || 'trabajar') + ' con ' + de() + '?'; }
+  function sola() { var s = est('sola'); s.style.setProperty('--k', S.e ? .7 + S.e * .12 : .82); s.style.setProperty('--g', S.e ? (S.e * 5 - 14) + 'deg' : '-8deg'); return s; }
+  function logo() { return el('img', { class: 'logo', src: LOGO, alt: 'Coldwell Banker Juntos', width: 520, height: 315 }); }
+  function pie() { return el('p', { class: 'pie', text: 'Coldwell Banker Juntos. Av. Maipú 2463, Olivos.' }); }
+  function quien() { if (D.of || !T || !T.n) return null; return el('div', { class: 'quien' }, T.f ? el('img', { class: 'foto', src: T.f, alt: '' }) : el('span', { class: 'foto', 'aria-hidden': 'true', text: T.n.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() }), el('p', {}, el('b', { text: T.n }), 'Coldwell Banker Juntos')); }
+  function pantalla(cl, nodos) { document.body.className = cl || ''; main.replaceChildren.apply(main, nodos.filter(Boolean)); }
+  function aviso(tit, tx, bts) { pantalla('fin', [el('section', { class: 'cielo' }, sola(), logo(), el('h1', { text: tit, tabindex: '-1' }), el('p', { class: 'baja', text: tx }), bts, pie())]); }
+
+  function pide() {
+    var q = quien(), dice = el('p', { class: 'dice', 'aria-live': 'polite', text: 'Tocá las estrellas.' }), cielo, papel, fila = el('div', { class: 'notas', role: 'radiogroup', 'aria-label': 'Tu calificación' }), big = sola();
+    for (var i = 1; i <= 5; i++) (function (i) { var r = el('input', { type: 'radio', name: 'e', value: i, 'aria-label': i + (i === 1 ? ' estrella, ' : ' estrellas, ') + NOTA[i].toLowerCase() }); r.addEventListener('change', function () { S.e = i; marca(); abre(true); }); fila.append(el('label', {}, r, est())); })(i);
+    function marca() { [].forEach.call(fila.children, function (l, j) { l.className = j < S.e ? 'si' : ''; l.firstChild.checked = j + 1 === S.e; }); dice.replaceChildren(S.e ? el('b', { text: NOTA[S.e] + '.' }) : 'Tocá las estrellas.'); big.style.setProperty('--k', S.e ? .7 + S.e * .12 : .82); big.style.setProperty('--g', S.e ? (S.e * 5 - 14) + 'deg' : '-8deg'); if (pista) pista.textContent = ayuda(); }
+    cielo = el('section', { class: 'cielo' }, big, logo(), q || el('div', { class: 'quien' }), el('h1', { text: pregunta() }), el('p', { class: 'baja', text: (D.n ? 'Hola, ' + D.n + '. ' : '') + 'Te lleva un minuto.' }), fila, dice);
+
+    function ayuda() { return S.e && S.e < 4 ? 'Qué pasó y qué podríamos haber hecho mejor.' : ({ v: 'Qué necesitabas, qué te sirvió y qué le dirías a alguien que está por vender.', c: 'Cómo fue la búsqueda, qué te sirvió y qué le dirías a alguien que está por comprar.', p: 'Qué necesitabas, qué te sirvió y qué le dirías a otro propietario.', i: 'Cómo fue la búsqueda, qué te sirvió y qué le dirías a alguien que busca alquilar.' }[D.l] || 'Qué necesitabas, qué te sirvió y qué le dirías a un amigo.'); }
+    var pista = el('p', { class: 'pista', id: 'pista', text: ayuda() }), tx = el('textarea', { id: 'tx', maxlength: 1500, 'aria-describedby': 'pista' }), nm = el('input', { type: 'text', id: 'nm', maxlength: 60, autocomplete: 'name' }), cNm = el('div', { class: 'campo', hidden: true }, el('label', { class: 't', for: 'nm', text: '¿Cómo querés que figure tu nombre?' }), nm), falta = el('p', { class: 'falta', role: 'alert', hidden: true }), bt = el('button', { type: 'submit', class: 'bt', text: 'Enviar mi opinión' });
+    tx.value = S.x; nm.value = S.nm || D.nm || D.n || '';
+    var ops = [['si', 'Sí, con mi nombre'], ['sin', 'Sí, sin mi nombre'], ['no', 'No, es solo para ustedes']].map(function (o) { var r = el('input', { type: 'radio', name: 'p', value: o[0], checked: S.p === o[0] }); r.addEventListener('change', function () { S.p = o[0]; cNm.hidden = S.p !== 'si'; falta.hidden = true; borrador(); }); return el('label', { class: 'op' }, r, el('span', { text: o[1] })); }); cNm.hidden = S.p !== 'si';
+    function borrador() { S.x = tx.value; S.nm = nm.value; try { localStorage.setItem(GUARDA, JSON.stringify(S)); } catch (e) {} } function alto() { if (CSS.supports('field-sizing', 'content')) return; tx.style.height = 'auto'; tx.style.height = tx.scrollHeight + 4 + 'px'; } tx.addEventListener('input', function () { borrador(); alto(); }); nm.addEventListener('input', borrador);
+    var fs = el('fieldset', { class: 'campo' }, el('legend', { text: '¿La podemos publicar?' }), ops, falta);
+    papel = el('form', { class: 'papel', novalidate: true, hidden: true, onsubmit: function (ev) { ev.preventDefault(); manda(); } }, el('div', {}, el('label', { class: 't', for: 'tx', text: 'Contanos en un par de líneas' }), pista, tx), fs, cNm, el('div', { class: 'campo' }, bt, el('p', { class: 'chico', text: 'Si nos dejás publicarla, puede salir en nuestras redes, en la página y en lo que les mostramos a otros clientes. Si después cambiás de idea, avisanos y la sacamos.' })));
+    function abre(mueve) { borrador(); if (!papel.hidden) return; papel.hidden = false; document.body.className = 'con'; alto(); if (mueve && innerWidth < 980) requestAnimationFrame(function () { papel.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }
+    async function manda() {
+      if (!S.p) { falta.textContent = 'Elegí una de las tres.'; falta.hidden = false; ops[0].firstChild.focus(); return; }
+      S.x = tx.value.trim(); S.nm = nm.value.trim(); var r = { e: S.e, x: S.x, p: S.p, nm: S.p === 'si' ? S.nm : '', f: new Date().toISOString() }; bt.disabled = true; bt.textContent = 'Enviando…'; falta.hidden = true;
+      try { if (!DEMO) { var h = await escribe({ estado: 'r', r: r }); if (h.status === 403) { D = await lee('opiniones/' + K); if (!D || !D.r) throw new Error('403'); r = D.r; } else if (!h.ok) throw new Error(h.status); } D.r = r; try { localStorage.removeItem(GUARDA); } catch (e) {} gracias(true); }
+      catch (e) { bt.disabled = false; bt.textContent = 'Enviar mi opinión'; falta.textContent = 'No se pudo enviar. Revisá la conexión y probá de nuevo: lo que escribiste sigue acá.'; falta.hidden = false; }
+    }
+    pantalla('', [cielo, papel]); marca(); if (S.e) abre(false);
+  }
+
+  /* después de enviar: lo mismo para todos, con cualquier nota. A quien prefirió que no se publique no se le insiste con Google */
+  function gracias(recien) {
+    S.e = D.r.e; var x = String(D.r.x || ''), no = D.r.p === 'no', n = D.n ? ', ' + D.n : '', cu = el('div', {});
+    function copia() { if (!x) return false; try { navigator.clipboard.writeText(x).catch(function () {}); } catch (e) { try { var t = el('textarea', { text: x }); document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); } catch (e2) {} } return true; }
+    function va() { copia(); window.open(google(), '_blank', 'noopener'); if (!DEMO && !D.gg) { D.gg = new Date().toISOString(); escribe({ gg: D.gg }).catch(function () {}); } despues(); }
+    function antes() { cu.replaceChildren(el('p', { class: 'baja', text: no ? 'Ya la recibimos. Queda solo para nosotros.' : '¿La dejás también en Google? Es lo primero que mira quien busca una inmobiliaria.' + (x ? ' Te copiamos lo que escribiste, así solo tenés que pegarlo.' : '') }), no ? el('button', { type: 'button', class: 'li', text: 'Dejarla en Google', onclick: va }) : el('button', { type: 'button', class: 'bt', text: x ? 'Copiar mi texto y abrir Google' : 'Abrir Google', onclick: va })); }
+    function despues() { cu.replaceChildren(el('p', { class: 'baja', text: x ? 'Tu texto está copiado. En Google, tocá las estrellas, mantené apretado el recuadro y elegí «Pegar».' : 'En Google, tocá las estrellas y publicá.' }), el('button', { type: 'button', class: 'bt', text: 'Abrir Google de nuevo', onclick: va }), x ? el('p', { class: 'cita', text: x }) : null); }
+    var h = el('h1', { text: '¡Gracias' + n + '!', tabindex: '-1' }); pantalla('fin', [el('section', { class: 'cielo' }, sola(), logo(), h, cu, pie())]); if (D.gg && !recien) cu.replaceChildren(el('p', { class: 'baja', text: 'Ya recibimos tu opinión.' })); else antes(); window.scrollTo(0, 0); if (recien) { h.style.outline = 'none'; h.focus({ preventScroll: true }); }
+  }
+
+  async function arranca() {
+    pantalla('', [el('section', { class: 'cielo' }, el('p', { class: 'abre', text: 'Abriendo…' }))]);
+    try {
+      if (DEMO) { document.getElementById('muestra').hidden = false; D = { n: Q.get('n') || 'Juan', nm: Q.get('nm') || 'Juan P.', l: Q.get('l') || 'v', of: Q.get('of') || '' }; T = { n: Q.get('a') || 'Ana Torres', f: '', g: '' }; if (Q.get('t')) try { T = await lee('tarjetas/' + encodeURIComponent(Q.get('t'))) || T; } catch (e) {} }
+      else { D = K ? await lee('opiniones/' + encodeURIComponent(K)) : null; if (D && !D.of) try { T = await lee('tarjetas/' + encodeURIComponent(D.ase)); } catch (e) {} }
+    } catch (e) { aviso('No se pudo abrir', 'Revisá la conexión y probá de nuevo.', el('button', { type: 'button', class: 'bt', text: 'Probar de nuevo', onclick: arranca })); return; }
+    if (!K && !/\/o\//.test(location.pathname)) { aviso('Coldwell Banker Juntos', 'Av. Maipú 2463, Olivos. Teléfono 011 4799-6606.', null); return; }
+    if (!D || !D.estado && !DEMO) { aviso('Este link ya no funciona', 'Pedile uno nuevo a tu asesor. Si querés, también podés dejar tu opinión en Google.', el('a', { class: 'bt', href: GOOGLE, target: '_blank', rel: 'noopener', text: 'Abrir Google' })); return; }
+    if (D.r) { gracias(false); return; }
+    try { var g = JSON.parse(localStorage.getItem(GUARDA) || 'null'); if (g && !DEMO) S = { e: +g.e || 0, p: g.p || '', x: g.x || '', nm: g.nm || '' }; } catch (e) {}
+    pide();
+  }
+  arranca();
+})();
+</script>
+</body>
+</html>

@@ -49,6 +49,13 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-24opi', t: 'Las opiniones de los clientes', items: [
+    ['Se piden solas', 'Al día siguiente de cada firma, al asesor le aparece en Inicio el mensaje para pedirle su opinión al cliente. Antes salía a la semana, y en los alquileres no salía.'],
+    ['El cliente contesta en un minuto', 'Abre un link con la foto del asesor, pone las estrellas, escribe dos líneas y elige si se puede publicar. Después puede dejarla en Google, con su texto ya copiado.'],
+    ['Una placa con cada una', 'Con lo que dijo, quién y el texto para publicar. La arma el asesor para sus redes, y la oficina para las suyas.'],
+    ['«Opiniones», en el menú', 'Lo que llegó, a quién falta pedirle y cómo viene cada asesor. Al que no la pidió le avisás con un toque. Las últimas salen en la pantalla de la reunión.'],
+    ['Si alguien no quedó conforme', 'Aparece en rojo en Inicio, para llamarlo ese día.']
+    ] },
     { id: '2026-12-24reu', t: 'La reunión, los informes, los cierres y las redes', items: [
     ['Pantalla para la reunión', 'Rediseñada, con veinte láminas que se arman solas. Suma el m² por zona, las escrituras, los créditos, las noticias, quiénes buscan comprar, qué propiedades necesitan un cliente, lo que viene, dónde vendimos y una objeción por semana para practicar.'],
     ['Preparar la reunión', 'En ⋯ → «Pantalla para la reunión» elegís las láminas, el orden y sumás las tuyas. Se presenta, se deja en una tele o se guarda en PDF.'],

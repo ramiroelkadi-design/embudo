@@ -93,7 +93,7 @@ function avDir_(t) {
     .replace(/[A-ZÁÉÍÓÚÜÑ]{4,}/g, function (w) { return /^[IVXLCDM]+$/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase(); }).slice(0, 46) || 'una propiedad';
 }
 /* quién se ocupa de cada cosa en la oficina: lo mismo que se elige en la plataforma («Quién se ocupa de qué») */
-var AV_QUIEN_ = { aprob: ['rami'], papeles: ['rami'], plata: ['rami', 'eri'], liq: ['eri'], cart: ['rami', 'vero'], dest: ['vero'] }, AV_EQ_ = { rami: 'Rami', eri: 'Eri', vero: 'Vero', andrea: 'Andrea', conie: 'Conie' };
+var AV_QUIEN_ = { aprob: ['rami'], papeles: ['rami'], plata: ['rami', 'eri'], liq: ['eri'], cart: ['rami', 'vero'], dest: ['vero'], opi: ['eri'] }, AV_EQ_ = { rami: 'Rami', eri: 'Eri', vero: 'Vero', andrea: 'Andrea', conie: 'Conie' };
 function avOfi_(q) { var c = {}; try { c = doc_(pedir_(base_() + 'ajustes/gestion')).hoyQuien || {}; } catch (e) {} return (Array.isArray(c[q]) ? c[q] : AV_QUIEN_[q] || []).map(function (p) { return 'of:' + p; }); }
 
 /* ----- consultas: las nuevas y las de quien vuelve a preguntar ----- */
@@ -104,6 +104,17 @@ function avConsultas_(L) {
     var G = N[a], o = G[0], x = o.x, d = x.d ? avDir_(x.d) : ''; if (G.length > 1) return { a: a, q: 'con', g: 'con', u: 'con', k: G.length, d: d, ti: G.length + ' consultas nuevas', tx: G.map(function (y) { return y.x.d ? avDir_(y.x.d) : ''; }).filter(function (y, i, M) { return y && M.indexOf(y) === i; }).slice(0, 4).join(', ') };
     var n = /\d{5}|@/.test(x.n || '') ? '' : String(x.n || '').trim(), p = (x.p || [])[0] || ''; return { a: a, q: 'con', g: 'con' + String(o.id || '').slice(-8), u: 'con', d: d, ti: (o.v ? 'Volvió a consultar' : 'Consulta nueva') + (d ? ': ' + d : ''), tx: (n || 'Sin nombre') + (p ? ', por ' + p : '') + '. ' + (o.m ? '«' + (o.m.length > 90 ? o.m.slice(0, 88).trim() + '…' : o.m) + '»' : 'Tocá para ' + (x.t ? 'escribirle o llamarlo.' : 'responderle.')) };
   }));
+}
+/* ----- opiniones de clientes: cuando uno contesta el link, se avisa una vez al asesor y a quien se ocupa en la oficina ----- */
+function opiNuevas_() {
+  var R = buscar_('opiniones', [['estado', '=', 'r']]).slice(0, 20), L = [], P; if (!R.length) return 0; P = avOfi_('opi');
+  R.forEach(function (o) {
+    pedir_(base_() + 'opiniones/' + o.id + '?updateMask.fieldPaths=estado&currentDocument.exists=true', { method: 'patch', payload: JSON.stringify({ fields: { estado: { stringValue: 'v' } } }) });
+    var r = o.r || {}, e = +r.e || 0, n = String(r.nm || o.nm || o.n || 'Un cliente').slice(0, 40), baja = e && e < 4, x = String(r.x || '').replace(/\s+/g, ' ').trim(), tx = x ? '«' + (x.length > 110 ? x.slice(0, 108).trim() + '…' : x) + '»' : e + ' de 5 estrellas.', a = o.ase ? asesor_(o.ase).nombre || '' : '', g = 'opi' + String(o.id).slice(-8);
+    if (o.ase) L.push({ a: o.ase, q: 'opi', g: g, u: 'opi', ti: n + (baja ? ' no quedó conforme' : ' te dejó su opinión'), tx: baja ? 'Leé lo que escribió y llamalo hoy.' : tx });
+    P.forEach(function (p) { L.push({ a: p, q: 'opi', g: g, u: 'opi', ti: n + (baja ? ' no quedó conforme' + (a ? ' con ' + a : '') : ' dejó su opinión' + (a ? ' sobre ' + a : '')), tx: tx }); });
+  });
+  return pushA_(L);
 }
 /* ----- lo que queda anotado desde la plataforma ----- */
 function pushCola_(x) { pushA_([{ a: String(x.a || ''), q: String(x.q || ''), u: String(x.u || ''), g: x.g ? String(x.g) : '', ti: String(x.ti || '').slice(0, 90), tx: String(x.tx || '').slice(0, 180) }]); }

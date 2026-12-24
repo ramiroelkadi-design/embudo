@@ -9,10 +9,12 @@ function comun_(G, gConf) {
     return deHtml_(h).replace(/\u00a0/g, ' ').replace(/[ \t]+/g, ' ').split('\n').map(function (x) { return x.trim(); }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
   function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function dayStr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function gGet(n, id) { for (var i = 0; i < G[n].length; i++) if (G[n][i].id === id) return G[n][i]; return null; }
   function fmtN(n, d) { if (n == null || !isFinite(n)) return '–'; return Number(n).toLocaleString('es-AR', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 }); }
   function money(n, mon) { if (n == null || !isFinite(n)) return '–'; return (mon || 'U$S') + ' ' + fmtN(Math.round(n)); }
-  function dmy(s) { if (!s) return ''; var p = String(s).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; }
+  function dmy(s) { if (!s) return ''; if (/T.*Z$/.test(s)) s = dayStr(new Date(s)); var p = String(s).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; }
   function aseFull(a) { return a ? (a.nombre || a.apodo || 'Sin nombre') : 'Sin asesor'; }
   function aseName(id) { return aseFull(gGet('asesores', id)); }
   var capIx = { arr: null, map: null, mail: {}, name: {}, memo: {} };

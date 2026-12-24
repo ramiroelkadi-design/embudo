@@ -1,7 +1,7 @@
   /* ===================== Avisos al celular y la plataforma como app =====================
      Cada teléfono que los activa queda anotado en «dispositivos». Los manda la tarea automática (apps-script/Avisos.gs) en menos de un minuto. */
-  var AV_ASE = [['con', 'Consultas nuevas'], ['lla', 'Llamados y visitas a la oficina'], ['res', 'Tus reservas: aceptadas, caídas, retiros'], ['gua', 'Guardias, el día anterior y reemplazos'], ['vto', 'Autorizaciones por vencer'], ['car', 'Lo que la oficina aprueba u observa'], ['liq', 'Liquidaciones'], ['reu', 'Lo que acordaste en una reunión']];
-  var AV_OFI = [['apr', 'Propiedades para aprobar'], ['ret', 'Pedidos de retiro o de cambio'], ['des', 'Pedidos de destacados'], ['fir', 'Firmas previstas, el día anterior'], ['vto', 'Autorizaciones por vencer']];
+  var AV_ASE = [['con', 'Consultas nuevas'], ['lla', 'Llamados y visitas a la oficina'], ['res', 'Tus reservas: aceptadas, caídas, retiros'], ['gua', 'Guardias, el día anterior y reemplazos'], ['vto', 'Autorizaciones por vencer'], ['car', 'Lo que la oficina aprueba u observa'], ['liq', 'Liquidaciones'], ['opi', 'Opiniones de tus clientes'], ['reu', 'Lo que acordaste en una reunión']];
+  var AV_OFI = [['apr', 'Propiedades para aprobar'], ['ret', 'Pedidos de retiro o de cambio'], ['des', 'Pedidos de destacados'], ['fir', 'Firmas previstas, el día anterior'], ['vto', 'Autorizaciones por vencer'], ['opi', 'Opiniones de clientes']];
   var PU = { reg: null, sub: null, inst: null, no: {}, ir: '' };
   ICONS.share = '<path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'; ICONS.phonebell = '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>';
   function pushQuien() { if (window.ASE_MODE) return aseLive() ? window.ASE_MODE.asesorId : ''; var p = yoPers(); return p ? 'of:' + p : ''; }
@@ -73,7 +73,7 @@
 
   /* ----- a dónde lleva cada aviso ----- */
   function pushIr(u) {
-    if (!u) return; var M = window.ASE_MODE; if (M) { var t = { con: 'con', lla: 'con', ops: 'ops', gua: 'guard', car: 'cap', cap: 'cap', cc: 'cc', tas: 'tas' }[u]; if (t) { try { closeModal(null); } catch (e) {} diaIr(t)(); } return; }
+    if (!u) return; var M = window.ASE_MODE; if (M) { var t = { con: 'con', lla: 'con', ops: 'ops', gua: 'guard', car: 'cap', cap: 'cap', cc: 'cc', tas: 'tas', opi: 'opi' }[u]; if (t) { try { closeModal(null); } catch (e) {} diaIr(t)(); } return; }
     try { closePanels(); } catch (e) {} if (u === 'car' || u === 'dest') { gF.capTab = u === 'car' ? 'carga' : 'dest'; setView('cap'); } else if (u === 'con') { gF.capTab = 'cons'; setView('cap'); } else if (u === 'vto') { gF.capTab = 'act'; gF.capAl = 'vto'; setView('cap'); } else if (G_VIEWS[u] || u === 'hoy') setView(u);
   }
   try { PU.ir = new URLSearchParams(location.search).get('ir') || ''; if (PU.ir) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}

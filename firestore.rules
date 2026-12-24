@@ -255,6 +255,33 @@ service cloud.firestore {
             && request.resource.data.aseId == miAsesorId()));
     }
 
+    // OPINIONES DE CLIENTES: el asesor la pide y el cliente contesta desde un link, sin usuario. El nombre del documento es una clave al azar de
+    // 20 letras: solo la conoce quien recibió el link. El cliente contesta una sola vez y puede avisar que también la dejó en Google. Lo que
+    // escribió no lo cambia ni lo borra el asesor; las que carga él (de un WhatsApp o de Google) dicen de dónde salieron en «via».
+    match /opiniones/{k} {
+      function antes() { return resource.data; }
+      function ahora() { return request.resource.data; }
+      function soloCambia(L) { return ahora().diff(antes()).affectedKeys().hasOnly(L); }
+      function deMano(d) { return d.get('via', '') in ['wa', 'goo', 'voz']; }
+      function bienEscrita(r) {
+        return r.keys().hasOnly(['e', 'x', 'p', 'nm', 'f']) && r.e is int && r.e >= 1 && r.e <= 5 && r.p in ['si', 'sin', 'no'] && r.f is string && r.f.size() < 30
+          && r.get('x', '') is string && r.get('x', '').size() <= 1500 && r.get('nm', '') is string && r.get('nm', '').size() <= 60;
+      }
+      allow get: if k.size() >= 20;
+      allow update: if k.size() >= 20 && antes().estado == 'p' && ahora().estado == 'r' && soloCambia(['estado', 'r']) && !('r' in antes()) && bienEscrita(ahora().r);
+      allow update: if k.size() >= 20 && soloCambia(['gg']) && !('gg' in antes()) && ahora().gg is string && ahora().gg.size() < 30;
+      allow list: if esAsesor() && antes().ase == miAsesorId();
+      allow create: if esAsesor() && k.size() >= 20 && ahora().ase == miAsesorId() && (!('r' in ahora()) || deMano(ahora()));
+      allow update: if esAsesor() && antes().ase == miAsesorId() && ahora().ase == miAsesorId()
+        && (!ahora().diff(antes()).affectedKeys().hasAny(['r', 'via']) || ((!('r' in antes()) || deMano(antes())) && (!('r' in ahora()) || deMano(ahora()))));
+      allow delete: if esAsesor() && antes().ase == miAsesorId() && (!('r' in antes()) || deMano(antes()));
+    }
+    // LA TARJETA QUE VE EL CLIENTE al abrir ese link: nombre, foto y el link de Google. Nada más.
+    match /tarjetas/{aseId} {
+      allow get: if true;
+      allow create, update: if esAsesor() && aseId == miAsesorId() && request.resource.data.keys().hasOnly(['n', 'f', 'g', 't']);
+    }
+
     // 4) BOTÓN «ENVIAR A JUNTOS»: cada computadora tiene un buzón con clave secreta.
     //    El botón deja ahí el aviso (sin iniciar sesión) y la plataforma abierta lo toma y lo borra.
     match /buzonKeys/{token} {

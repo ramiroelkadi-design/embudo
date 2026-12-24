@@ -37,6 +37,10 @@
       var C = cierresDe(y, m), mm = m; if (!C.length || (+hoy.slice(8) < 8 && C.length < 3)) { var ma = m === 1 ? 12 : m - 1, B = cierresDe(m === 1 ? y - 1 : y, ma); if (B.length > C.length) { C = B; mm = ma; } } if (!C.length) return null;
       return { t: 'Cierres de ' + MESES[mm - 1], n: C.length, t2: (C.length === 1 ? 'cierre en\n' : 'cierres en\n') + MESES[mm - 1], L: C.slice().sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; }).map(function (c) { var p = capDeX(c); return { foto: fotosDe(p), d: dirPub(c.direccion || ''), z: c.localidad || (p && p.loc) || '', op: c.operacion === 'venta' ? 'venta' : 'alquiler', q: cParts(c).map(function (x) { return qn(x.id); }) }; }) };
     });
+    pone('opi', function () {
+      var L = opiRtas().filter(function (o) { return opiPub(o) && !(o.r.e && o.r.e < 4) && haceD(o.r.f) <= 90; }).slice(0, 3), fal = 0; aseActive().forEach(function (a) { fal += opiFaltan(a.id, 45).length; });
+      return { fal: fal, L: L.map(function (o) { var nm = o.r.p === 'si' ? o.r.nm : '', t = opiTx(o); return { e: o.r.e, t: t.length > 230 ? relCorta(t, 230) : t, n: nm || cap(opiRol(o)), r: nm ? cap(opiRol(o)) : '', q: qn(o.ase) }; }) };
+    });
     pone('ran', function () {
       var oc = {}, op = {}; cierresDe(y).forEach(function (c) { cParts(c).forEach(function (x) { op[x.id] = (op[x.id] || 0) + 1; }); }); G.captaciones.forEach(function (p) { if (alta(p).slice(0, 4) === String(y)) { var a = capAse(p); if (a) oc[a] = (oc[a] || 0) + 1; } });
       function top(O) { return Object.keys(O).filter(function (k) { var a = gGet('asesores', k); return a && a.activo !== false && O[k]; }).map(function (k) { return { q: qn(k), v: O[k] }; }).sort(function (a, b) { return b.v - a.v || a.q.n.localeCompare(b.q.n, 'es'); }); }

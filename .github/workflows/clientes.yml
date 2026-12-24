@@ -1,0 +1,25 @@
+# Publica las páginas que ven los clientes (carpeta clientes/) en https://cbjuntos.web.app. Se arma con fuentes/armar.py.
+# Usa el mismo secreto que las reglas de Firestore: FIREBASE_SERVICE_ACCOUNT.
+name: Publicar páginas de clientes
+on:
+  push:
+    branches: [main]
+    paths: ['clientes/**', firebase.json, .github/workflows/clientes.yml]
+  workflow_dispatch:
+concurrency: clientes
+permissions:
+  contents: read
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Publicar
+        run: npx --yes firebase-tools@13 deploy --only hosting --project embudo-asesores --non-interactive
+      - name: Ver que abra
+        run: |
+          for u in / /o/demo /opinion-tapa.png; do printf '%s ' "$u"; curl -s -o /tmp/r -w '%{http_code} %{content_type} %{size_download}\n' "https://cbjuntos.web.app$u"; done
+          curl -s https://cbjuntos.web.app/o/demo | grep -q 'Coldwell Banker Juntos'
