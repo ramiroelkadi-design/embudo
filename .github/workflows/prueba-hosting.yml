@@ -5,19 +5,21 @@ on:
 permissions:
   contents: read
 jobs:
-  mirar:
+  crear:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-      - name: Sitios que ya existen
+      - name: Crear el sitio para las páginas de los clientes
         run: |
-          npx --yes firebase-tools@13 hosting:sites:list --project embudo-asesores --json > /tmp/s.json 2>/tmp/e.txt || true
-          python3 - <<'PY'
-          import json
-          try:
-              j=json.load(open('/tmp/s.json')); print('estado', j.get('status')); print([ (x.get('name','').split('/')[-1], x.get('defaultUrl')) for x in (j.get('result',{}) or {}).get('sites',[])] if j.get('status')=='success' else str(j.get('error'))[:400])
-          except Exception as e: print('sin json', e, open('/tmp/e.txt').read()[-400:])
+          for n in cbjuntos cb-juntos; do
+            npx --yes firebase-tools@13 hosting:sites:create $n --project embudo-asesores --non-interactive --json > /tmp/s.json 2>/tmp/e.txt || true
+            python3 - "$n" <<'PY'
+          import json,sys
+          try: j=json.load(open('/tmp/s.json')); print('SITIO', sys.argv[1], j.get('status'), (j.get('result') or dict()).get('defaultUrl') or str(j.get('error'))[:300])
+          except Exception as e: print('SITIO', sys.argv[1], 'sin json', open('/tmp/e.txt').read()[-400:])
           PY
+            grep -q '"status": "success"' /tmp/s.json && break
+          done
