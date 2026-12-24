@@ -1,0 +1,18 @@
+{
+  "mes": "2026-11",
+  "hecho": "2026-12-24",
+  "zn": { "v": 2450, "m": 0.6, "a": 3.4, "d2": 120949, "d3": 182294, "l2": 841007, "la": 19, "r": 5.67 },
+  "cb": { "v": 2501, "m": 0.3, "a": 2.1, "d2": 132767, "d3": 181735, "l2": 916227, "la": 25.5, "r": 5.69 },
+  "esc": { "n": 6438, "a": 22.7, "h": 1102, "ha": 49.5, "p": 122839, "pa": 6.5, "ac": 61409, "aca": -0.7, "v": 12412, "va": -1 },
+  "baj": { "d": 25, "p": 5.8 },
+  "neg": { "v": 5, "mes": "2026-10" },
+  "inf": 32.1,
+  "z": [["La Lucila", 3845], ["Vicente López", 3788], ["Olivos", 3322], ["Munro", 2109], ["Villa Adelina", 1830], ["Puerto Madero", 6139], ["Palermo", 3495], ["Núñez", 3447], ["Villa Ortúzar", 2640], ["Almagro", 2283]],
+  "pa": [["Vicente López", 3061], ["San Isidro", 2872], ["Tigre", 2807], ["San Fernando", 2335], ["Escobar", 2017], ["Pilar", 1959], ["General San Martín", 1615], ["San Miguel", 1609], ["Malvinas Argentinas", 1456], ["José C. Paz", 1083]],
+  "fuentes": [
+    "https://www.zonaprop.com.ar/blog/wp-content/uploads/2026/12/INDEX-GBA-NORTE-REPORTE-2026-11.pdf",
+    "https://www.zonaprop.com.ar/blog/wp-content/uploads/2026/12/INDEX-CABA-REPORTE-2026-11.pdf",
+    "https://www.iprofesional.com/realestate/473053-escrituras-en-caba-subieron-227-y-las-hipotecas-495-en-noviembre"
+  ],
+  "nota": ""
+}
