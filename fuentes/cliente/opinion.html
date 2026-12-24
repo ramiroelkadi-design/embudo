@@ -85,7 +85,7 @@ textarea:focus, input[type=text]:focus { outline: 0; border-color: var(--vivo); 
 <body>
 <p class="muestra" id="muestra" hidden>Es una muestra: no se guarda nada.</p>
 <main id="m"><section class="cielo"><p class="abre">Abriendo…</p></section></main>
-<noscript><p style="color:#fff;padding:24px">Para dejar tu opinión, activá JavaScript en el navegador.</p></noscript>
+<noscript><p style="color:#fff;padding:24px">Para dejar tu testimonio, activá JavaScript en el navegador.</p></noscript>
 <script>
 (function () {
   'use strict';
@@ -122,18 +122,18 @@ textarea:focus, input[type=text]:focus { outline: 0; border-color: var(--vivo); 
     cielo = el('section', { class: 'cielo' }, big, logo(), q || el('div', { class: 'quien' }), el('h1', { text: pregunta() }), el('p', { class: 'baja', text: (D.n ? 'Hola, ' + D.n + '. ' : '') + 'Te lleva un minuto.' }), fila, dice);
 
     function ayuda() { return S.e && S.e < 4 ? 'Qué pasó y qué podríamos haber hecho mejor.' : ({ v: 'Qué necesitabas, qué te sirvió y qué le dirías a alguien que está por vender.', c: 'Cómo fue la búsqueda, qué te sirvió y qué le dirías a alguien que está por comprar.', p: 'Qué necesitabas, qué te sirvió y qué le dirías a otro propietario.', i: 'Cómo fue la búsqueda, qué te sirvió y qué le dirías a alguien que busca alquilar.' }[D.l] || 'Qué necesitabas, qué te sirvió y qué le dirías a un amigo.'); }
-    var pista = el('p', { class: 'pista', id: 'pista', text: ayuda() }), tx = el('textarea', { id: 'tx', maxlength: 1500, 'aria-describedby': 'pista' }), nm = el('input', { type: 'text', id: 'nm', maxlength: 60, autocomplete: 'name' }), cNm = el('div', { class: 'campo', hidden: true }, el('label', { class: 't', for: 'nm', text: '¿Cómo querés que figure tu nombre?' }), nm), falta = el('p', { class: 'falta', role: 'alert', hidden: true }), bt = el('button', { type: 'submit', class: 'bt', text: 'Enviar mi opinión' });
+    var pista = el('p', { class: 'pista', id: 'pista', text: ayuda() }), tx = el('textarea', { id: 'tx', maxlength: 1500, 'aria-describedby': 'pista' }), nm = el('input', { type: 'text', id: 'nm', maxlength: 60, autocomplete: 'name' }), cNm = el('div', { class: 'campo', hidden: true }, el('label', { class: 't', for: 'nm', text: '¿Cómo querés que figure tu nombre?' }), nm), falta = el('p', { class: 'falta', role: 'alert', hidden: true }), bt = el('button', { type: 'submit', class: 'bt', text: 'Enviar mi testimonio' });
     tx.value = S.x; nm.value = S.nm || D.nm || D.n || '';
     var ops = [['si', 'Sí, con mi nombre'], ['sin', 'Sí, sin mi nombre'], ['no', 'No, es solo para ustedes']].map(function (o) { var r = el('input', { type: 'radio', name: 'p', value: o[0], checked: S.p === o[0] }); r.addEventListener('change', function () { S.p = o[0]; cNm.hidden = S.p !== 'si'; falta.hidden = true; borrador(); }); return el('label', { class: 'op' }, r, el('span', { text: o[1] })); }); cNm.hidden = S.p !== 'si';
     function borrador() { S.x = tx.value; S.nm = nm.value; try { localStorage.setItem(GUARDA, JSON.stringify(S)); } catch (e) {} } function alto() { if (CSS.supports('field-sizing', 'content')) return; tx.style.height = 'auto'; tx.style.height = tx.scrollHeight + 4 + 'px'; } tx.addEventListener('input', function () { borrador(); alto(); }); nm.addEventListener('input', borrador);
-    var fs = el('fieldset', { class: 'campo' }, el('legend', { text: '¿La podemos publicar?' }), ops, falta);
-    papel = el('form', { class: 'papel', novalidate: true, hidden: true, onsubmit: function (ev) { ev.preventDefault(); manda(); } }, el('div', {}, el('label', { class: 't', for: 'tx', text: 'Contanos en un par de líneas' }), pista, tx), fs, cNm, el('div', { class: 'campo' }, bt, el('p', { class: 'chico', text: 'Si nos dejás publicarla, puede salir en nuestras redes, en la página y en lo que les mostramos a otros clientes. Si después cambiás de idea, avisanos y la sacamos.' })));
+    var fs = el('fieldset', { class: 'campo' }, el('legend', { text: '¿Lo podemos publicar?' }), ops, falta);
+    papel = el('form', { class: 'papel', novalidate: true, hidden: true, onsubmit: function (ev) { ev.preventDefault(); manda(); } }, el('div', {}, el('label', { class: 't', for: 'tx', text: 'Contanos en un par de líneas' }), pista, tx), fs, cNm, el('div', { class: 'campo' }, bt, el('p', { class: 'chico', text: 'Si nos dejás publicarlo, puede salir en nuestras redes, en la página y en lo que les mostramos a otros clientes. Si después cambiás de idea, avisanos y lo sacamos.' })));
     function abre(mueve) { borrador(); if (!papel.hidden) return; papel.hidden = false; document.body.className = 'con'; alto(); if (mueve && innerWidth < 980) requestAnimationFrame(function () { papel.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }
     async function manda() {
       if (!S.p) { falta.textContent = 'Elegí una de las tres.'; falta.hidden = false; ops[0].firstChild.focus(); return; }
       S.x = tx.value.trim(); S.nm = nm.value.trim(); var r = { e: S.e, x: S.x, p: S.p, nm: S.p === 'si' ? S.nm : '', f: new Date().toISOString() }; bt.disabled = true; bt.textContent = 'Enviando…'; falta.hidden = true;
       try { if (!DEMO) { var h = await escribe({ estado: 'r', r: r }); if (h.status === 403) { D = await lee('opiniones/' + K); if (!D || !D.r) throw new Error('403'); r = D.r; } else if (!h.ok) throw new Error(h.status); } D.r = r; try { localStorage.removeItem(GUARDA); } catch (e) {} gracias(true); }
-      catch (e) { bt.disabled = false; bt.textContent = 'Enviar mi opinión'; falta.textContent = 'No se pudo enviar. Revisá la conexión y probá de nuevo: lo que escribiste sigue acá.'; falta.hidden = false; }
+      catch (e) { bt.disabled = false; bt.textContent = 'Enviar mi testimonio'; falta.textContent = 'No se pudo enviar. Revisá la conexión y probá de nuevo: lo que escribiste sigue acá.'; falta.hidden = false; }
     }
     pantalla('', [cielo, papel]); marca(); if (S.e) abre(false);
   }
@@ -143,9 +143,9 @@ textarea:focus, input[type=text]:focus { outline: 0; border-color: var(--vivo); 
     S.e = D.r.e; var x = String(D.r.x || ''), no = D.r.p === 'no', n = D.n ? ', ' + D.n : '', cu = el('div', {});
     function copia() { if (!x) return false; try { navigator.clipboard.writeText(x).catch(function () {}); } catch (e) { try { var t = el('textarea', { text: x }); document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); } catch (e2) {} } return true; }
     function va() { copia(); window.open(google(), '_blank', 'noopener'); if (!DEMO && !D.gg) { D.gg = new Date().toISOString(); escribe({ gg: D.gg }).catch(function () {}); } despues(); }
-    function antes() { cu.replaceChildren(el('p', { class: 'baja', text: no ? 'Ya la recibimos. Queda solo para nosotros.' : '¿La dejás también en Google? Es lo primero que mira quien busca una inmobiliaria.' + (x ? ' Te copiamos lo que escribiste, así solo tenés que pegarlo.' : '') }), no ? el('button', { type: 'button', class: 'li', text: 'Dejarla en Google', onclick: va }) : el('button', { type: 'button', class: 'bt', text: x ? 'Copiar mi texto y abrir Google' : 'Abrir Google', onclick: va })); }
+    function antes() { cu.replaceChildren(el('p', { class: 'baja', text: no ? 'Ya lo recibimos. Queda solo para nosotros.' : '¿Lo dejás también en Google? Es lo primero que mira quien busca una inmobiliaria.' + (x ? ' Te copiamos lo que escribiste, así solo tenés que pegarlo.' : '') }), no ? el('button', { type: 'button', class: 'li', text: 'Dejarlo en Google', onclick: va }) : el('button', { type: 'button', class: 'bt', text: x ? 'Copiar mi texto y abrir Google' : 'Abrir Google', onclick: va })); }
     function despues() { cu.replaceChildren(el('p', { class: 'baja', text: x ? 'Tu texto está copiado. En Google, tocá las estrellas, mantené apretado el recuadro y elegí «Pegar».' : 'En Google, tocá las estrellas y publicá.' }), el('button', { type: 'button', class: 'bt', text: 'Abrir Google de nuevo', onclick: va }), x ? el('p', { class: 'cita', text: x }) : null); }
-    var h = el('h1', { text: '¡Gracias' + n + '!', tabindex: '-1' }); pantalla('fin', [el('section', { class: 'cielo' }, sola(), logo(), h, cu, pie())]); if (D.gg && !recien) cu.replaceChildren(el('p', { class: 'baja', text: 'Ya recibimos tu opinión.' })); else antes(); window.scrollTo(0, 0); if (recien) { h.style.outline = 'none'; h.focus({ preventScroll: true }); }
+    var h = el('h1', { text: '¡Gracias' + n + '!', tabindex: '-1' }); pantalla('fin', [el('section', { class: 'cielo' }, sola(), logo(), h, cu, pie())]); if (D.gg && !recien) cu.replaceChildren(el('p', { class: 'baja', text: 'Ya recibimos tu testimonio.' })); else antes(); window.scrollTo(0, 0); if (recien) { h.style.outline = 'none'; h.focus({ preventScroll: true }); }
   }
 
   async function arranca() {
@@ -155,7 +155,7 @@ textarea:focus, input[type=text]:focus { outline: 0; border-color: var(--vivo); 
       else { D = K ? await lee('opiniones/' + encodeURIComponent(K)) : null; if (D && !D.of) try { T = await lee('tarjetas/' + encodeURIComponent(D.ase)); } catch (e) {} }
     } catch (e) { aviso('No se pudo abrir', 'Revisá la conexión y probá de nuevo.', el('button', { type: 'button', class: 'bt', text: 'Probar de nuevo', onclick: arranca })); return; }
     if (!K && !/\/o\//.test(location.pathname)) { aviso('Coldwell Banker Juntos', 'Av. Maipú 2463, Olivos. Teléfono 011 4799-6606.', null); return; }
-    if (!D || !D.estado && !DEMO) { aviso('Este link ya no funciona', 'Pedile uno nuevo a tu asesor. Si querés, también podés dejar tu opinión en Google.', el('a', { class: 'bt', href: GOOGLE, target: '_blank', rel: 'noopener', text: 'Abrir Google' })); return; }
+    if (!D || !D.estado && !DEMO) { aviso('Este link ya no funciona', 'Pedile uno nuevo a tu asesor. Si querés, también podés dejar una reseña en Google.', el('a', { class: 'bt', href: GOOGLE, target: '_blank', rel: 'noopener', text: 'Abrir Google' })); return; }
     if (D.r) { gracias(false); return; }
     try { var g = JSON.parse(localStorage.getItem(GUARDA) || 'null'); if (g && !DEMO) S = { e: +g.e || 0, p: g.p || '', x: g.x || '', nm: g.nm || '' }; } catch (e) {}
     pide();

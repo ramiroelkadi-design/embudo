@@ -22,11 +22,11 @@
     ['home', 'Informe al propietario', 'Además del mensaje, un flyer o un PDF con la competencia, lo que se vendió cerca, el mercado y qué sigue.'],
     ['star', 'La competencia, con un toque', 'En un aviso, «★ Enviar a Juntos» también lo suma al informe de una propiedad tuya.'],
     ['redes', 'Para tus redes', 'Tus ventas, datos del mercado y noticias, con la imagen y el texto listos. Salen con tu nombre y tu foto.']] };
-  var NOV_OPI = { id: 'opi1', t: 'Nuevo: la opinión de tus clientes', items: [
-    ['opi', 'Pedirla es un toque', 'Al día siguiente de cada firma te aparece en Inicio, con el mensaje ya escrito.'],
-    ['star', 'Contestan en un minuto', 'Abren un link con tu foto, ponen las estrellas y dos líneas. También la pueden dejar en Google.'],
+  var NOV_OPI = { id: 'opi1', t: 'Nuevo: los testimonios de tus clientes', items: [
+    ['opi', 'Pedirlo es un toque', 'Al día siguiente de cada firma te aparece en Inicio, con el mensaje ya escrito.'],
+    ['star', 'Contestan en un minuto', 'Abren un link con tu foto, ponen las estrellas y dos líneas. También lo pueden dejar en Google.'],
     ['redes', 'Te queda la placa', 'Con lo que dijo tu cliente, lista para tus redes.'],
-    ['users', 'Empezá por los que ya cerraste', 'En «Opiniones» están tus operaciones anteriores: pedísela a cada uno.']] };
+    ['users', 'Empezá por los que ya cerraste', 'En «Testimonios» están tus operaciones anteriores: pedíselo a cada uno.']] };
   function novAse() {
     var M = window.ASE_MODE, F = document.activeElement; if (!M || M.preview || !aseLive() || document.querySelector('dialog[open]') || !gOpen || gOpen.tab !== 'resumen' || (F && /^(INPUT|TEXTAREA|SELECT)$/.test(F.tagName))) return; /* a quien ya está en otra cosa no se lo interrumpe: se muestra la próxima vez */ if (lsGet('juntos-novase') !== NOV_ASE.id) { lsSet('juntos-novase', NOV_ASE.id); novMira(NOV_ASE); return; }
     if (lsGet('juntos-novopo') !== NOV_OPO.id) { lsSet('juntos-novopo', NOV_OPO.id); novMira(NOV_OPO, 'Verlas', diaIr('opo')); return; }

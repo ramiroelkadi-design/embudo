@@ -105,14 +105,14 @@ function avConsultas_(L) {
     var n = /\d{5}|@/.test(x.n || '') ? '' : String(x.n || '').trim(), p = (x.p || [])[0] || ''; return { a: a, q: 'con', g: 'con' + String(o.id || '').slice(-8), u: 'con', d: d, ti: (o.v ? 'Volvió a consultar' : 'Consulta nueva') + (d ? ': ' + d : ''), tx: (n || 'Sin nombre') + (p ? ', por ' + p : '') + '. ' + (o.m ? '«' + (o.m.length > 90 ? o.m.slice(0, 88).trim() + '…' : o.m) + '»' : 'Tocá para ' + (x.t ? 'escribirle o llamarlo.' : 'responderle.')) };
   }));
 }
-/* ----- opiniones de clientes: cuando uno contesta el link, se avisa una vez al asesor y a quien se ocupa en la oficina ----- */
+/* ----- testimonios de clientes: cuando uno contesta el link, se avisa una vez al asesor y a quien se ocupa en la oficina ----- */
 function opiNuevas_() {
   var R = buscar_('opiniones', [['estado', '=', 'r']]).slice(0, 20), L = [], P; if (!R.length) return 0; P = avOfi_('opi');
   R.forEach(function (o) {
     pedir_(base_() + 'opiniones/' + o.id + '?updateMask.fieldPaths=estado&currentDocument.exists=true', { method: 'patch', payload: JSON.stringify({ fields: { estado: { stringValue: 'v' } } }) });
     var r = o.r || {}, e = +r.e || 0, n = String(r.nm || o.nm || o.n || 'Un cliente').slice(0, 40), baja = e && e < 4, x = String(r.x || '').replace(/\s+/g, ' ').trim(), tx = x ? '«' + (x.length > 110 ? x.slice(0, 108).trim() + '…' : x) + '»' : e + ' de 5 estrellas.', a = o.ase ? asesor_(o.ase).nombre || '' : '', g = 'opi' + String(o.id).slice(-8);
-    if (o.ase) L.push({ a: o.ase, q: 'opi', g: g, u: 'opi', ti: n + (baja ? ' no quedó conforme' : ' te dejó su opinión'), tx: baja ? 'Leé lo que escribió y llamalo hoy.' : tx });
-    P.forEach(function (p) { L.push({ a: p, q: 'opi', g: g, u: 'opi', ti: n + (baja ? ' no quedó conforme' + (a ? ' con ' + a : '') : ' dejó su opinión' + (a ? ' sobre ' + a : '')), tx: tx }); });
+    if (o.ase) L.push({ a: o.ase, q: 'opi', g: g, u: 'opi', ti: n + (baja ? ' no quedó conforme' : ' te dejó un testimonio'), tx: baja ? 'Leé lo que escribió y llamalo hoy.' : tx });
+    P.forEach(function (p) { L.push({ a: p, q: 'opi', g: g, u: 'opi', ti: n + (baja ? ' no quedó conforme' + (a ? ' con ' + a : '') : ' dejó un testimonio' + (a ? ' sobre ' + a : '')), tx: tx }); });
   });
   return pushA_(L);
 }

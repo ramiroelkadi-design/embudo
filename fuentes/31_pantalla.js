@@ -63,11 +63,11 @@
         return { s: 'El equipo', t: x.t.replace('\n', ' '), c: (j % 2 ? 'az-pap' : 'az-cie') + ' l-ran', n: [pzTit(x.t, x.sub), pzEl('ra-p', O.map(function (y) { var p = x.L.indexOf(y); return pzEl('ra-1 p' + p, pzAv(y.q, 'gr'), el('b', { text: y.q.n }), pzEl('ra-b', pzNum(y.v), pzT('', x.u(y.v)))); })), R.length ? pzLista(R, function (y) { return pzEl('ra-f', pzAv(y.q), el('b', { text: y.q.n }), pzEl('ra-l', el('u', { style: 'width:' + Math.max(6, y.v * 100 / mx) + '%' })), pzNum(y.v)); }, 'ra-r') : null] };
       });
     },
-    /* lo que dicen los clientes. Si todavía no hay ninguna, a cuántos falta pedirles */
+    /* lo que dicen los clientes. Si todavía no hay ninguno, a cuántos falta pedirles */
     opi: function (D) {
       var x = D.opi; if (!x || (!x.L.length && x.fal < 3)) return [];
-      if (!x.L.length) return [{ s: 'El equipo', t: 'La opinión de los clientes', c: 'az-cie l-opi solo', n: [pzNum(x.fal), pzEl('op-s', el('h2', { text: 'clientes firmaron hace poco y todavía no les pedimos su opinión' }), el('p', { text: 'Está en «Opiniones», con el mensaje ya escrito.' }))] }];
-      return [{ s: 'El equipo', t: 'Lo que dicen los clientes', c: 'az-nav l-opi n' + x.L.length, n: [pzTit('Lo que dicen los clientes', x.fal ? 'Falta pedírsela a ' + x.fal + (x.fal === 1 ? ' cliente que firmó hace poco.' : ' clientes que firmaron hace poco.') : ''), pzLista(x.L, function (o) { return pzEl('op-1' + (o.t.length > 150 ? ' lar' : ''), o.e ? pzEl('op-e', [1, 2, 3, 4, 5].map(function (i) { var s = pzEstrella(); if (i > o.e) s.classList.add('no'); return s; })) : null, el('blockquote', { text: '«' + o.t + '»' }), pzEl('op-f', el('p', {}, el('b', { text: o.n }), pzT('', o.r)), pzQuien(o.q))); }, 'op-l')] }];
+      if (!x.L.length) return [{ s: 'El equipo', t: 'Los testimonios de los clientes', c: 'az-cie l-opi solo', n: [pzNum(x.fal), pzEl('op-s', el('h2', { text: 'clientes firmaron hace poco y todavía no les pedimos un testimonio' }), el('p', { text: 'Está en «Testimonios», con el mensaje ya escrito.' }))] }];
+      return [{ s: 'El equipo', t: 'Lo que dicen los clientes', c: 'az-nav l-opi n' + x.L.length, n: [pzTit('Lo que dicen los clientes', x.fal ? 'Falta pedírselo a ' + x.fal + (x.fal === 1 ? ' cliente que firmó hace poco.' : ' clientes que firmaron hace poco.') : ''), pzLista(x.L, function (o) { return pzEl('op-1' + (o.t.length > 150 ? ' lar' : ''), o.e ? pzEl('op-e', [1, 2, 3, 4, 5].map(function (i) { var s = pzEstrella(); if (i > o.e) s.classList.add('no'); return s; })) : null, el('blockquote', { text: '«' + o.t + '»' }), pzEl('op-f', el('p', {}, el('b', { text: o.n }), pzT('', o.r)), pzQuien(o.q))); }, 'op-l')] }];
     },
     /* 5 · propiedades nuevas, de a cinco */
     nue: function (D) {
