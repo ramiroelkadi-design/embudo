@@ -184,7 +184,7 @@ rep("    model.value = cur.model;\n    var shared","    model.value = { 'claude-
 rep("var DEFAULT_MODEL = 'claude-sonnet-5-5';","var DEFAULT_MODEL = 'claude-sonnet-5-6';")
 rep("showModal('Chat con IA: clave y modelo', body, [","showModal('Chat con IA: clave y modelo', body, [\n      el('a', { class: 'btn', href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener', text: 'Crear la clave' }),")
 rep("function () { toast('Listo, se guardó la configuración del chat.'); }","iaPrueba")
-mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','18_prueba.js'])
+mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','36_cierre.js','18_prueba.js'])
 rep(ancla, mod+ancla)
 # documentos: la sección propia, la forma «Emprendimiento» y los accesos desde cada lugar
 rep("var GEST_V = ['res', 'cie', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];","var GEST_V = ['res', 'cie', 'doc', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];")
@@ -277,6 +277,9 @@ css+="/* lista angosta (un registro abierto al costado, o una tableta) */\n@medi
 s=s[:i]+css+s[i:]
 import os
 if os.path.exists(S+'extras.py'): exec(open(S+'extras.py',encoding='utf-8').read())
+# el flyer del cierre, apenas se guarda o se confirma
+rep("    toast('Cierre guardado: ' + usd(o.brutoUSD) + ' de comisión bruta.');","    toast('Cierre guardado: ' + usd(o.brutoUSD) + ' de comisión bruta.', o.borrador ? {} : { ms: 14000, action: { label: 'Armar el flyer', fn: function () { cieVentana(id); } } });")
+rep("function go() { set(f); toast('Cierre confirmado: ya suma a la facturación.'); }","function go() { set(f); toast('Cierre confirmado: ya suma a la facturación.', c ? { ms: 14000, action: { label: 'Armar el flyer', fn: function () { cieVentana(c.id); } } } : {}); }")
 if os.path.exists(S+'ayuda_nueva.py'): exec(open(S+'ayuda_nueva.py',encoding='utf-8').read())
 exec(open(S+'prueba.py',encoding='utf-8').read())
 import hashlib

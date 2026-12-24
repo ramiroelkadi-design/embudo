@@ -320,7 +320,7 @@
       [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }), el('button', { type: 'button', class: 'btn primary', text: 'Guardar', onclick: function () {
         [['tel', tel.value.trim()], ['nacimiento', nac.value], ['contrato', con.value], ['foto', foto]].forEach(function (x) { if (x[1] && x[1] !== (d[x[0]] || '')) diaPon(a.id, 'perfil', x[0], x[1]); }); diaPon(a.id, 'perfil', 'ok', todayStr()); closeModal(true); toast('Guardado. Gracias.'); diaRepinta(); } })]);
   }
-  function perfilRecorta(file) { return new Promise(function (res, rej) { var u = URL.createObjectURL(file), i = new Image(); i.onload = function () { var n = Math.min(i.width, i.height), c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(i, (i.width - n) / 2, Math.max(0, (i.height - n) / 3), n, n, 0, 0, 256, 256); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.82)); }; i.onerror = rej; i.src = u; }); }
+  function perfilRecorta(file) { return new Promise(function (res, rej) { var u = URL.createObjectURL(file), i = new Image(); i.onload = function () { var n = Math.min(i.width, i.height), c = document.createElement('canvas'); c.width = c.height = 400; c.getContext('2d').drawImage(i, (i.width - n) / 2, Math.max(0, (i.height - n) / 3), n, n, 0, 0, 400, 400); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.82)); }; i.onerror = rej; i.src = u; }); }
   /* la oficina lo pasa solo a la ficha: completa lo que falta y actualiza lo que cambió el asesor */
   function perfilPasa() {
     if (window.ASE_MODE || !gDb || !canGestion() || !gReady.asesores || !gReady.dia) return;

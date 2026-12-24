@@ -38,7 +38,7 @@
   /* en el teléfono abre las aplicaciones para compartir; en la computadora la baja */
   function piManda(b, nom, tx) { if (!b) { toast('No se pudo armar la imagen. Probá de nuevo.', { kind: 'error' }); return Promise.resolve(''); } if (tx) try { navigator.clipboard.writeText(tx).catch(function () {}); } catch (e) {} if (esMovil() && piPuede(b)) return navigator.share({ files: [new File([b], piNombre(nom, b), { type: b.type })] }).then(function () { return 'si'; }, function (e) { return e && e.name === 'AbortError' ? '' : (saveFile(piNombre(nom, b), b), 'baja'); }); saveFile(piNombre(nom, b), b); return Promise.resolve('baja'); }
   /* quién firma: el asesor, o la oficina si la arma la oficina */
-  function piQuien(a) { return a ? { n: aseFull(a), f: a.foto || '', t: String(a.tel || '').trim() } : { n: gConf.razon || 'Coldwell Banker Juntos', f: '', t: '', of: 1 }; }
+  function piQuien(a) { var p = a && (diaDe(a.id).perfil || {}); return a ? { n: aseFull(a), f: a.foto || p.foto || '', t: String(a.tel || p.tel || '').trim() } : { n: gConf.razon || 'Coldwell Banker Juntos', f: '', t: '', of: 1 }; }
   function piTel(t) { var d = String(t || '').replace(/\D/g, '').replace(/^54/, '').replace(/^9/, '').replace(/^0/, ''); return d.length === 10 ? (d.slice(0, 2) === '11' ? '11 ' + d.slice(2, 6) + '-' + d.slice(6) : d.slice(0, 3) + ' ' + d.slice(3, 6) + '-' + d.slice(6)) : String(t || ''); }
   /* pie con la firma, el logo y los matriculados. Devuelve dónde empieza */
   function piPie(x, T, q, w, h, M, b, im) {
@@ -70,7 +70,7 @@
     var im = await Promise.all([piLogo(T), q.of || !q.f ? null : piFoto([q.f]), s.foto ? piFoto(s.foto) : null, s.foto ? piLogo(PI_T.nav) : null]); im = { logo: im[0], ase: im[1], foto: im[2] };
     x.fillStyle = T.bg; x.fillRect(0, 0, w, h); if (!s.big && !im.foto) piEstrella(x, w * 0.52, his ? h * 0.36 : h * 0.3, w * 0.86, T.su); var top = his ? 210 : 70, y1 = piPie(x, T, q, w, h, M, his ? 210 : 44, im), y0;
     function kick(c, c2, y) { piEstrella(x, M, y - 3, 32, c2); piTexto(x, s.kick, M + 46, y, { s: 34, w: 500, c: c }); if (s.mes) piTexto(x, s.mes, w - M, y, { s: 30, w: 400, c: c, a: 'right' }); }
-    if (im.foto) { var hf = Math.round(h * (his ? 0.44 : s.f === '11' ? 0.4 : 0.43)); piCubre(x, im.foto, 0, 0, w, hf); var gr = x.createLinearGradient(0, 0, 0, top + 170); gr.addColorStop(0, 'rgba(0,14,54,.72)'); gr.addColorStop(1, 'rgba(0,14,54,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, hf); kick('#FFFFFF', '#FFFFFF', top); y0 = hf + 54; }
+    if (im.foto) { var hf = Math.round(h * (his ? 0.44 : s.f === '11' ? 0.4 : 0.43) * (s.grande ? 1.3 : 1)); piCubre(x, im.foto, 0, 0, w, hf); var gr = x.createLinearGradient(0, 0, 0, top + 170); gr.addColorStop(0, 'rgba(0,14,54,.72)'); gr.addColorStop(1, 'rgba(0,14,54,0)'); x.fillStyle = gr; x.fillRect(0, 0, w, hf); kick('#FFFFFF', '#FFFFFF', top); y0 = hf + 54; }
     else { kick(T.mu, T.re, top); y0 = top + (s.f === '11' ? 84 : 112); }
     var W = w - 2 * M, y = y0, fin = y1 - (s.f === '11' ? 34 : 48);
     if (s.big) {

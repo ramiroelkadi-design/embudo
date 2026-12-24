@@ -49,12 +49,13 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
-    { id: '2026-12-24reu', t: 'La reunión, los informes a propietarios y las redes', items: [
+    { id: '2026-12-24reu', t: 'La reunión, los informes, los cierres y las redes', items: [
     ['Pantalla para la reunión', 'Rediseñada, con veinte láminas que se arman solas. Suma el m² por zona, las escrituras, los créditos, las noticias, quiénes buscan comprar, qué propiedades necesitan un cliente, lo que viene, dónde vendimos y una objeción por semana para practicar.'],
     ['Preparar la reunión', 'En ⋯ → «Pantalla para la reunión» elegís las láminas, el orden y sumás las tuyas. Se presenta, se deja en una tele o se guarda en PDF.'],
     ['Informe al propietario', 'Además del mensaje, el asesor manda un flyer o un PDF con lo que quiera sumar: con quién compite, lo que se vendió cerca, su propuesta de precio, el mercado, noticias, próximos pasos y fotos.'],
     ['La competencia, con un toque', 'Desde un aviso, «★ Enviar a Juntos» también lo suma al informe de una propiedad.'],
     ['Para tus redes', 'Una sección nueva en el portal de los asesores, con datos del mercado y noticias: la imagen, firmada por cada uno, y el texto para publicar. La oficina arma las suyas en ⋯ → «Placas para redes».'],
+    ['El flyer del cierre', 'Con el asesor, la propiedad, los días en el mercado, los m² y a cuánto se publicó y cerró, y el texto para felicitar en el grupo. Aparece en Inicio con cada cierre nuevo. El asesor tiene su placa de «Vendida» en «Para tus redes».'],
     ['Noticias y datos del mercado', 'Las noticias, el dólar y los créditos se actualizan solos. El m² y las escrituras, una vez por mes: la IA los busca y vos los revisás.']
     ] },
     { id: '2026-12-23zzzopo', t: 'Oportunidades: una ficha para cada cliente y cada propietario', items: [
