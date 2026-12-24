@@ -149,6 +149,7 @@ service cloud.firestore {
         || (pedido().k in ['tk', 'apr'] && get(/databases/$(database)/documents/cargas/$(pedido().id)).data.ase == miAsesorId())
         || (pedido().k == 'ret' && get(/databases/$(database)/documents/retiros/$(pedido().id)).data.ase == miAsesorId())
         || (pedido().k == 'leg' && get(/databases/$(database)/documents/legajos/$(pedido().id)).data.ase == miAsesorId())
+        || (pedido().k == 'vis' && get(/databases/$(database)/documents/actividad/$(pedido().id)).data.ase == miAsesorId())
         || (pedido().k == 'des' && get(/databases/$(database)/documents/destacados/$(pedido().id)).data.ase == miAsesorId()));
     }
     // TELÉFONOS QUE RECIBEN AVISOS: cada uno maneja los suyos.

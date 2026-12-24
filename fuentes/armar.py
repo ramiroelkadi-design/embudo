@@ -197,8 +197,11 @@ rep("""    portalT = setTimeout(function () {
   }
   var portalTodos = null;   /* ver «Que responda al toque» */""")
 rep("var rows = list.slice(0, gF.capAll ? 3000 : 80).map(capRow);","var rows = list.slice(0, gF.capAll ? 3000 : isMobile() ? 40 : 80).map(capRow);")
-mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','36_cierre.js','38_opiniones.js','39_practica.js','18_prueba.js','40_agil.js'])
+mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','36_cierre.js','38_opiniones.js','39_practica.js','41_visitas.js','42_negocio.js','43_planilla.js','18_prueba.js','40_agil.js'])
 rep(ancla, mod+ancla)
+# en la ficha del asesor, la oficina ve «Mi negocio» y la reunión en una sola solapa
+rep("canGestion() ? null : ['reu', 'Reunión'],","canGestion() ? null : ['reu', 'Negocio y reunión'],")
+rep("['opo', 'Oportunidades'], ['neg', window.ASE_MODE ? 'Mi negocio' : 'Negocio'],","['opo', 'Oportunidades'], window.ASE_MODE || !canGestion() ? ['neg', window.ASE_MODE ? 'Mi negocio' : 'Negocio'] : null,")
 # documentos: la sección propia, la forma «Emprendimiento» y los accesos desde cada lugar
 rep("var GEST_V = ['res', 'cie', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];","var GEST_V = ['res', 'cie', 'doc', 'ase', 'rel', 'opi', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];")
 rep("    else if (gOpen.tab === 'con') aseConTab(a);\n","    else if (gOpen.tab === 'con') aseConTab(a);\n    else if (gOpen.tab === 'doc') aseDocTab(a);\n    else if (gOpen.tab === 'rel') aseRelTab(a);\n    else if (gOpen.tab === 'red') aseRedTab(a);\n    else if (gOpen.tab === 'opi') aseOpiTab(a);\n")
@@ -300,6 +303,11 @@ rep("function go() { set(f); toast('Cierre confirmado: ya suma a la facturación
 # fechas guardadas con hora de Greenwich: después de las 21 mostraban el día siguiente. «Ayer» va por día de calendario, no por 24 horas
 rep("  function dmy(s) { if (!s) return ''; var p = ","  function dmy(s) { if (!s) return ''; if (/T.*Z$/.test(s)) s = dayStr(new Date(s)); var p = ")
 rep("if (h < 24) return 'hace ' + Math.round(h) + ' h'; var d = Math.round(h / 24);","if (h < 24) return 'hace ' + Math.round(h) + ' h'; var d = haceD(t);")
+# los datos del asesor: el CUIT se verifica, un ingreso muy adelante se marca y un año de dos cifras no manda un cumpleaños al futuro
+rep("fld('CUIT', inText(d.cuit, set, 'cuit')),","fld('CUIT', inText(d.cuit, set, 'cuit'), d.cuit && !cuitVale(d.cuit) ? 'Revisalo: el último número no coincide con los otros.' : null),")
+rep("fld('Cumpleaños', inDate(d.nacimiento, set, 'nacimiento'),","fld('Cumpleaños', inDate(d.nacimiento, set, 'nacimiento', { max: todayStr() }),")
+rep("d.ingreso ? 'Antigüedad: ' + antig(d.ingreso)","d.ingreso && dayDiff(d.ingreso) > 120 ? 'Revisá el año: falta mucho para esa fecha.' : d.ingreso ? 'Antigüedad: ' + antig(d.ingreso)")
+rep("      if (v === null) { tx.classList.add('bad');","      if (v && inp.max && v > inp.max && !/\\d{4}/.test(tx.value)) v = (+v.slice(0, 4) - 100) + v.slice(4);\n      if (v === null) { tx.classList.add('bad');")
 for _c in ("dmy(String(t.creado || '').slice(0, 10))","dmy(x.t.slice(0, 10))"): assert s.count(_c); s=s.replace(_c,_c.replace("String(","",1).replace(").slice(0, 10))",")") if 'String' in _c else "dmy(x.t)")
 if os.path.exists(S+'ayuda_nueva.py'): exec(open(S+'ayuda_nueva.py',encoding='utf-8').read())
 exec(open(S+'prueba.py',encoding='utf-8').read())

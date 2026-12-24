@@ -162,7 +162,7 @@ var _eq = null; function mailEq_(n) { if (!_eq) { _eq = {}; try { lista_('equipo
 /* qué tiene que haber en la agenda por cada registro: { clave: evento } */
 function agQuiero_(k, x) {
   var hoy = avHoy_(), O = {};
-  if (k === 'vis' && x.tipo === 'visita' && x.fecha >= hoy && x.hora && x.res !== 'susp') { var m = mailDe_(x.ase); if (m) O['vis:' + x.id] = { t: 'Visita: ' + (x.prop || 'propiedad') + (x.quien ? ' · ' + x.quien : ''), f: x.fecha, h: x.hora, d: 45, l: x.prop || '', g: [m], x: [x.quien, x.tel].filter(Boolean).join(' · ') + (x.nota ? '\n' + x.nota : '') }; }
+  if (k === 'vis' && x.tipo === 'visita' && x.fecha >= hoy && x.hora && x.res !== 'susp') { var m = mailDe_(x.ase); if (m) O['vis:' + x.id] = { t: 'Visita: ' + (x.prop || 'propiedad') + (x.quien ? ' · ' + x.quien : ''), f: x.fecha, h: x.hora, d: 45, l: x.dir || x.prop || '', g: [m], x: [x.quien, x.tel, x.mail].filter(Boolean).join(' · ') + (x.nota ? '\n' + x.nota : '') }; }
   /* la reunión con un propietario, agendada en Oportunidades. El mismo día queda aunque ya se haya contado cómo fue */
   if (k === 'reu' && x.reuH && x.fecha >= hoy && x.resultado !== 'baja' && (x.etapa === 'agendado' || x.fecha === hoy)) { var mr = mailDe_(x.ase); if (mr) O['reu:' + x.id] = { t: 'Reunión con ' + (x.propietario || 'el propietario') + (x.dir ? ': ' + x.dir : ''), f: x.fecha, h: x.reuH, d: 60, l: [x.dir, x.loc].filter(Boolean).join(', '), g: [mr], x: [x.propietario, x.tel].filter(Boolean).join(' · ') + (x.obs ? '\n' + String(x.obs).slice(0, 400) : '') }; }
   if (k === 'ent' && !/^(se-suma|descartado|no-)/.test(x.estado || '')) (Array.isArray(x.entrevistas) ? x.entrevistas : []).forEach(function (e, i) { var f = String((e && e.fecha) || ''); if (f.slice(0, 10) < hoy || !/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(f)) return; var g = (e.asistentes || []).map(mailEq_).filter(Boolean); if (g.length) O['ent:' + x.id + ':' + i] = { t: 'Entrevista: ' + (x.nombre || 'candidato'), f: f.slice(0, 10), h: f.slice(11, 16), d: 60, l: e.lugar || '', g: g, x: [x.inmobiliaria, x.telefono].filter(Boolean).join(' · ') }; });
@@ -176,6 +176,75 @@ function agEncuentros_() {
     g.fechas.forEach(function (f, i) { if (f < hoy) return; var ini = String(g.desde || '15:00'), fin = String(g.hasta || '18:00'), d = (+fin.slice(0, 2) - +ini.slice(0, 2)) * 60 + (+fin.slice(3, 5) - +ini.slice(3, 5)); O['enc:' + g.id + ':' + (i + 1)] = { t: 'Inducción ' + (i + 1) + ': ' + (ENC_T[i] || ''), f: f, h: ini, d: d > 0 ? d : 180, l: dom, g: M, x: 'Qué ver antes y qué traer: Juntos Gestión → Mi onboarding.' }; });
   });
   return O;
+}
+/* ----- la invitación a quien visita -----
+   Sale solo si el asesor la dejó marcada al agendar. Va a nombre del asesor y lo que contesta el cliente le llega al asesor: la oficina no le escribe.
+   Lleva adjunto el evento (visita.ics), que Gmail, Outlook y el iPhone reconocen como invitación. Si la visita cambia o se cancela, se le avisa.
+   En tkdatos/agenda queda { 'cli:<visita>': { h: huella, f: fecha, s: número de cambio, q: lo que se le mandó } } */
+function visCliente_(x) {
+  if (!x || x.tipo !== 'visita' || x.res === 'susp') return null; if (x.res && x.res !== 'pend') return 'igual';   // ya la hizo: no hay nada que avisar
+  if (!x.inv || !x.hora || !x.fecha) return 'calla';   // le sacó la marca: la visita sigue en pie, no se le avisa nada
+  var m = String(x.mail || '').trim().toLowerCase(), am = mailDe_(x.ase), a = asesor_(x.ase), web = function (u) { return /^https:\/\/[^\s"<>]+$/.test(u || '') ? u : ''; }; if (!am || !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[a-z]{2,}$/.test(m)) return 'calla';
+  return { m: m, n: String(x.quien || '').slice(0, 80), f: x.fecha, h: x.hora, p: String(x.prop || 'la propiedad').slice(0, 140), l: String(x.dir || x.prop || '').slice(0, 200), am: am, an: String(x.yo || a.nombre || 'Tu asesor').slice(0, 80), at: String(x.yoT || '').slice(0, 40), u: web(x.url), i: web(x.foto) };
+}
+function visInvita_(A, id, q) {
+  var c = 'cli:' + id, v = A[c], h = q && q.m ? huella_([q.m, q.f, q.h, q.p, q.l, q.am].join('|')).slice(0, 10) : ''; if (q === 'igual' || (!q && !v) || (v && v.h === h)) return 0; if (q === 'calla') { if (v) delete A[c]; return 0; }
+  if (!v && fechaHora_(q.f, q.h) < new Date()) return 0; if (MailApp.getRemainingDailyQuota() < 5) throw new Error('no quedan mails por hoy');
+  if (v && (!q || v.q.m !== q.m)) { if (fechaHora_(v.f, v.q.h) > new Date()) visMail_('CANCEL', id, v.q, v.s + 1); delete A[c]; v = null; if (!q) return 1; }
+  visMail_('REQUEST', id, q, v ? v.s + 1 : 0, !!v); A[c] = { h: h, f: q.f, s: v ? v.s + 1 : 0, q: { m: q.m, n: q.n, f: q.f, h: q.h, p: q.p, l: q.l, am: q.am, an: q.an, at: q.at } };
+  try { marcar_(id, { invT: new Date().toISOString() }, 'actividad'); } catch (e) { console.warn('Visita: ' + e.message); } return 1;
+}
+function visMail_(met, id, q, s, otra) {
+  var ini = fechaHora_(q.f, q.h), fin = new Date(ini.getTime() + 45 * 6e4), dia = dia_(q.f), no = met === 'CANCEL', n = String(q.n || '').trim().split(/\s+/)[0], z = function (d) { return d.toISOString().replace(/[-:]|\.\d+/g, ''); }, tel = String(q.at || '').replace(/\D/g, '');
+  var E = encodeURIComponent, mapa = 'https://www.google.com/maps/search/?api=1&query=' + E(q.l), gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + E('Visita a ' + q.p) + '&dates=' + z(ini) + '/' + z(fin) + '&location=' + E(q.l) + '&details=' + E('Con ' + q.an + ', de Coldwell Banker Juntos' + (q.at ? '. ' + q.at : '')), wa = tel.length >= 8 ? 'https://wa.me/' + (/^54/.test(tel) ? tel : '549' + tel.replace(/^0/, '')) : '';
+  var asunto = (no ? 'Se canceló la visita a ' + q.p + ' del ' : otra ? 'Cambió la visita a ' + q.p + ': ' : 'Visita a ' + q.p + ': ') + dia + (no ? '' : ', ' + q.h + ' h'), hola = 'Hola' + (n ? ' ' + n : '') + '.';
+  var intro = no ? 'La visita del ' + dia + ' a las ' + q.h + ' a ' + q.p + ' se canceló. Si querés que coordinemos otra, respondé este mail.' : otra ? 'Hubo un cambio en la visita. Quedó así:' : 'Quedamos para ver esta propiedad. Te paso los datos, y adjunta va la invitación para tu calendario.';
+  var B = function (u, t, lleno) { return '<a href="' + esc_(u) + '" style="display:inline-block;margin:0 8px 8px 0;padding:11px 16px;border-radius:8px;font-weight:bold;font-size:14px;text-decoration:none;' + (lleno ? 'background:#012169;color:#ffffff' : 'border:1px solid #c5cede;color:#012169') + '">' + esc_(t) + '</a>'; }, P = '<p style="margin:0 0 16px">';
+  var firma = esc_(q.an) + '<br>Coldwell Banker Juntos' + (q.at ? '<br>' + (wa ? '<a href="' + esc_(wa) + '" style="color:#012169">' + esc_(q.at) + '</a>' : esc_(q.at)) : '');
+  var html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#1b2440;max-width:560px">' + P + esc_(hola) + '</p>' + P + esc_(intro) + '</p>' + (no ? '' :
+    '<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border:1px solid #d9dfeb;border-radius:10px;margin:0 0 18px"><tr>' + (q.i ? '<td style="width:150px;padding:14px 0 14px 14px;vertical-align:top"><img src="' + esc_(q.i) + '" width="140" alt="" style="display:block;width:140px;border-radius:6px"></td>' : '') +
+    '<td style="padding:14px;vertical-align:top"><b style="font-size:18px;color:#012169">' + esc_(dia.charAt(0).toUpperCase() + dia.slice(1)) + ', ' + q.h + ' h</b><br>' + esc_(q.p) + (q.l && q.l.indexOf(q.p) < 0 ? '<br><span style="color:#56607a;font-size:14px">' + esc_(q.l) + '</span>' : '') + '</td></tr></table><div>' + B(gcal, 'Sumarla a Google Calendar', 1) + B(mapa, 'Cómo llegar') + (q.u ? B(q.u, 'Ver el aviso') : '') + '</div>' +
+    P.replace('0 0 16px', '8px 0 16px') + 'Si usás Outlook o el calendario del iPhone, abrí el archivo adjunto «visita.ics». Si te surge algo, avisame.</p>') + P + firma + '</p><p style="margin:22px 0 0;padding-top:12px;border-top:1px solid #e3e7ef;font-size:12.5px;color:#6b7489">Este mail sale de la agenda de Coldwell Banker Juntos. Si lo respondés, le llega a ' + esc_(q.an) + '.</p></div>';
+  var txt = [hola, '', intro, no ? '' : '\n' + dia.charAt(0).toUpperCase() + dia.slice(1) + ', ' + q.h + ' h\n' + q.p + '\n' + q.l + '\nCómo llegar: ' + mapa + '\nSumarla a Google Calendar: ' + gcal + (q.u ? '\nEl aviso: ' + q.u : '') + '\n', q.an, 'Coldwell Banker Juntos', q.at].filter(function (t, i) { return t || i === 1; }).join('\n');
+  var o = { to: q.m, name: q.an + ' (Coldwell Banker Juntos)', replyTo: q.am, subject: asunto, body: txt, htmlBody: html }, ics = visIcs_(met, id, q, s, ini, fin);
+  /* con el método en el tipo, Gmail y Outlook muestran «Sí / No / Quizás»; si Google no lo aceptara así, va igual como adjunto común */
+  try { o.attachments = [Utilities.newBlob(ics, 'text/calendar; charset=UTF-8; method=' + met, 'visita.ics')]; MailApp.sendEmail(o); }
+  catch (e) { if (/quota|too many|limit|demasiad/i.test(e.message)) throw e; console.warn('Visita, adjunto común: ' + e.message); o.attachments = [Utilities.newBlob(ics, 'text/calendar', 'visita.ics')]; MailApp.sendEmail(o); }
+}
+function visIcs_(met, id, q, s, ini, fin) {
+  var z = function (d) { return d.toISOString().replace(/[-:]|\.\d+/g, ''); }, tx = function (t) { return String(t || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1'); }, cn = function (t) { return '"' + String(t || '').replace(/[\x00-\x1f"]/g, ' ').trim() + '"'; }, no = met === 'CANCEL';
+  /* cada renglón, de 75 bytes como mucho: así lo pide el formato */
+  var dobla = function (l) { var o = '', n = 0; Array.from(l).forEach(function (c) { var u = c.codePointAt(0), b = u < 128 ? 1 : u < 2048 ? 2 : u < 65536 ? 3 : 4; if (n + b > 74) { o += '\r\n '; n = 1; } o += c; n += b; }); return o; };
+  return ['BEGIN:VCALENDAR', 'PRODID:-//Coldwell Banker Juntos//Visitas//ES', 'VERSION:2.0', 'CALSCALE:GREGORIAN', 'METHOD:' + met, 'BEGIN:VEVENT', 'UID:visita-' + id + '@cbjuntos.web.app', 'SEQUENCE:' + s, 'DTSTAMP:' + z(new Date()), 'DTSTART:' + z(ini), 'DTEND:' + z(fin), 'SUMMARY:' + tx('Visita a ' + q.p), 'LOCATION:' + tx(q.l),
+    'DESCRIPTION:' + tx('Con ' + q.an + ', de Coldwell Banker Juntos.' + (q.at ? '\nCelular: ' + q.at : '')), 'ORGANIZER;CN=' + cn(q.an) + ':mailto:' + q.am, 'ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE;CN=' + cn(q.n || q.m) + ':mailto:' + q.m, 'STATUS:' + (no ? 'CANCELLED' : 'CONFIRMED'), 'TRANSP:OPAQUE']
+    .concat(no ? [] : ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Visita', 'TRIGGER:-PT2H', 'END:VALARM'], ['END:VEVENT', 'END:VCALENDAR']).map(dobla).join('\r\n') + '\r\n';
+}
+/* la que se acaba de agendar, cambiar o borrar: en el minuto, sin esperar la pasada de cada 15 */
+function agVisita_(id) {
+  if (!/^[\w-]{4,60}$/.test(id || '')) return; var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) { pedir_(base_() + 'cola/vis' + id, { method: 'patch', payload: JSON.stringify({ fields: { k: enc_('vis'), id: enc_(id), t: enc_(new Date().toISOString()) } }) }); return; }
+  try {
+    var x = null; try { x = doc_(pedir_(base_() + 'actividad/' + id)); x.id = id; } catch (e) { if (!/NOT_FOUND|not found/i.test(e.message)) throw e; }
+    if (doc_(pedir_(base_() + 'ajustes/gestion')).calNo) return; var A = agLee_(), antes = JSON.stringify(A), Q = x ? agQuiero_('vis', x) : {}, saca = {}; if (A['vis:' + id] && !Q['vis:' + id]) saca['vis:' + id] = 1;
+    var r = agAplica_(A, Q, saca); try { r.n += visInvita_(A, id, visCliente_(x)); } catch (e) { console.warn('Invitación: ' + e.message); } agGuarda_(A, antes); if (r.n) console.log('Visita en la agenda');
+  } finally { lock.releaseLock(); }
+}
+function agLee_() { try { return JSON.parse(doc_(pedir_(base_() + 'tkdatos/agenda')).j || '{}'); } catch (e) { if (!/NOT_FOUND|not found/i.test(e.message)) throw e; return {}; } }
+function agGuarda_(A, antes) { if (JSON.stringify(A) !== antes) pedir_(base_() + 'tkdatos/agenda', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify(A) }, t: { stringValue: new Date().toISOString() } } }) }); }
+/* pone y saca del calendario; devuelve cuántos cambios hizo y si le quedó algo para la próxima */
+function agAplica_(A, Q, saca) {
+  var cal = null, n = 0, t0 = Date.now(), corto = false; function C() { return cal || (cal = calAg_()); }
+  /* firmas que se llegaron a agendar: se sacan de este calendario sin mandarle otro mail a nadie */
+  Object.keys(A).filter(function (c) { return /^fir:/.test(c); }).forEach(function (c) { try { var e = agEv_(C(), A[c].e); if (e) Calendar.Events.remove(C().getId(), e.id, { sendUpdates: 'none' }); n++; } catch (x) { console.warn('Agenda: ' + x.message); } delete A[c]; });
+  Object.keys(saca).forEach(function (c) { try { agSaca_(C(), A[c].e); n++; } catch (e) { console.warn('Agenda: ' + e.message); } delete A[c]; });
+  Object.keys(Q).forEach(function (c) {
+    var q = Q[c], h = huella_(JSON.stringify(q)).slice(0, 10), v = A[c]; if (v && v.h === h) return; if (Date.now() - t0 > 120000) { corto = true; return; }
+    try {
+      var ini = fechaHora_(q.f, q.h), fin = new Date(ini.getTime() + q.d * 6e4), id = v && v.e; q.x = (q.x ? q.x + '\n\n' : '') + LINK_PLATAFORMA;
+      if (!id || !agCambia_(C(), id, q, ini, fin)) id = C().createEvent(q.t, ini, fin, { guests: q.g.join(','), sendInvites: true, location: q.l, description: q.x }).getId();
+      A[c] = { e: id, h: h, f: q.f }; n++;
+    } catch (e) { corto = true; console.warn('Agenda ' + q.t + ': ' + e.message); }
+  });
+  return { n: n, corto: corto };
 }
 /* Los invitados usan Outlook: un cambio o una baja les llega solo si se manda el aviso, y eso lo hace el servicio avanzado (CalendarApp no lo manda) */
 function agEv_(cal, id) { var e; try { e = Calendar.Events.get(cal.getId(), String(id).replace(/@google\.com$/, '')); } catch (x) { if (/not ?found|404/i.test(x.message)) return null; throw x; } return !e || e.status === 'cancelled' ? null : e; }
@@ -192,7 +261,7 @@ function agenda_() {
   var hm = avMin_(), dia = hm >= 480 && hm < 1290, cols = Object.keys(AG_COL_).filter(function (k) { return dia || k === 'vis' || k === 'reu'; });
   var conf; if (!cada_('agenda', 0.2)) return; var L = {}, hay = false; cols.forEach(function (k) { L[k] = cambios_(AG_COL_[k]); if (L[k].length || _camb[AG_COL_[k]].hoy) hay = true; }); var conEnc = dia && cada_('agendaEnc', 1);
   if (!hay && !conEnc) { cols.forEach(function (k) { visto_(AG_COL_[k]); }); return; }
-  var A = {}; try { A = JSON.parse(doc_(pedir_(base_() + 'tkdatos/agenda')).j || '{}'); } catch (e) { if (!/NOT_FOUND|not found/i.test(e.message)) throw e; } var antes = JSON.stringify(A), hoy = avHoy_(), Q = {}, saca = {};
+  var A = agLee_(), antes = JSON.stringify(A), hoy = avHoy_(), Q = {}, saca = {};
   Object.keys(A).forEach(function (c) { if (A[c].f < hoy) delete A[c]; });   // lo que ya pasó queda en el calendario, pero no se sigue
   cols.forEach(function (k) {
     var esta = {}; L[k].forEach(function (x) { esta[x.id] = 1; var o = agQuiero_(k, x); Object.keys(o).forEach(function (c) { Q[c] = o[c]; }); Object.keys(A).forEach(function (c) { if (c.split(':')[0] === k && c.split(':')[1] === x.id && !o[c]) saca[c] = 1; }); });
@@ -200,19 +269,11 @@ function agenda_() {
   });
   if (conEnc) { var E = agEncuentros_(); if (E) { Object.keys(E).forEach(function (c) { Q[c] = E[c]; }); Object.keys(A).forEach(function (c) { if (/^enc:/.test(c) && !E[c]) saca[c] = 1; }); } }
   conf = doc_(pedir_(base_() + 'ajustes/gestion')); if (conf.calNo) { cols.forEach(function (k) { visto_(AG_COL_[k]); }); return; }
-  var cal = null, n = 0, t0 = Date.now(); function C() { return cal || (cal = calAg_()); }
-  /* firmas que se llegaron a agendar: se sacan de este calendario sin mandarle otro mail a nadie */
-  Object.keys(A).filter(function (c) { return /^fir:/.test(c); }).forEach(function (c) { try { var e = agEv_(C(), A[c].e); if (e) Calendar.Events.remove(C().getId(), e.id, { sendUpdates: 'none' }); n++; } catch (x) { console.warn('Agenda: ' + x.message); } delete A[c]; });
-  Object.keys(saca).forEach(function (c) { try { agSaca_(C(), A[c].e); n++; } catch (e) { console.warn('Agenda: ' + e.message); } delete A[c]; });
-  var corto = false; Object.keys(Q).forEach(function (c) {
-    var q = Q[c], h = huella_(JSON.stringify(q)).slice(0, 10), v = A[c]; if (v && v.h === h) return; if (Date.now() - t0 > 120000) { corto = true; return; }
-    try {
-      var ini = fechaHora_(q.f, q.h), fin = new Date(ini.getTime() + q.d * 6e4), id = v && v.e; q.x = (q.x ? q.x + '\n\n' : '') + LINK_PLATAFORMA;
-      if (!id || !agCambia_(C(), id, q, ini, fin)) id = C().createEvent(q.t, ini, fin, { guests: q.g.join(','), sendInvites: true, location: q.l, description: q.x }).getId();
-      A[c] = { e: id, h: h, f: q.f }; n++;
-    } catch (e) { corto = true; console.warn('Agenda ' + q.t + ': ' + e.message); }
-  });
-  if (JSON.stringify(A) !== antes) pedir_(base_() + 'tkdatos/agenda', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify(A) }, t: { stringValue: new Date().toISOString() } } }) });
+  var r = agAplica_(A, Q, saca), n = r.n, corto = r.corto, V = {};
+  /* las invitaciones a los clientes: las visitas que cambiaron y, una vez por día, las que se borraron */
+  (L.vis || []).forEach(function (x) { V[x.id] = 1; try { n += visInvita_(A, x.id, visCliente_(x)); } catch (e) { corto = true; console.warn('Invitación: ' + e.message); } });
+  if (L.vis && _camb.actividad.hoy) Object.keys(A).filter(function (c) { return /^cli:/.test(c) && !V[c.slice(4)]; }).forEach(function (c) { try { n += visInvita_(A, c.slice(4), null); } catch (e) { corto = true; console.warn('Invitación: ' + e.message); } });
+  agGuarda_(A, antes);
   if (!corto) cols.forEach(function (k) { visto_(AG_COL_[k]); }); else if (conEnc) avPr_().deleteProperty('cada_agendaEnc');
   if (n) console.log('Agenda: ' + n + ' cambios · ' + Object.keys(A).length + ' eventos por venir');
 }

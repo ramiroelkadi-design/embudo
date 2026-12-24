@@ -11,7 +11,7 @@
   /* lo que la tarea automática tiene que hacer ya: lo mira cada minuto */
   function colaPon(o) {
     var db = tfDb(); if (!db || (window.ASE_MODE && !aseLive())) return Promise.resolve(false); var id = uid() + Date.now().toString(36);
-    return db.collection('cola').doc(id).set(JSON.parse(JSON.stringify(Object.assign({ t: new Date().toISOString() }, o)))).then(function () { return true; }, function (e) { console.warn('cola', e && e.code); return false; });
+    return db.collection('cola').doc(id).set(JSON.parse(JSON.stringify(Object.assign({ t: new Date().toISOString() }, o)))).then(function () { return true; }, function (e) { console.warn('cola', o.k, e && e.code); return false; });
   }
   function robPide(c, callado) {
     var f = c.rbE || c.rbNo || (c.tkMal || []).length ? carSet(c, { rbE: '', rbNo: 0, tkMal: [] }) : Promise.resolve();

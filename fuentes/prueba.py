@@ -49,6 +49,15 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-24zvis', t: 'Las visitas y el negocio de cada asesor', items: [
+    ['La visita, desde la consulta', 'El asesor toca «Visita» en la consulta, en la ficha de la persona o en la captación. La agenda o, si ya fue, anota qué le pareció.'],
+    ['Con invitación al calendario', 'Al asesor le llega en un minuto. Si el cliente tiene mail, le sale una invitación a nombre del asesor, con la dirección, el día y la hora. Las respuestas le llegan al asesor.'],
+    ['Queda en la propiedad', 'Al abrir una captación ves cuántas visitas tuvo y, en «Ver quiénes», quién fue y qué le pareció.'],
+    ['Negocio y reunión, en una sola pantalla', 'En la ficha de cada asesor: cómo viene en el año, sus captaciones una por una, cuántas reuniones y visitas necesita para cerrar, de dónde salen sus oportunidades y cómo va su base.'],
+    ['Los acuerdos, siempre al costado', 'Recorrés los temas y con «Acordar» sumás lo que haya que hacer. El asesor lo ve en su Inicio. «Imprimir» arma el PDF.'],
+    ['De dónde sale cada oportunidad', 'Al cargarla se elige si vino de su base, de un recomendado, de un aviso o de la guardia. Así se ve qué le trae más negocio a cada uno.'],
+    ['Los datos de los asesores, con tu Excel', 'En Asesores, «Completar con Excel» compara la planilla de la oficina con cada perfil y carga lo que falta: DNI, CUIT, fechas y domicilio. Lo distinto lo elegís vos.']
+    ] },
     { id: '2026-12-24zmer', t: 'Noticias y datos que llegan solos', items: [
     ['Algo para compartir, casi todos los días', 'De lunes a sábado, los asesores encuentran en «Para tus redes» noticias, un consejo o algo de la zona, con la placa y el texto listos. En ⋯ → «Noticias y datos del mercado» los ves y ocultás los que no te gusten.'],
     ['Los números del mes', 'Cerca del 27 llegan el m², los alquileres y las escrituras, con sus fuentes. Te aparecen en Inicio: los mirás, guardás y salen en la reunión, los informes y las placas.'],
@@ -95,7 +104,7 @@ rep("var NOVEDADES = [","""var NOVEDADES = [
     ['Horas y gastos', 'En cada captación: el tiempo que lleva, los gastos y lo que le queda si la vende. Las horas se calculan con las visitas, las consultas y los informes que ya están en la plataforma, y se pueden corregir.'],
     ['Los gastos', 'Los cargos de la cuenta corriente entran solos. El cartel, las redes o lo que pagó por su cuenta lo suma él.'],
     ['Cuánto vale su hora', 'Lo que quiere ganar en el año más sus gastos, dividido las horas que trabaja. Con eso ve lo que le cuesta cada visita o cada tasación. Está en «Mi negocio».'],
-    ['Vos también lo ves', 'En la ficha de cada asesor, en «Negocio»: en qué propiedades pone su tiempo y cuánto le dejaron las que vendió.'],
+    ['Vos también lo ves', 'En la ficha de cada asesor, en «Negocio y reunión» → «Su hora»: en qué propiedades pone su tiempo y cuánto le dejaron las que vendió.'],
     ['Qué ven los asesores', 'En ⋯ hay un lugar nuevo con todas las funciones que se habilitan. Esta y la base de relaciones arrancan apagadas.']
     ] },
     { id: '2026-12-23zrel', t: 'Base de relaciones de los asesores', items: [

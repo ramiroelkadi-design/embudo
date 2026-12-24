@@ -108,41 +108,13 @@
     var n = pri(v.quien), d = dayDiff(v.fecha), dia = d === 0 ? 'hoy' : d === 1 ? 'mañana' : 'el ' + indDia(v.fecha).toLowerCase(), M = window.ASE_MODE, yo = M ? aseName(M.asesorId) : v.ase ? aseName(v.ase) : meName();
     return 'Hola' + (n ? ' ' + n : '') + (que === 'conf' ? ', te confirmo la visita de ' + dia + ' a las ' + v.hora + ' en ' + v.prop + '. ¡Te espero!' : ', soy ' + yo + ', de Coldwell Banker Juntos. Quedamos ' + dia + ' a las ' + v.hora + ' en ' + v.prop + '. Si te surge algo, avisame por acá.');
   }
-  function visForm(aid, x, prev) {
-    if (!diaPuede()) return; prev = prev || {}; var hoy = todayStr(), ahora = new Date(), M = window.ASE_MODE, L = capsDe(aid);
-    var f = el('input', { type: 'date', value: prev.fecha && prev.fecha >= hoy ? prev.fecha : ahora.getHours() >= 18 ? addDaysStr(hoy, 1) : hoy, min: hoy }), dias = el('div', { class: 'onb-chips', role: 'group', 'aria-label': 'Día' }), HS = []; for (var h = 9; h <= 20; h++) { HS.push(pad(h) + ':00'); if (h < 20) HS.push(pad(h) + ':30'); }
-    var hr = el('select', { 'data-nosearch': '1', 'aria-label': 'Hora' }, HS.map(function (q) { return el('option', { value: q, text: q }); })); hr.value = prev.hora || (HS.filter(function (q) { return +q.slice(0, 2) > ahora.getHours() + 1; })[0] || '11:00');
-    function pinta() { dias.replaceChildren.apply(dias, [0, 1, 2, 3, 4, 5, 6].map(function (i) { var d = addDaysStr(hoy, i); return el('button', { type: 'button', class: 'chip' + (f.value === d ? ' on' : ''), text: i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : diaCorto(d), onclick: function () { f.value = d; pinta(); } }); })); } pinta(); f.addEventListener('change', pinta);
-    var tid0 = prev.tid || (x && x.tid) || '', ps = el('select', { 'aria-label': 'Propiedad' }, [el('option', { value: '', text: 'Elegí la propiedad' })].concat(L.map(function (p) { return el('option', { value: p.tid, text: dirCorta(p.dir || p.titulo || '') }); }), [el('option', { value: 'otra', text: 'Otra dirección…' })])), po = el('input', { type: 'text', placeholder: 'Dirección', value: prev.prop || (x && x.d ? dirCorta(x.d) : '') }), pof = fld('Dirección', po);
-    ps.value = L.some(function (p) { return +p.tid === +tid0; }) ? tid0 : po.value || !L.length ? 'otra' : L.length === 1 ? L[0].tid : ''; function pv() { pof.hidden = ps.value !== 'otra'; } pv(); ps.addEventListener('change', pv);
-    var q = el('input', { type: 'text', value: prev.quien || (x ? (consNombre(x) === 'Sin nombre' ? '' : consNombre(x)) : ''), placeholder: 'Nombre' }), t = el('input', { type: 'tel', value: prev.tel || (x && x.t) || '', placeholder: 'Celular' }), msg = el('p', { class: 'hint err', hidden: true });
-    function guarda() {
-      var p = L.filter(function (y) { return String(y.tid) === ps.value; })[0], prop = p ? dirCorta(p.dir || p.titulo || '') : ps.value === 'otra' ? po.value.trim() : '';
-      if (!prop) { msg.textContent = 'Elegí la propiedad.'; msg.hidden = false; return null; }
-      var v = { tipo: 'visita', ase: aid, fecha: f.value || hoy, hora: hr.value, prop: prop, tid: p ? +p.tid : null, quien: q.value.trim(), tel: t.value.trim(), res: 'pend', cons: x ? x.id : prev.cons || '', consDoc: x ? x.doc : prev.consDoc || '', nota: prev.nota || '', conf: '' }; if (prev.opo) v.opo = prev.opo;
-      var vid = prev.id || gNewId('actividad'); if (prev.id) gUpd('actividad', vid, v); else gSet('actividad', vid, Object.assign(v, { creado: new Date().toISOString(), creadoPor: meNameSafe() }));
-      if (x) segAnota(x, 'v', '', true); try { opoVisHook(gGet('actividad', vid)); } catch (e) { console.error(e); }
-      closeModal(true); toast('Visita agendada para ' + (dayDiff(v.fecha) === 0 ? 'hoy' : dayDiff(v.fecha) === 1 ? 'mañana' : 'el ' + indDia(v.fecha).toLowerCase()) + ' a las ' + v.hora + '. ' + (M ? 'Te llega al calendario.' : '')); diaRepinta(); return v;
-    }
-    var wa = el('a', { class: 'btn primary', href: '#', target: '_blank', rel: 'noopener', onclick: function (ev) { var v = guarda(); if (!v) { ev.preventDefault(); return; } var u = waLink(v.tel, visMsg(v)); if (u) ev.currentTarget.setAttribute('href', u); else ev.preventDefault(); } }, icon('chat', 17), 'Guardar y avisarle');
-    showModal(prev.id ? 'Cambiar la visita' : 'Agendar una visita', el('div', { class: 'field vis-f' }, dias, el('div', { class: 'grid' }, fld('Día', f), fld('Hora', hr)), fld('Propiedad', ps), pof, el('div', { class: 'grid' }, fld('Quién va', q), fld('Teléfono', t)), msg),
-      [el('button', { type: 'button', class: 'btn', text: 'Solo guardar', onclick: guarda }), wa]);
-  }
-  function visRes(v) {
-    if (!diaPuede()) return; var ta = el('input', { type: 'text', placeholder: 'Un comentario, si querés', value: '' });
-    function pon(r) {
-      var antes = { res: v.res || 'pend', nota: v.nota || '' }; gUpd('actividad', v.id, { res: r, nota: ta.value.trim() || v.nota || '', resEl: isoLoc() }); var vq = null; try { vq = opoVisHook(gGet('actividad', v.id) || v, r); } catch (e) { console.error(e); } closeModal(true);
-      var x = v.cons && consAll().filter(function (c) { return c.id === v.cons && c.doc === v.consDoc; })[0]; if (x) consGuarda(x, r === 'no' ? { p: '' } : { p: addDaysStr(todayStr(), r === 'susp' ? 1 : 2) });
-      undoToast(r === 'susp' ? 'Anotado. Te lo recordamos mañana para reprogramarla.' : 'Anotado. Va al informe del propietario.', function () { gUpd('actividad', v.id, antes); if (vq) vq(); diaRepinta(); }); diaRepinta();
-    }
-    showModal('¿Cómo salió la visita?', el('div', { class: 'field' }, el('p', { class: 'sm', text: [v.quien || 'Sin nombre', v.prop, (haceD(v.fecha) ? indDia(v.fecha) + ' ' : 'hoy ') + v.hora].filter(Boolean).join(' · ') }), el('div', { class: 'vis-r' }, [['int', 'Le gustó', 'ok'], ['caro', 'Le pareció cara', 'today'], ['no', 'No es lo que busca', 'muted'], ['oferta', 'Va a ofertar', 'ok'], ['susp', 'No se hizo', 'late']].map(function (r) { return el('button', { type: 'button', class: 'vis-b ' + r[2], text: r[1], onclick: function () { pon(r[0]); } }); })), ta), [el('button', { type: 'button', class: 'btn ghost', text: 'Después', onclick: function () { closeModal(null); } })]);
-  }
+  /* la ventana (agendar, anotar, contar cómo salió) está en 41_visitas.js */
   /* las visitas agendadas que todavía no se hicieron no cuentan como hechas */
   actDe = (function (o) { return function (aid, tipo) { var L = o.apply(this, arguments); return tipo === 'visita' ? L.filter(function (v) { return !v.hora || visHechas([v]).length; }) : L; }; })(actDe);
 
   /* ----- seguimiento de cada consulta: a los 3, 10 y 30 días -----
      Las marcas van con la consulta (s): c = contactos [[cuándo, qué]], p = cuándo volver, e = 'n' no va más.
-     w le escribió · l lo llamó · h hablaron · s no contestó · v agendó visita · y ya le respondió por otro lado */
+     w le escribió · l lo llamó · h hablaron · s no contestó · v agendó visita · f la visitó · y ya le respondió por otro lado */
   var SEG_DESDE = '2026-12-21T00:00';
   function segC(x) { return ((x.mi && x.mi.c) || []).filter(function (c) { return c[0] >= x.f; }); }
   function segUlt(x) { var c = segC(x); return c.length ? c[c.length - 1] : null; }
@@ -164,7 +136,7 @@
   function segPospone(x, dias) { consGuarda(x, { p: addDaysStr(todayStr(), dias), c: segC(x).length ? x.mi.c : ((x.mi && x.mi.c) || []).concat([[isoLoc(), 'z']]) }); diaRepinta(); }
   function segFrase(x) {
     var u = segUlt(x), d = x.d ? dirPub(x.d) : '', cp = x.tid ? capPorTid(x.tid) : null, ido = cp && cp.estado === 'baja';
-    var t = u && u[1] !== 'z' ? ({ w: 'Le escribiste ', l: 'Lo llamaste ', h: 'Hablaron ', s: 'No contestó ', v: 'Agendaron visita ', y: 'Le respondiste ' }[u[1]] || 'Contacto ') + haceTx(haceD(u[0])) : 'Consultó ' + haceTx(haceD(x.f)); return t + (d ? ' por ' + d : '') + (ido ? '. Ya no está publicada: ofrecele otra' : '');
+    var t = u && u[1] !== 'z' ? ({ w: 'Le escribiste ', l: 'Lo llamaste ', h: 'Hablaron ', s: 'No contestó ', v: 'Agendaron visita ', f: 'La visitó ', y: 'Le respondiste ' }[u[1]] || 'Contacto ') + haceTx(haceD(u[0])) : 'Consultó ' + haceTx(haceD(x.f)); return t + (d ? ' por ' + d : '') + (ido ? '. Ya no está publicada: ofrecele otra' : '');
   }
   function capParecidas(p, L, n) {
     var v = capVenta(p), op = v ? 'v' : 'a', o0 = v || (p.ops || [])[0]; if (!o0 || !o0.precio) return []; var p0 = toUSD(o0.precio, o0.mon);
@@ -313,7 +285,7 @@
   function perfilFalta(a) { var d = diaDe(a.id).perfil || {}, F = []; if (!a.tel && !d.tel) F.push('teléfono'); if (!a.nacimiento && !d.nacimiento) F.push('cumpleaños'); if (!a.foto && !d.foto) F.push('foto'); return F; }
   function perfilForm(a) {
     if (!diaPuede()) return; var d = Object.assign({}, diaDe(a.id).perfil || {}), foto = d.foto || a.foto || '';
-    var tel = el('input', { type: 'tel', value: a.tel || d.tel || '', placeholder: '11 5555 5555' }), nac = el('input', { type: 'date', value: a.nacimiento || d.nacimiento || '' }), con = el('input', { type: 'date', value: a.contrato || d.contrato || '' }), im = el('span', { class: 'pf-i' }), fi = el('input', { type: 'file', accept: 'image/*', hidden: true });
+    var tel = el('input', { type: 'tel', value: a.tel || d.tel || '', placeholder: '11 5555 5555' }), nac = el('input', { type: 'date', max: todayStr(), value: a.nacimiento || d.nacimiento || '' }), con = el('input', { type: 'date', value: a.contrato || d.contrato || '' }), im = el('span', { class: 'pf-i' }), fi = el('input', { type: 'file', accept: 'image/*', hidden: true });
     function pf() { im.replaceChildren(foto ? el('img', { src: foto, alt: 'Tu foto' }) : icon('user', 34)); } pf();
     fi.addEventListener('change', async function () { var f = fi.files[0]; fi.value = ''; if (!f) return; try { foto = await perfilRecorta(f); pf(); } catch (e) { toast('No se pudo leer esa foto. Probá con otra.', { kind: 'error' }); } });
     showModal('Tus datos', el('div', { class: 'field' }, el('div', { class: 'pf-f' }, im, el('div', {}, el('button', { type: 'button', class: 'btn sm-btn', text: foto ? 'Cambiar la foto' : 'Subir una foto', onclick: function () { fi.click(); } }), el('span', { class: 'sm', text: 'Sale en tus informes y en la oficina.' })), fi), fld('Celular', tel), el('div', { class: 'grid' }, fld('Cumpleaños', nac), fld('Último contrato firmado', con, 'Si no te acordás, dejalo vacío.'))),
@@ -404,7 +376,8 @@
     var wa = x.t ? waLink(x.t, segMsg(x)) : null, tel = String(x.t || '').replace(/[^\d+]/g, ''), cp = x.tid ? capPorTid(x.tid) : null, m = Math.round((Date.now() - new Date(x.f)) / 6e4);
     return el('div', { class: 'dia-c' }, el('div', { class: 'dia-ct' }, cp && cp.foto ? el('img', { src: cp.foto, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : null, el('div', {}, el('div', { class: 'dia-ch' }, el('b', { text: consNombre(x) }), el('span', { class: 'sm', text: m < 60 ? 'hace ' + Math.max(1, m) + ' min' : consFecha(x.f).replace(/^Hoy /, '') })), el('span', { class: 'sm', text: [x.d ? dirPub(x.d) : [x.ty, x.z].filter(Boolean).join(' en '), cp ? capPrecioTxt(cp) : '', cpNom(x.p[0])].filter(Boolean).join(' · ') }), x.msg ? el('span', { class: 'cs-msg', text: '«' + x.msg + '»' }) : null)),
       el('div', { class: 'dia-a' }, wa ? el('a', { class: 'btn primary', href: wa, target: '_blank', rel: 'noopener', onclick: function () { if (diaPuede()) setTimeout(function () { segAnota(x, 'w'); }, 50); } }, icon('chat', 17), 'WhatsApp') : x.m ? el('a', { class: 'btn primary', href: 'mailto:' + x.m + '?subject=' + encodeURIComponent('Tu consulta' + (x.d ? ' de ' + dirPub(x.d) : '')) + '&body=' + encodeURIComponent(consMsg(x)), onclick: function () { if (diaPuede()) setTimeout(function () { segAnota(x, 'w'); }, 50); } }, icon('mail', 17), 'Mail') : null,
-        tel ? el('a', { class: 'btn', href: 'tel:' + tel, onclick: function () { if (diaPuede()) setTimeout(function () { segAnota(x, 'l'); }, 50); } }, icon('phone', 16), 'Llamar') : null,
+        window.ASE_MODE ? visBoton(x, window.ASE_MODE.asesorId) : null,
+        tel ? el('a', { class: 'btn icon', href: 'tel:' + tel, title: 'Llamar ' + telLee(x.t), 'aria-label': 'Llamar a ' + consNombre(x), onclick: function () { if (diaPuede()) setTimeout(function () { segAnota(x, 'l'); }, 50); } }, icon('phone', 17)) : null,
         el('button', { type: 'button', class: 'btn icon', title: 'Ya le respondí', 'aria-label': 'Ya le respondí a ' + consNombre(x), onclick: function () { if (diaPuede()) segAnota(x, 'y'); } }, icon('check', 18))));
   }
   function usdC(v) { return usdK(v).replace(',0 mil', ' mil'); }
@@ -484,9 +457,10 @@
       var cp = x.tid ? capPorTid(x.tid) : null, mn = n.querySelector('.cs-main'), ac = n.querySelector('.cs-acts'), vivo = !window.ASE_MODE || aseLive();
       var f = el('span', { class: 'cs-foto' + (cp && cp.foto ? '' : ' ph') }, cp && cp.foto ? el('img', { src: cp.foto, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : icon('home', 18)); mn.before(f); n.classList.add('cf');
       var u = segUlt(x), e = segFin(x); if (e || (u && u[1] !== 'z')) { var tg = n.querySelector('.cs-tags'); if (tg) tg.append(el('span', { class: 'tag ' + (e ? 'muted' : 'ok'), text: e ? 'No va más' : segFrase(x).replace(/ por .*$/, '').replace(/\. Ya no.*$/, '') })); }
+      var va = visDeCons(x, window.ASE_MODE ? window.ASE_MODE.asesorId : consK(x))[0]; if (va) { var ve = visEst(va), tv = n.querySelector('.cs-tags'); tv && tv.before(el('span', { class: 'tag cs-vis ' + ve[0], text: ve[1] })); }
       if (window.ASE_MODE && ac && vivo) {
         ac.querySelectorAll('a[href^="https://wa.me"]').forEach(function (a) { a.setAttribute('href', waLink(x.t, segMsg(x))); a.addEventListener('click', function () { if (x.f >= SEG_DESDE) setTimeout(function () { segAnota(x, 'w'); }, 50); }); }); ac.querySelectorAll('a[href^="tel:"]').forEach(function (a) { a.addEventListener('click', function () { if (x.f >= SEG_DESDE) setTimeout(function () { segAnota(x, 'l'); }, 50); }); });
-        ac.prepend(el('button', { type: 'button', class: 'btn icon sm-btn', title: 'Agendar una visita', 'aria-label': 'Agendar una visita con ' + consNombre(x), onclick: function () { visForm(window.ASE_MODE.asesorId, x); } }, icon('calendar', 16)));
+        ac.prepend(visBoton(x, window.ASE_MODE.asesorId, 'sm-btn'));
       }
     } catch (er) {}
     return n;
@@ -497,7 +471,7 @@
     try {
       if (p.estado === 'baja') return n; var aid = capAse(p) || (window.ASE_MODE && window.ASE_MODE.asesorId) || '', i = vtoInfo(aid, p), mn = n.querySelector('.g-cap-main'); if (!mn) return n;
       var vs = visResumen(visDe('', p.tid)), T = []; if (i && i.d <= 30) T.push(el('span', { class: 'tag ' + (i.d <= 5 ? 'late' : 'warn'), text: i.txt })); if (vs) T.push(el('span', { class: 'sm', text: vs })); if (T.length) mn.append(el('span', { class: 'row-wrap cap-vto' }, T));
-      if (window.ASE_MODE) mn.append(el('span', { class: 'row-wrap cap-ac' }, el('button', { type: 'button', class: 'linkbtn', text: 'Informe al propietario', onclick: function (ev) { ev.stopPropagation(); infForm(aid, p); } }), el('button', { type: 'button', class: 'linkbtn', text: vtoDe(aid, p.tid) ? 'Cambiar vencimiento' : 'Cargar vencimiento', onclick: function (ev) { ev.stopPropagation(); vtoForm(aid, p); } })));
+      if (window.ASE_MODE) mn.append(el('span', { class: 'row-wrap cap-ac' }, el('button', { type: 'button', class: 'linkbtn', text: visDe(aid, p.tid).length ? 'Visitas (' + visDe(aid, p.tid).length + ')' : 'Sumar una visita', onclick: function (ev) { ev.stopPropagation(); if (visDe(aid, p.tid).length) visLista(aid, p); else visForm(aid, null, { tid: p.tid, prop: dirCorta(p.dir || p.titulo || '') }); } }), el('button', { type: 'button', class: 'linkbtn', text: 'Informe al propietario', onclick: function (ev) { ev.stopPropagation(); infForm(aid, p); } }), el('button', { type: 'button', class: 'linkbtn', text: vtoDe(aid, p.tid) ? 'Cambiar vencimiento' : 'Cargar vencimiento', onclick: function (ev) { ev.stopPropagation(); vtoForm(aid, p); } })));
     } catch (e) {}
     return n;
   }; })(capRow);

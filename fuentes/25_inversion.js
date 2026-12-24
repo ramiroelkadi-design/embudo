@@ -168,17 +168,12 @@
       vivo ? el('div', { class: 'row-wrap' }, MV.sin.length ? el('button', { type: 'button', class: 'btn sm-btn', text: MV.sin.length === 1 ? 'Hay 1 cargo sin propiedad' : 'Hay ' + MV.sin.length + ' cargos sin propiedad', onclick: function () { invSueltos(aid); } }) : null, el('button', { type: 'button', class: 'btn sm-btn ghost', text: 'Cuánto lleva cada cosa', onclick: function () { invTiempos(aid); } })) : null);
   }
   /* en «Mi negocio»: la cuenta de la hora, dicha en una frase, y lo que cuesta cada cosa */
-  function invCuenta(a, vos) {
+  function invCuenta(a, vos, corta) {
     var H = invHora(a.id); if (!H.v) return null; var tu = vos ? 'tu' : 'su';
-    return el('div', { class: 'inv-h' }, el('p', { class: 'neg-lead' }, el('b', { text: cap(tu) + ' hora tiene que dejar ' + invU(H.v) + '. ' }), (H.de === 'meta' ? usd(Math.round(H.d)) + ' que ' + (vos ? 'querés' : 'quiere') + ' ganar en el año' : usd(Math.round(H.d)) + ' de comisión en el año (' + tu + ' objetivo de ' + usd(H.ob) + ' por ' + tu + ' ' + Math.round(H.sp * 100) + '%)') + (H.g ? ', más ' + usd(Math.round(H.g)) + ' de gastos' : '') + ', dividido ' + fmtN(H.h) + ' horas de trabajo.' + (H.puso ? '' : ' Son 40 horas por semana durante 46 semanas y sin contar gastos: ' + (vos ? 'cargá los tuyos para afinarlo.' : 'falta que cargue los suyos.'))),
+    return el('div', { class: 'inv-h' }, el('p', { class: 'neg-lead' }, corta ? 'Sale de ' : el('b', { text: cap(tu) + ' hora tiene que dejar ' + invU(H.v) + '. ' }), (H.de === 'meta' ? usd(Math.round(H.d)) + ' que ' + (vos ? 'querés' : 'quiere') + ' ganar en el año' : usd(Math.round(H.d)) + ' de comisión en el año (' + tu + ' objetivo de ' + usd(H.ob) + ' por ' + tu + ' ' + Math.round(H.sp * 100) + '%)') + (H.g ? ', más ' + usd(Math.round(H.g)) + ' de gastos' : '') + ', dividido ' + fmtN(H.h) + ' horas de trabajo.' + (H.puso ? '' : ' Son 40 horas por semana durante 46 semanas y sin contar gastos: ' + (vos ? 'cargá los tuyos para afinarlo.' : 'falta que cargue los suyos.'))),
       el('div', { class: 'row-wrap inv-ch' }, [['vis', 'Una visita'], ['tas', 'Una tasación'], ['cap', 'Captar y publicar'], ['con', 'Contestar una consulta'], ['inf', 'Un informe al propietario']].map(function (x) { return el('span', { class: 'chip' }, x[1] + ' ', el('b', { text: invU(invMin(a.id, x[0]) / 60 * H.v) })); })));
   }
-  aseNegTab = (function (o) { return function (a) {
-    var r = o.apply(this, arguments); try {
-      var vos = !!window.ASE_MODE; if (vos && !invAseOn()) return r; var S = Array.prototype.slice.call(document.querySelectorAll('#gpBody .g-pane.neg > section')), h = S.filter(function (x) { var t = x.querySelector('.g-sec-h'); return t && /^Cuánto vale (tu|su) hora/.test(t.textContent); })[0], c = invCuenta(a, vos), i = invSec(a);
-      if (h && c) h.querySelector('.g-sec-h').after(c); if (i) { if (h) h.after(i); else document.querySelector('#gpBody .g-pane.neg').append(i); }
-    } catch (e) { console.error(e); } return r;
-  }; })(aseNegTab);
+  /* lo usa «Mi negocio» (42_negocio.js), en «Tu hora» */
   /* cuántos informes le mandó a cada propietario: antes quedaba solo la fecha del último */
   diaPon = (function (o) { return function (aid, k, t, v) {
     if (k === 'inf' && v && v.f && v.n == null) { var x = (diaDe(aid).inf || {})[t], n = x ? +x.n || 1 : 0; v = Object.assign({}, v, { n: !x ? 1 : v.f < x.f ? Math.max(1, n - 1) : v.f === x.f ? n : n + 1 }); } return o.call(this, aid, k, t, v);

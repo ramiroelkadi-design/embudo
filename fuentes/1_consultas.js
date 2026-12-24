@@ -206,11 +206,11 @@
       gC.prop || gC.por ? el('button', { type: 'button', class: 'chip on', onclick: function () { gC.por = ''; set('prop', ''); } }, 'Quitar filtro: ' + (gC.prop ? dirCorta((cp0 && (cp0.dir || cp0.titulo)) || gC.prop) : gC.por) + ' ×') : null);
     var vis = L.slice(0, gC.n);
     box.append(el('div', { class: 'tk-top' }, dSel, el('p', { class: 'sm', text: 'Entran solas desde Tokko, en un minuto o dos.' + (ofi ? ' Cada una es del asesor de la propiedad.' : '') })),
-      ofi ? capSinCard(repinta) : null,
-      kp, el('div', { class: 'g-cap-ch' }, c1, c2));
+      ofi ? capSinCard(repinta) : null, ofi ? kp : null, ofi ? el('div', { class: 'g-cap-ch' }, c1, c2) : null);
     if (porAse) box.append(porAse);
     box.append(tools, vis.length ? el('div', { class: 'cs-list' }, vis.map(function (x) { return consFila(x, ofi); })) : el('p', { class: 'hint', text: 'No hay consultas con ese filtro.' }));
     if (L.length > vis.length) box.append(el('button', { type: 'button', class: 'btn ghost', text: 'Ver más (' + (L.length - vis.length) + ')', onclick: function () { gC.n += 60; repinta(); } }));
+    if (!ofi) box.append(el('h3', { class: 'cs-num', text: 'Los números' }), kp, el('div', { class: 'g-cap-ch' }, c1, c2));   /* al asesor le interesan las personas: los números van después */
     return box;
   }
 
