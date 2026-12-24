@@ -169,7 +169,7 @@ function agQuiero_(k, x) {
   return O;
 }
 function agEncuentros_() {
-  var O = {}, hoy = avHoy_(), ind; try { ind = doc_(pedir_(base_() + 'planes/induccion')); } catch (e) { return null; } var G = (ind.grupos || []).filter(function (g) { return (g.fechas || []).length === 12 && g.fechas[11] >= hoy; }); if (!G.length) return O;
+  var O = {}, hoy = avHoy_(), ind; try { ind = doc_(pedir_(base_() + 'planes/induccion')); } catch (e) { return null; } var G = (ind.grupos || []).filter(function (g) { return !g.sinCal && (g.fechas || []).length === 12 && g.fechas[11] >= hoy; }); if (!G.length) return O;   // sinCal: ya los agendaron a mano, quedan solo en la plataforma
   var C = buscar_('candidatos', [['estado', '=', 'se-suma']]), dom = 'Oficina de Olivos'; try { dom = doc_(pedir_(base_() + 'ajustes/gestion')).domicilio || dom; } catch (e) {}
   G.forEach(function (g) {
     var M = C.filter(function (c) { return c.obGrupo === g.id && c.obTipo !== 'exp' && c.obRes !== 'abandono' && c.obRes !== 'off'; }).map(function (c) { var a = asesLista_().filter(function (y) { return y.activo !== false && normTxt_(y.nombre) === normTxt_(c.nombre); })[0]; return String((a && (a.mail || a.email)) || c.email || '').trim().toLowerCase(); }).filter(function (m) { return /@/.test(m); }); if (!M.length) return;
