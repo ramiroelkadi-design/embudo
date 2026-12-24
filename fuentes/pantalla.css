@@ -126,3 +126,5 @@ dialog#modal.wide.rd-d { width: min(980px, calc(100% - 24px)); } .rd-w { display
 .ci-d { display: grid; gap: 8px; } .ci-d .if-d { padding-left: 0; } .ci-d .if-d .ci-d { margin-top: 10px; } .ci-1 { display: grid; grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 12px; align-items: center; } .ci-1 .check { margin: 0; } .ci-1 input[type=text] { width: 100%; max-width: 220px; }
 .ci-a { display: flex; flex-wrap: wrap; gap: 8px; } .ci-l { display: grid; gap: 8px; }
 @media (max-width: 480px) { .ci-1 { grid-template-columns: minmax(0, 150px) minmax(0, 1fr); } }
+/* cómo se cuenta el uso */
+.uso-c { margin-top: 14px; } .uso-c ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--ink2, var(--ink)); }

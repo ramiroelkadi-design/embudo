@@ -90,8 +90,6 @@ rep("el('span', { class: 'ago', text: t ? 'Última nota ' + ago(t) : '' }),","el
 # el formato de los carteles no se mete en las etiquetas
 rep("\n.warn { margin: 0; padding: 8px 10px;","\n.warn:where(:not(.tag)) { margin: 0; padding: 8px 10px;")
 rep("el('select', { 'aria-label': 'Año' }","el('select', { class: 'btn', 'aria-label': 'Año' }")
-rep("captaciones: 'Captaciones' };","captaciones: 'Captaciones', buzonKeys: 'Botón de portales', cargas: 'Propiedades: cargas y cambios', cararch: 'Propiedades: fotos', consultas: 'Consultas: notas', dia: 'Seguimientos y visitas', dispositivos: 'Avisos en el celular', duenos: 'Dueños directos', relaciones: 'Base de relaciones', cola: 'Pase a Tokko' }; window.__usoNom = ACC;")
-rep("map(function (k) { return k + ' (' + p.acc[k] + ')'; })","map(function (k) { return ((window.__usoNom || {})[k] || k) + ' (' + p.acc[k] + ')'; })")
 # los avisos repetidos no son una pestaña: van al lado de la aclaración de los totales
 rep("      tabs.append(b);\n","")
 rep("el('button', { type: 'button', class: 'chip' + (gF.capDup ? ' on' : ''), 'aria-pressed': String(!!gF.capDup), title: 'La misma propiedad","el('button', { type: 'button', class: 'linkish', 'aria-pressed': String(!!gF.capDup), title: 'La misma propiedad")
@@ -190,7 +188,8 @@ rep(ancla, mod+ancla)
 rep("var GEST_V = ['res', 'cie', 'ase', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];","var GEST_V = ['res', 'cie', 'doc', 'ase', 'rel', 'cc', 'cap', 'tas', 'gua', 'inm', 'ayu'];")
 rep("    else if (gOpen.tab === 'con') aseConTab(a);\n","    else if (gOpen.tab === 'con') aseConTab(a);\n    else if (gOpen.tab === 'doc') aseDocTab(a);\n    else if (gOpen.tab === 'rel') aseRelTab(a);\n    else if (gOpen.tab === 'red') aseRedTab(a);\n")
 rep(".concat(['Escritura', 'Crédito', 'Boleto'].map(function (x) { return el('option', { value: x, text: x }); }))",".concat(DOC_F.map(function (x) { return el('option', { value: x[0], text: x[1] }); }))")
-rep("cola: 'Pase a Tokko' }; window.__usoNom = ACC;","cola: 'Pase a Tokko', papeles: 'Documentos', modelos: 'Modelos de documentos' }; window.__usoNom = ACC;")
+# «Uso de la plataforma»: el registro y la pantalla son nuevos (37_uso.js), en el mismo lugar
+i=s.index(" /* ===================== Uso de la plataforma por los asesores (solo lo ve el dueño) ===================== */"); j=s.index("gRenderView = (function (o) { return function () { if (view === 'uso')"); s=s[:i]+open(S+'37_uso.js',encoding='utf-8').read()+s[j:]
 # el set() de la base ignoraba {merge:true}: sin esto, sumar un dato pisaría el documento entero
 rep("      set: function (d) { try { if (window.__usoAcc) window.__usoAcc(r.path); } catch (e) {} return fb.setDoc(r, d); },","      set: function (d, o) { try { if (window.__usoAcc) window.__usoAcc(r.path); } catch (e) {} return o && o.merge ? fb.setDoc(r, d, { merge: true }) : fb.setDoc(r, d); },")
 # el perfil se actualiza solo desde la oficina: si el asesor está cargando una propiedad, no lo saca de ahí
@@ -280,6 +279,10 @@ if os.path.exists(S+'extras.py'): exec(open(S+'extras.py',encoding='utf-8').read
 # el flyer del cierre, apenas se guarda o se confirma
 rep("    toast('Cierre guardado: ' + usd(o.brutoUSD) + ' de comisión bruta.');","    toast('Cierre guardado: ' + usd(o.brutoUSD) + ' de comisión bruta.', o.borrador ? {} : { ms: 14000, action: { label: 'Armar el flyer', fn: function () { cieVentana(id); } } });")
 rep("function go() { set(f); toast('Cierre confirmado: ya suma a la facturación.'); }","function go() { set(f); toast('Cierre confirmado: ya suma a la facturación.', c ? { ms: 14000, action: { label: 'Armar el flyer', fn: function () { cieVentana(c.id); } } } : {}); }")
+# fechas guardadas con hora de Greenwich: después de las 21 mostraban el día siguiente. «Ayer» va por día de calendario, no por 24 horas
+rep("  function dmy(s) { if (!s) return ''; var p = ","  function dmy(s) { if (!s) return ''; if (/T.*Z$/.test(s)) s = dayStr(new Date(s)); var p = ")
+rep("if (h < 24) return 'hace ' + Math.round(h) + ' h'; var d = Math.round(h / 24);","if (h < 24) return 'hace ' + Math.round(h) + ' h'; var d = haceD(t);")
+for _c in ("dmy(String(t.creado || '').slice(0, 10))","dmy(x.t.slice(0, 10))"): assert s.count(_c); s=s.replace(_c,_c.replace("String(","",1).replace(").slice(0, 10))",")") if 'String' in _c else "dmy(x.t)")
 if os.path.exists(S+'ayuda_nueva.py'): exec(open(S+'ayuda_nueva.py',encoding='utf-8').read())
 exec(open(S+'prueba.py',encoding='utf-8').read())
 import hashlib

@@ -25,7 +25,7 @@
     return gW(db.collection('dia').doc(aid).set(JSON.parse(JSON.stringify(f)), { merge: true }));
   }
   function isoLoc(d) { d = d || new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); }
-  function haceD(f) { return -dayDiff(String(f).slice(0, 10)); }
+  function haceD(f) { return -dayDiff(/T.*Z$/.test(f) ? dayStr(new Date(f)) : String(f).slice(0, 10)); }
   function haceTx(n) { return n <= 0 ? 'hoy' : n === 1 ? 'ayer' : 'hace ' + n + ' días'; }
   /* el nombre para saludar: sin «Sr.» ni «Familia», y nada si en Tokko dice «Propietario» o «Dueño» */
   function pri(n) {
