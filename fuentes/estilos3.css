@@ -335,6 +335,8 @@ dialog#modal.wide.doc-w { width: min(800px, calc(100% - 24px)); }
 body.yendo #gview, body.yendo #gpBody, body.yendo #board, body.yendo #onb, body.yendo #cal { opacity: .45; }
 .vbtn, .btn, .chip, .pst [role=tab], .ofi-nav button { touch-action: manipulation; }
 /* los renglones que todavía no se ven no gastan tiempo hasta que uno llega con el dedo */
-#gview .g-cap-list > .cap-f, #gview .g-cap-list > .g-cap, .cs-list > * { content-visibility: auto; contain-intrinsic-size: auto 92px; }
+#gview .g-cap-list > .cap-f, #gview .g-cap-list > .g-cap { content-visibility: auto; contain-intrinsic-size: auto 92px; }
 .board .col > .card { content-visibility: auto; contain-intrinsic-size: auto 118px; }
-@media (max-width: 899px) { table.t-cards > tbody > tr { content-visibility: auto; contain-intrinsic-size: auto 130px; } }
+@media (max-width: 899px) { #gview table.t-cards > tbody > tr { content-visibility: auto; contain-intrinsic-size: auto 130px; } }
+/* las novedades se cierran sin tener que bajar hasta el final */
+dialog#modal:has(.nov) .modal-actions, dialog#modal:has(.nva) .modal-actions { position: sticky; bottom: 0; z-index: 2; background: var(--surface); margin: 0 -18px -18px; padding: 12px 18px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }

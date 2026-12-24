@@ -116,12 +116,14 @@
   function piPide(k) { PIN.q[k] = 1; piArma(60); }
   function piArma(ms) { if (PIN.t) return; var aire = PIN.ult ? Math.max(200, Math.min(2500, PIN.ms * 3)) : 0; PIN.t = setTimeout(piDibuja, Math.max(ms, PIN.ult + aire - performance.now())); }
   function piDibuja() {
-    PIN.t = 0; if (modalAb()) { PIN.esp = 1; return; }
+    PIN.t = 0; if (modalAb()) { PIN.esp = 1; if (window.ASE_MODE && (PIN.q.ficha || PIN.q.lado)) { PIN.on = 1; PAS.C = null; try { aseSideSync(); } catch (e) { console.error(e); } finally { PIN.on = 0; } delete PIN.q.lado; } return; }   /* el menú de al lado sí se pone al día */
     var t0 = performance.now(), q; if (t0 - PIN.toq < 250 && PIN.pos++ < 8) { piArma(250); return; }
     PIN.pos = 0; q = PIN.q; PIN.q = {}; PIN.H = {}; PAS.C = null; PIN.on = 1;
-    try { if (q.todo) gRefresh(); if (q.render) render(); if (q.vista) gRenderView(); if (q.ficha) gFill(); if (q.lado && !PIN.H.lado) aseSideSync(); if (q.hoja) refreshSheet(); } catch (e) { console.error(e); } finally { PIN.on = 0; }
+    try { if (q.todo) gRefresh(); if (q.render) render(); if (q.vista) gRenderView(); if (q.ficha) { if (escribiendo()) gDirty = true; else gFill(); } if (q.lado && !PIN.H.lado) aseSideSync(); if (q.hoja) refreshSheet(); } catch (e) { console.error(e); } finally { PIN.on = 0; }
     PIN.ult = performance.now(); PIN.ms = PIN.ult - t0; trasPintar(function () { PIN.ult = performance.now(); PIN.ms = Math.min(1500, PIN.ult - t0); });
   }
+  /* con el cursor en un campo de la ficha no se vuelve a dibujar: se hace al salir del campo */
+  function escribiendo() { var a = document.activeElement, g = $('#gp'); return !!(a && g && !g.hidden && g.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|radio|button|file)$/.test(a.type)); }
   function piEnv(k, o, rep) { return function () {
     if (window.__llega && !PIN.on) { piPide(k); return; }
     if (PIN.on) { if (PIN.H[k] && !rep) return; PIN.H[k] = 1; return o.apply(this, arguments); }
@@ -129,6 +131,12 @@
   }; }
   gRefresh = piEnv('todo', gRefresh); render = piEnv('render', render); gRenderView = piEnv('vista', gRenderView); gFill = piEnv('ficha', gFill); aseSideSync = piEnv('lado', aseSideSync, 1); refreshSheet = piEnv('hoja', refreshSheet, 1);
   gRefreshS = function () { piPide('todo'); };
+  /* lo que llegaba con una ventana abierta se perdía hasta el próximo cambio: ahora se dibuja al cerrarla */
+  tasAseRefreshSafe = function () { try { if (window.__llega && !PIN.on) { piPide('ficha'); return; } if (modalAb()) { PIN.q.ficha = 1; PIN.esp = 1; return; } gFill(); } catch (e) {} };
+  /* en las novedades el foco va al título: marcado en el primer enlace parecía que había algo para tocar */
+  function focoTit() { var t = $('#modalTitle'); t.tabIndex = -1; t.style.outline = 'none'; t.focus({ preventScroll: true }); }
+  novShow = (function (o) { return function () { var r = o.apply(this, arguments); focoTit(); return r; }; })(novShow);
+  novMira = (function (o) { return function () { var r = o.apply(this, arguments); focoTit(); return r; }; })(novMira);
   (function () { var d = document.getElementById('modal'); if (d) d.addEventListener('close', function () { if (!PIN.esp) return; trasPintar(function () { if (!PIN.esp || modalAb()) return; PIN.esp = 0; piArma(40); }); }); })();
 
   /* ===================== 3 · lo que no se ve, en los ratos libres ===================== */
