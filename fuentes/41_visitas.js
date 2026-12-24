@@ -34,7 +34,7 @@
 
   /* ----- la ventana ----- */
   function visForm(aid, x, prev, modo) {
-    if (!diaPuede()) return; prev = prev || {}; var M = window.ASE_MODE, hoy = todayStr(), L = capsDe(aid), ed = !!prev.id, dada = !!prev.res && prev.res !== 'pend';
+    prev = prev || {}; var M = window.ASE_MODE, hoy = todayStr(), L = capsDe(aid), ed = !!prev.id, dada = !!prev.res && prev.res !== 'pend';
     var S = { m: modo || (ed && (dada || !prev.hora) ? 'fue' : 'va'), res: dada ? prev.res : '', x: x || null, otro: false }, acc = null;
     var F = { va: !dada && prev.fecha >= hoy ? prev.fecha : new Date().getHours() >= 18 ? addDaysStr(hoy, 1) : hoy, fue: prev.fecha && prev.fecha <= hoy ? prev.fecha : hoy };
     function campo(t, v, ph, o) { return el('input', Object.assign({ type: t, value: v || '', placeholder: ph || '', autocomplete: 'off' }, o || {})); }
@@ -75,6 +75,7 @@
     ps.addEventListener('change', function () { pof.hidden = ps.value !== 'otra'; sugiere(); }); q.addEventListener('input', sugiere); t.addEventListener('input', function () { sugiere(); acciones(); });
     function mal(tx, n) { msg.textContent = tx; msg.hidden = false; if (n) try { n.focus(); } catch (e) {} return null; }
     function guarda() {
+      if (!diaPuede()) return null; /* la vista previa muestra la ventana, pero no guarda */
       var p = prop(), a = S.m === 'va', x1 = S.x, vid = prev.id || gNewId('actividad'), con = a && !!M && inv.checked, d; if (!p) { S.otro = true; ver(); return mal('Elegí la propiedad.', ps); }
       if (a && new Date(F.va + 'T' + hr.value) < new Date(Date.now() - 9e5)) return mal('Esa hora ya pasó. Elegí otra, o marcá «Ya la visitó».', hr); if (!a && F.fue > hoy) return mal('Esa fecha todavía no llegó.', null); if (con && !visMailOk(m.value)) return mal('Revisá el mail para poder invitarlo, o sacale la marca.', m);
       d = { tipo: 'visita', ase: aid, fecha: F[S.m], hora: a ? hr.value : prev.hora || '', prop: p.d, dir: p.dir, tid: p.tid, quien: q.value.trim(), tel: t.value.trim(), mail: m.value.trim(), res: a ? 'pend' : S.res || 'fue', nota: nota.value.trim(), cons: x1 ? x1.id : prev.cons || '', consDoc: x1 ? x1.doc : prev.consDoc || '', conf: a && prev.conf && prev.fecha === F.va && prev.hora === hr.value ? prev.conf : '', inv: con ? 1 : 0, yo: aseName(aid), yoT: (gGet('asesores', aid) || {}).tel || (diaDe(aid).perfil || {}).tel || '', url: (p.p && p.p.url) || '', foto: (p.p && /^https:/.test(p.p.foto || '') && p.p.foto) || '' }; if (prev.opo) d.opo = prev.opo; if (!a) d.resEl = isoLoc();
@@ -92,6 +93,7 @@
   }
   /* la que se cancela queda como «No se hizo» (y le avisa a quien estaba invitado); la que ya fue, se borra */
   function visSaca(v) {
+    if (!diaPuede()) return;
     var p = clone(v), id = v.id, pend = visPend(v); delete p.id; closeModal(null);
     if (pend) visAgenda(id, gUpd('actividad', id, { res: 'susp', resEl: isoLoc() })); else { visAgenda(id); gDel('actividad', id); } diaRepinta(); /* el pedido se acepta solo si la visita existe: para borrarla va antes */
     undoToast(pend ? 'Visita cancelada.' + (v.inv && !window.PRUEBA ? ' Le avisamos por mail a ' + (pri(v.quien) || 'quien iba') + '.' : '') : 'Visita borrada.', function () { visAgenda(id, pend ? gUpd('actividad', id, { res: 'pend', resEl: '' }) : gSet('actividad', id, p)); diaRepinta(); });

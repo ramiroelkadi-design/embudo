@@ -460,8 +460,8 @@
       var va = visDeCons(x, window.ASE_MODE ? window.ASE_MODE.asesorId : consK(x))[0]; if (va) { var ve = visEst(va), tv = n.querySelector('.cs-tags'); tv && tv.before(el('span', { class: 'tag cs-vis ' + ve[0], text: ve[1] })); }
       if (window.ASE_MODE && ac && vivo) {
         ac.querySelectorAll('a[href^="https://wa.me"]').forEach(function (a) { a.setAttribute('href', waLink(x.t, segMsg(x))); a.addEventListener('click', function () { if (x.f >= SEG_DESDE) setTimeout(function () { segAnota(x, 'w'); }, 50); }); }); ac.querySelectorAll('a[href^="tel:"]').forEach(function (a) { a.addEventListener('click', function () { if (x.f >= SEG_DESDE) setTimeout(function () { segAnota(x, 'l'); }, 50); }); });
-        ac.prepend(visBoton(x, window.ASE_MODE.asesorId, 'sm-btn'));
       }
+      if (window.ASE_MODE && ac) ac.prepend(visBoton(x, window.ASE_MODE.asesorId, 'sm-btn'));
     } catch (er) {}
     return n;
   }; })(consFila);
