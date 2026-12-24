@@ -243,6 +243,8 @@ await debe('el cliente avisa que fue a Google', true, opi(resp(), (id) => cambia
 await debe('el cliente borra', false, opi(null, (id) => sacar('nadie', id))); await debe('el cliente crea una', false, () => poner('nadie', 'opiniones/' + K + 'e', { ase: 'a1', estado: 'p' }));
 await debe('el asesor elige la frase para publicar', true, opi(resp(), (id) => cambiar('ana', id, { xp: 'Muy buena atención', gr: '2026-12-24' })));
 await debe('el asesor le cambia lo que escribió', false, opi(resp(), (id) => cambiar('ana', id, resp({ x: 'Otra cosa' })))); await debe('el asesor la hace pasar por propia', false, opi(resp({ e: 1 }), (id) => cambiar('ana', id, { via: 'wa' })));
+await debe('el asesor contesta por el cliente como si fuera el link', false, opi(null, (id) => cambiar('ana', id, { r: resp().r }))); await debe('el asesor contesta por el cliente y se lo adjudica', false, opi(null, (id) => cambiar('ana', id, Object.assign({ gr: 'x' }, resp()))));
+await debe('el asesor carga lo que le contestó por WhatsApp', true, opi(null, (id) => cambiar('ana', id, Object.assign({ via: 'wa' }, resp()))));
 await debe('el asesor borra la que mandó un cliente', false, opi(resp({ e: 1 }), (id) => sacar('ana', id))); await debe('el asesor cancela un pedido', true, opi(null, (id) => sacar('ana', id)));
 await debe('el asesor corrige una que cargó él', true, opi(Object.assign({ via: 'wa' }, resp()), (id) => cambiar('ana', id, resp({ x: 'Con la coma' })))); await debe('otro asesor la toca', false, opi(resp(), (id) => cambiar('beto', id, { xp: 'x' })));
 await debe('la oficina la ve y la oculta', true, opi(resp(), (id) => cambiar('oficina', id, { oc: 1 })));

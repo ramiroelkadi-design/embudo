@@ -273,7 +273,7 @@ service cloud.firestore {
       allow list: if esAsesor() && antes().ase == miAsesorId();
       allow create: if esAsesor() && k.size() >= 20 && ahora().ase == miAsesorId() && (!('r' in ahora()) || deMano(ahora()));
       allow update: if esAsesor() && antes().ase == miAsesorId() && ahora().ase == miAsesorId()
-        && (!ahora().diff(antes()).affectedKeys().hasAny(['r', 'via']) || !('r' in antes()) || deMano(antes()));
+        && (!ahora().diff(antes()).affectedKeys().hasAny(['r', 'via']) || ((!('r' in antes()) || deMano(antes())) && (!('r' in ahora()) || deMano(ahora()))));
       allow delete: if esAsesor() && antes().ase == miAsesorId() && (!('r' in antes()) || deMano(antes()));
     }
     // LA TARJETA QUE VE EL CLIENTE al abrir ese link: nombre, foto y el link de Google. Nada más.
