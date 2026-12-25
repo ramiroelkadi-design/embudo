@@ -1,6 +1,30 @@
 {
-  "hecho": "2026-12-24",
+  "hecho": "2026-12-25",
   "ideas": [
+    {
+      "i": "261225-1", "f": "2026-12-25", "k": "noticia", "e": "Mercado",
+      "t": "En la Ciudad se firmaron 6.438 compraventas en noviembre, 22,7% más que hace un año",
+      "c": "Con hipoteca fueron 1.102, contra 737 en noviembre de 2025.",
+      "x": "En noviembre se firmaron 6.438 escrituras de compraventa en la Ciudad, 22,7% más que un año antes. Con hipoteca fueron 1.102, casi 50% más. En lo que va del año la foto es más pareja: el total está casi igual que en 2025 y las hipotecas, 25,5% abajo.\n\nSi pensás en vender, es un buen dato, pero lo que define es tu barrio y el precio de salida. Contame dónde está tu propiedad y la vemos con números de la zona.",
+      "h": ["Mercado Inmobiliario", "Vender Tu Casa", "Buenos Aires"],
+      "s": "La Nación", "u": "https://www.lanacion.com.ar/propiedades/casas-y-departamentos/las-ventas-de-propiedades-resisten-noviembre-fue-el-cuarto-mejor-de-los-ultimos-29-anos-nid23122026/", "n": "2026-12-23"
+    },
+    {
+      "i": "261225-2", "f": "2026-12-25", "k": "pregunta", "e": "Para comprar",
+      "t": "¿Qué mirar en la primera visita a una propiedad?",
+      "c": "Lo que se pinta se arregla fácil. La luz, el ruido y la humedad, no tanto.",
+      "x": "En la primera visita es fácil quedarse con los muebles y la pintura. Prestale atención a lo que cuesta más cambiar:\n\n• La luz: preguntá hacia dónde da y a qué hora entra el sol.\n• El ruido: abrí las ventanas y quedate un minuto en silencio.\n• La humedad: mirá techos, zócalos y detrás de los placares.\n• El agua: abrí las canillas y fijate la presión.\n\nSi te gustó, volvé en otro horario. ¿Estás buscando? Escribime y te paso opciones.",
+      "h": ["Comprar Casa", "Consejos Inmobiliarios"],
+      "s": "", "u": "", "n": ""
+    },
+    {
+      "i": "261225-3", "f": "2026-12-25", "k": "zona", "e": "Martínez",
+      "t": "Volvió el paseo nocturno en bici junto al Hipódromo de San Isidro",
+      "c": "Miércoles y viernes de 20:30 a 23, en Unidad Nacional, entre Fleming y Santa Fe.",
+      "x": "Los miércoles y viernes, de 20:30 a 23, la avenida de la Unidad Nacional se cierra a los autos entre Fleming y Santa Fe, en Martínez. Se puede andar en bici o en rollers, correr o caminar, y hay juegos para los chicos. Si llueve, no se hace. En las fechas de fiestas, confirmalo antes de ir.\n\nUn barrio también se conoce así, caminándolo de noche. Si te gustaría vivir por la zona, contame qué buscás y te aviso cuando aparezca algo.",
+      "h": ["Martínez", "San Isidro", "Zona Norte"],
+      "s": "Que Pasa Web", "u": "https://www.quepasaweb.com.ar/verano-deporte-paseo-bicicletas-nocturno-en-san-isidro-2026-szn1/", "n": "2026-12-10"
+    },
     {
       "i": "261224-1", "f": "2026-12-24", "k": "noticia", "e": "Créditos",
       "t": "La Corte dejó firmes unos 20 fallos que bajan cuotas de créditos UVA de 2017",
