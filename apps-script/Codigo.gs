@@ -70,6 +70,16 @@ function asesLista_() {
   try { c.put('asesLista', JSON.stringify(_asL), 10800); } catch (e) { console.error(e); } return _asL;
 }
 function asesor_(id) { if (!(id in _ases)) { var x = id ? asesLista_().filter(function (a) { return a.id === id; })[0] : null; if (!x && id) { try { x = doc_(pedir_(base_() + 'asesores/' + id)); } catch (e) {} } _ases[id] = x || {}; } return _ases[id]; }
+// los que están en la inducción y la oficina todavía no habilitó: no pueden tomar guardias, así que no reciben esos avisos. Lo publica la plataforma en el portal de cada uno
+var _sinG = null;
+function sinGuardia_() {
+  if (_sinG) return _sinG; _sinG = {};
+  try {
+    var r = pedir_(base_().replace(/\/documents\/$/, '/documents:runQuery'), { method: 'post', payload: JSON.stringify({ structuredQuery: { select: { fields: [{ fieldPath: 'sinGua' }] }, from: [{ collectionId: 'portal' }], where: { fieldFilter: { field: { fieldPath: 'sinGua' }, op: 'GREATER_THAN', value: { integerValue: '0' } } } } }) });
+    (Array.isArray(r) ? r : []).forEach(function (x) { if (x.document) _sinG[x.document.name.split('/').pop()] = 1; });
+  } catch (e) { console.error(e); }
+  return _sinG;
+}
 function fechaHora_(fecha, hhmm) { return new Date(fecha + 'T' + hhmm + ':00-03:00'); }
 function dia_(fecha) { var d = fechaHora_(fecha, '12:00'); return ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'][d.getUTCDay()] + ' ' + (+fecha.slice(8)) + '/' + (+fecha.slice(5, 7)); }
 
@@ -133,13 +143,13 @@ function revisarGuardias_() {
     /* 1b) pedido de reemplazo: aviso a los demás asesores activos */
     if (g.busca && !g.buscaMail) {
       asesores_().forEach(function (x) {
-        var m2 = x.mail || x.email; if (!m2 || x.id === g.aseId || x.activo === false) return;
+        var m2 = x.mail || x.email; if (!m2 || x.id === g.aseId || x.activo === false || sinGuardia_()[x.id]) return;
         var p = x.pausa; if (p && p.desde && g.fecha >= p.desde && (!p.hasta || g.fecha <= p.hasta)) return;
         MailApp.sendEmail(m2, 'Se busca reemplazo · guardia ' + dia_(g.fecha) + ', ' + t.h,
           'Hola ' + String(x.nombre || '').split(' ')[0] + ':\n\n' + (g.nombre || 'Un asesor') + ' necesita que alguien le cubra la guardia del ' + dia_(g.fecha) + ', de ' + t.h + '.' + (g.busca.motivo ? '\nMotivo: ' + g.busca.motivo : '') +
           '\n\nSi podés, entrá a la plataforma → Guardias y tocá «Cubrir». La primera persona que la tome se queda con la guardia.\n\n' + OFICINA);
       });
-      try { pushA_(asesores_().filter(function (x) { var p = x.pausa; return x.id !== g.aseId && x.activo !== false && !(p && p.desde && g.fecha >= p.desde && (!p.hasta || g.fecha <= p.hasta)); }).map(function (x) { return { a: x.id, q: 'gua', g: 'gua' + g.id, u: 'gua', ti: 'Se busca reemplazo para una guardia', tx: dia_(g.fecha) + ', ' + t.h + '. La toma el primero que toque «Cubrir».' }; })); } catch (e) { console.error(e); }
+      try { pushA_(asesores_().filter(function (x) { var p = x.pausa; return x.id !== g.aseId && x.activo !== false && !sinGuardia_()[x.id] && !(p && p.desde && g.fecha >= p.desde && (!p.hasta || g.fecha <= p.hasta)); }).map(function (x) { return { a: x.id, q: 'gua', g: 'gua' + g.id, u: 'gua', ti: 'Se busca reemplazo para una guardia', tx: dia_(g.fecha) + ', ' + t.h + '. La toma el primero que toque «Cubrir».' }; })); } catch (e) { console.error(e); }
       marcar_(g.id, { buscaMail: new Date().toISOString() });
     }
     /* 1c) propuesta de cambio: aviso al otro asesor */
@@ -808,7 +818,7 @@ function avisoGuardias_(forzarHoy, soloAMi) {
   var hora = +Utilities.formatDate(ahora, 'America/Argentina/Buenos_Aires', 'H'), r = rangoAviso_(hoy);
   if (!r) return; if (!soloAMi && (hora < 9 || props.getProperty('avisoGuardias') === hoy)) return;
   var dias = guardiasLibres_(r.desde, r.hasta), m = avisoGuardiasHtml_(r, dias), yo = Session.getEffectiveUser().getEmail();
-  var mails = soloAMi ? [] : lista_('asesores').filter(function (a) { return a.activo !== false; }).map(function (a) { return String(a.mail || a.email || '').trim(); }).filter(function (x) { return /@/.test(x); });
+  var mails = soloAMi ? [] : lista_('asesores').filter(function (a) { return a.activo !== false && !sinGuardia_()[a.id]; }).map(function (a) { return String(a.mail || a.email || '').trim(); }).filter(function (x) { return /@/.test(x); });
   MailApp.sendEmail({ to: yo, bcc: mails.join(','), subject: (soloAMi ? '[Prueba] ' : '') + m.asunto, htmlBody: m.html, body: m.asunto + '. Anotate en ' + LINK_PLATAFORMA, name: 'Juntos Gestión' });
   if (!soloAMi) props.setProperty('avisoGuardias', hoy);
   console.log('Aviso de guardias ' + r.desde + ' a ' + r.hasta + ': ' + m.n + ' turnos libres, enviado a ' + (soloAMi ? 'vos (prueba)' : mails.length + ' asesores'));

@@ -2,7 +2,7 @@
 
 `index.html` y `prueba.js` no se escriben a mano: se arman con lo que hay acá.
 
-- `armar.py` toma `git show f5443a3:index.html` como base, le aplica los cambios y le suma los módulos (`1_consultas.js` … `39_practica.js`), los estilos (`estilos*.css`, `angosta.css`), la ayuda (`ayuda_nueva.py`) y las novedades (`prueba.py`).
+- `armar.py` toma `git show f5443a3:index.html` como base, le aplica los cambios y le suma los módulos (`1_consultas.js` … `45_guaind.js`), los estilos (`estilos*.css`, `angosta.css`), la ayuda (`ayuda_nueva.py`) y las novedades (`prueba.py`).
 - `prueba.js` es el mundo del usuario de prueba: datos inventados y lo que haría Tokko.
 - `apps-script/Comun.gs` sale de las funciones de `index.html` que se usan de los dos lados.
 - Las rutas de `armar.py` (`/home/claude/tk_src`, `/home/claude/embudo`) son las del lugar donde se arma: si cambia, se corrigen ahí.
@@ -22,3 +22,18 @@
 - Lo que dejan las tareas programadas está en la rama `datos` (`mercado.json` una vez por mes y `compartir.json` de lunes a sábado; ver su `LEEME.md`). Lo leen `merNueTrae` e `ideTrae`, en `29_mercado.js`.
 - La reunión se guarda en PDF sin pasar por la impresión (`reuPDF`, en `32_reunion.js`): cada lámina se dibuja como SVG con sus estilos. Por eso en `pantalla.css` no hay que mezclar un atajo con `var()` y otra propiedad del mismo grupo en la misma regla (`background: … var()` con `background-clip`): el navegador los devuelve vacíos.
 - La tipografía de la marca no está en el repositorio: se sube desde «Pantalla para la reunión» → «Más opciones» y queda en `tasbase/letras`. Si no está, sale con Poppins.
+- `41_visitas.js` son las visitas (`actividad`, tipo `visita`): se agendan o se anotan desde la consulta, la ficha de la persona o la captación. La invitación al cliente sale a nombre del asesor y solo si él la deja marcada (`visCliente_`, en `Avisos.gs`).
+- `42_negocio.js` es «Mi negocio» y, en la oficina, «Negocio y reunión», con los temas, las notas y los acuerdos.
+- `43_planilla.js` es «Completar con Excel», en Asesores: compara la planilla de la oficina con cada perfil y carga lo que falta. Lo distinto lo elige quien carga.
+- `44_clases.js` son las presentaciones de la inducción (`induccion/{n}`): cada asesor ve la de un encuentro cuando ese encuentro termina, según las fechas de su grupo. Las reglas miran esas mismas fechas.
+- `45_guaind.js` no deja que se anote en guardias quien está en la inducción, hasta completar los 12 encuentros o hasta que la oficina lo habilite (`candidatos/{id}.obGua`). Al asesor le viaja como `portal/{asesor}.sinGua`, y es lo que miran las reglas y la tarea automática.
+- La oficina no le escribe ni llama a los clientes de los asesores: ve todo, pero los botones de contacto están solo en el portal de cada uno (`consDeOtro`, en `1_consultas.js`). Quedan en la oficina los de las consultas sin asesor y los de «Llamados».
+
+## Para publicar un cambio
+
+1. Se edita acá, no en `index.html`, y se arma con `armar.py`.
+2. Al subir a `main`, GitHub publica solo: la página (GitHub Pages), las reglas de Firestore (`reglas-firestore.yml`), las tareas automáticas (`apps-script.yml`) y las páginas para clientes (`clientes.yml`).
+3. Una novedad que cambia lo que ve la gente lleva su línea en `NOVEDADES` (`prueba.py`) y en la Ayuda (`ayuda_nueva.py`).
+4. Cada función nueva tiene que andar también en el usuario de prueba (`prueba.js`), en celular y con las reglas de Firestore.
+
+El repositorio es público: acá no van mails, contraseñas, claves, datos de clientes ni los modelos de documentos de la oficina.

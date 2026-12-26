@@ -59,7 +59,8 @@ rep("var NOVEDADES = [","""var NOVEDADES = [
     ['Los datos de los asesores, con tu Excel', 'En Asesores, «Completar con Excel» compara la planilla de la oficina con cada perfil y carga lo que falta: DNI, CUIT, fechas y domicilio. Lo distinto lo elegís vos.'],
     ['Al cliente le escribe solo su asesor', 'En Consultas y en Oportunidades, la oficina ya no tiene los botones para escribirle o llamarlo. Ves todo igual y podés dejar notas. Si una consulta no es de nadie, los botones siguen.'],
     ['La inducción, con o sin invitaciones', 'Al poner las fechas elegís si a cada uno le llegan los encuentros al calendario o si quedan solo en la plataforma.'],
-    ['Las presentaciones, para los asesores', 'Cada asesor ve la de un encuentro cuando ese encuentro termina, nunca antes. Se suben en Onboarding, con el botón «Presentaciones».']
+    ['Las presentaciones, para los asesores', 'Cada asesor ve la de un encuentro cuando ese encuentro termina, nunca antes. Se suben en Onboarding, con el botón «Presentaciones».'],
+    ['Las guardias, después de la inducción', 'Los asesores nuevos se anotan recién cuando completan los 12 encuentros. Al que ya tiene experiencia lo habilitás con un tilde, en Guardias o en su ficha.']
     ] },
     { id: '2026-12-24zmer', t: 'Noticias y datos que llegan solos', items: [
     ['Algo para compartir, casi todos los días', 'De lunes a sábado, los asesores encuentran en «Para tus redes» noticias, un consejo o algo de la zona, con la placa y el texto listos. En ⋯ → «Noticias y datos del mercado» los ves y ocultás los que no te gusten.'],

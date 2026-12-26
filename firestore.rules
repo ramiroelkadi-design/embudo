@@ -255,15 +255,20 @@ service cloud.firestore {
         && pide().diff(resource.data).affectedKeys().hasOnly(['estado', 'actualizado', 'editor', 'editorNombre']);
     }
 
-    // GUARDIAS: los asesores ven todas y se anotan o se dan de baja solo a sí mismos.
+    // GUARDIAS: los asesores ven todas y se anotan o se dan de baja solo a sí mismos. Quien está haciendo la inducción no toma turnos ni cubre a otro
+    // hasta completar los 12 encuentros o hasta que la oficina lo habilite: cuántos le faltan lo publica la oficina en su portal (sinGua).
     match /guardias/{id} {
+      function puedeTomar() {
+        return !exists(/databases/$(database)/documents/portal/$(miAsesorId()))
+          || get(/databases/$(database)/documents/portal/$(miAsesorId())).data.get('sinGua', 0) == 0;
+      }
       allow read: if esAsesor();
-      allow create: if esAsesor() && request.resource.data.aseId == miAsesorId();
+      allow create: if esAsesor() && request.resource.data.aseId == miAsesorId() && puedeTomar();
       allow delete: if esAsesor() && resource.data.aseId == miAsesorId();
       // pedir reemplazo o proponer un cambio sobre la propia; cubrir una que busca reemplazo; aceptar un cambio propuesto
       allow update: if esAsesor() && (
         resource.data.aseId == miAsesorId()
-        || (resource.data.get('busca', null) != null && request.resource.data.aseId == miAsesorId())
+        || (resource.data.get('busca', null) != null && request.resource.data.aseId == miAsesorId() && puedeTomar())
         || (resource.data.get('cambio', null) != null
             && get(/databases/$(database)/documents/guardias/$(resource.data.cambio.conId)).data.aseId == miAsesorId()
             && request.resource.data.aseId == miAsesorId()));
