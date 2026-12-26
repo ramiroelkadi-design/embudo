@@ -104,7 +104,7 @@
     function alta(p) { return String(p.alta || p.primeraVez || '').slice(0, 10); } function tom(x, z) { return cap.filter(function (p) { return alta(p) >= x && alta(p) < z; }).length; }
     var vis = G.actividad.filter(function (v) { return v.ase === a.id && v.tipo === 'visita'; }), tas = G.tasaciones.filter(function (t) { return t.ase === a.id && (t.s || {}).dir; }), res = G.reservas.filter(function (r) { return (r.asesorIds || []).indexOf(a.id) >= 0 && yearOf(r.fecha) === y; });
     var visN = function (x, z) { return visHechas(vis.filter(function (v) { return v.fecha >= x && v.fecha < z; })).length; }, tasN = function (x, z) { return tas.filter(function (t) { var f = String(t.creado).slice(0, 10); return f >= x && f < z; }).length; }, m30 = isoDia(30).slice(0, 10), m60 = isoDia(60).slice(0, 10);
-    return { y: y, s: s, act: act, C: C, val: listingUSD(act), tom: [tom(d90, '9'), tom(d180, d90)], cons: [consCuenta(C, 30), consCuenta(C, 60, 30)], vis: [visN(m30, '9'), visN(m60, m30)], tas: [tasN(m30, '9'), tasN(m60, m30)], res: res, cae: res.filter(function (r) { return r.estado === 'caida' || r.estado === 'rechazada'; }).length };
+    return { y: y, s: s, act: act, C: C, val: listingUSD(act), tom: [tom(d90, '9'), tom(d180, d90)], cons: [consCuenta(C, 30), consCuenta(C, 60, 30)], vis: [visN(m30, '9'), visN(m60, m30)], tas: [tasN(m30, '9'), tasN(m60, m30)], res: res, nr: res.length + cReal().filter(function (c) { return yearOf(c.fecha) === y && cShare(c, a.id) && ngSinRes(c); }).length, cae: res.filter(function (r) { return r.estado === 'caida' || r.estado === 'rechazada'; }).length };
   }
   /* de qué hablar: sale de los datos. El tercero es lo que se puede acordar con un toque */
   function reuPuntos(a, D) {
