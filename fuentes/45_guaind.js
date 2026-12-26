@@ -29,7 +29,7 @@
   }
   function guaDice(c) {
     var g = c.obGua, n = guaFaltan(c), v = 12 - n, va = v ? 'Lleva ' + v + ' de 12 encuentros. ' : '';
-    return g ? 'Lo habilitó ' + (g.por || 'la oficina') + ' el ' + dmy(g.t).slice(0, 5) + ', sin esperar a los 12 encuentros.' : va + 'Se habilita solo al completar los 12.';
+    return g ? (g.por || 'La oficina') + ' le dio permiso el ' + dmy(g.t).slice(0, 5) + ', sin esperar a los 12 encuentros.' : va + 'Se habilita solo al completar los 12.';
   }
   /* en la ficha del onboarding y en la del asesor */
   function guaCampo(c) { return guaFaltan(c) ? el('div', { class: 'field gua-ca' }, el('span', { text: 'Guardias' }), guaTilde(c), el('p', { class: 'hint', text: guaDice(c) })) : null; }
