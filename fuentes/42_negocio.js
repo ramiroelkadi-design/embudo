@@ -16,7 +16,7 @@
   /* 0,33 → «1 de cada 3» · 0,67 → «2 de cada 3» · 0,04 → «1 de cada 25» */
   function ngDe(p) {
     if (!(p > 0)) return ''; if (p >= 0.97) return 'todas'; if (p < 0.095) return '1 de cada ' + Math.round(1 / p);
-    var b = null, e0 = 9; for (var d = 2; d <= 10; d++) { var n = Math.round(p * d), e = Math.abs(n / d - p) + d * 0.004; if (n >= 1 && n < d && e < e0) { b = [n, d]; e0 = e; } } return b ? b[0] + ' de cada ' + b[1] : 'casi todas';
+    var b = null, e0 = 9; for (var d = 2; d <= 10; d++) { var n = Math.round(p * d), e = Math.abs(n / d - p) + d * 0.004; if (d > 5 && d < 10 && n !== 1) continue; /* «5 de cada 7» no lo dice nadie */ if (n >= 1 && n < d && e < e0) { b = [n, d]; e0 = e; } } return b ? b[0] + ' de cada ' + b[1] : 'casi todas';
   }
   function ngN(n, u, v) { return fmtN(n) + ' ' + (n === 1 ? u : v); }
   function ngPct(x) { return Math.round(Math.abs(x) * 100) + '%'; }
