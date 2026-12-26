@@ -1,6 +1,30 @@
 {
-  "hecho": "2026-12-25",
+  "hecho": "2026-12-26",
   "ideas": [
+    {
+      "i": "261226-1", "f": "2026-12-26", "k": "noticia", "e": "Créditos",
+      "t": "Uno de cada cuatro departamentos en venta en la Ciudad se ofrece como apto crédito",
+      "c": "El 60% de la oferta que admite crédito está por debajo de los 150.000 dólares.",
+      "x": "En la Ciudad, uno de cada cuatro departamentos en venta se publica como apto crédito. Y el 60% de la oferta que admite financiamiento está por debajo de los 150.000 dólares, según datos de la plataforma Mirando.ai.\n\nSi vas a comprar con crédito, conviene saber desde el principio qué propiedades podés mirar. Y si vendés, vale la pena revisar si la tuya puede ofrecerse así, porque depende de los papeles y de lo que pida cada banco. Escribime y lo vemos.",
+      "h": ["Crédito Hipotecario", "Apto Crédito", "Buenos Aires"],
+      "s": "Perfil", "u": "https://www.perfil.com/economia/el-mercado-inmobiliario-cerro-2026-en-una-meseta-y-apuesta-al-credito-hipotecario-para-reactivar-las-ventas-en-2027-ajwGv9K7V74S", "n": "2026-12-26"
+    },
+    {
+      "i": "261226-2", "f": "2026-12-26", "k": "consejo", "e": "Para vender",
+      "t": "Cómo preparar tu casa para las fotos sin gastar de más",
+      "c": "Ordenar, despejar y dejar entrar la luz cambia mucho una foto.",
+      "x": "Casi siempre, la primera visita a tu casa es por las fotos. Para prepararla no hace falta una reforma:\n\n• Despejá la mesada, la mesa y las mesas de luz.\n• Guardá imanes, papeles y fotos familiares.\n• Abrí cortinas y persianas, y cambiá las lámparas quemadas.\n• En el baño, bajá la tapa y sacá los productos de la ducha.\n\nLa idea es que se vea el espacio, sin esconder lo que haya que arreglar. ¿Estás por vender? Escribime y la recorremos juntos.",
+      "h": ["Vender Tu Casa", "Consejos Inmobiliarios", "Fotos"],
+      "s": "", "u": "", "n": ""
+    },
+    {
+      "i": "261226-3", "f": "2026-12-26", "k": "zona", "e": "San Isidro",
+      "t": "Hoy hay música en vivo y gratis junto al río, en el Puerto de San Isidro",
+      "c": "Sábado 26, de 14:30 a 20, en Primera Junta 1100, en el Bajo.",
+      "x": "Este sábado 26, de 14:30 a 20, hay un festival al aire libre en el Puerto de San Isidro, en Primera Junta 1100. Tocan varias bandas y también hay expositores de arte, vinilos y cafetería. La entrada es gratis. Si el tiempo está inestable, confirmá antes de salir.\n\nEs una linda excusa para recorrer el Bajo y conocerlo con tiempo. Si te gustaría vivir cerca del río, contame qué buscás y te paso opciones.",
+      "h": ["San Isidro", "Bajo De San Isidro", "Zona Norte"],
+      "s": "Que Pasa Web", "u": "https://www.quepasaweb.com.ar/agenda-cultural-de-zona-norte-sabado-26-de-diciembre-agzn/", "n": "2026-12-24"
+    },
     {
       "i": "261225-1", "f": "2026-12-25", "k": "noticia", "e": "Mercado",
       "t": "En la Ciudad se firmaron 6.438 compraventas en noviembre, 22,7% más que hace un año",
