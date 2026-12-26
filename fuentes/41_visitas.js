@@ -3,13 +3,20 @@
      informe al propietario, en la ficha de quien busca y en Mi negocio.
      Al asesor le llega al calendario. Si el cliente tiene mail y el asesor lo deja marcado, la tarea automática (Avisos.gs) le manda la invitación a
      nombre del asesor, y las respuestas le llegan al asesor. Desde la oficina no se lo invita ni se le escribe: el cliente es del asesor.
-     actividad/{id} { tipo: 'visita', ase, fecha, hora, prop, dir, tid, quien, tel, mail, inv: 1, res, nota, cons, consDoc, opo, conf, url, foto, yo, yoT }
+     actividad/{id} { tipo: 'visita', op: 'venta' | 'alquiler', ase, fecha, hora, prop, dir, tid, quien, tel, mail, inv: 1, res, nota, cons, consDoc, opo, conf, url, foto, yo, yoT }
        dir  con la localidad, para el mapa · yo, yoT  cómo firma el asesor y su celular · invT  cuándo salió la invitación (lo anota la tarea) */
   ACT_T.visita.res.fue = 'Todavía no dijo qué le pareció';
   var VIS_R = [['int', 'Le gustó', 'ok'], ['caro', 'Le pareció cara', 'today'], ['no', 'No es lo que busca', 'muted'], ['oferta', 'Va a ofertar', 'ok']];
   function visMailOk(m) { return /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[a-z]{2,}$/i.test(String(m || '').trim()); }
   /* para el mapa: calle y altura, sin piso ni departamento, con la localidad */
   function visDir(d, loc) { d = dirLimpia(d).split(/\s+Piso\s|\s·\s|\s+Departamento\s/i)[0].trim(); loc = String(loc || '').trim(); return d + (loc && norm(d).indexOf(norm(loc)) < 0 ? ', ' + loc : ''); }
+  /* venta o alquiler: queda anotado en la visita. En las de antes sale de la propiedad o de lo que busca la persona; si no se sabe, vacío (y cuenta como venta) */
+  function visOpP(p) { var o = (p && p.ops) || [], v = o.some(function (x) { return /venta/i.test(x.op); }), a = o.some(function (x) { return /alq|temp/i.test(x.op); }); return v && !a ? 'venta' : a && !v ? 'alquiler' : ''; }
+  function visOpT(aid, tel) {
+    var k = relTelK(tel), B = unaVez('visOpT', function () { var B = {}; G.actividad.forEach(function (b) { if (b.tipo !== 'busqueda') return; var t = relTelK(b.tel); if (!t) return; t = b.ase + '|' + t; var o = b.op === 'alquiler' ? 'alquiler' : 'venta'; B[t] = B[t] && B[t] !== o ? '?' : o; }); return B; });
+    return (k && (B[aid + '|' + k] || '').replace('?', '')) || '';
+  }
+  function visOp(v) { return v.op || visOpP(v.tid ? capPorTid(v.tid) : null) || visOpT(v.ase, v.tel); }
   function visQuien(v) { var n = String(v.quien || '').trim(); return n || telLee(v.tel) || 'Sin nombre'; }
   function visOrd(a, b) { var x = a.fecha + (a.hora || '12:00'), y = b.fecha + (b.hora || '12:00'); return x < y ? 1 : x > y ? -1 : 0; }
 
@@ -68,17 +75,20 @@
     var ops = el('div', { class: 'vis-r', role: 'group', 'aria-label': 'Qué le pareció' }), nota = campo('text', prev.nota, 'Un comentario, si querés', { 'aria-label': 'Comentario' });
     function opina() { ops.replaceChildren.apply(ops, VIS_R.concat([['fue', 'Todavía no me dijo', 'muted']]).map(function (r) { var on = S.res === r[0] || (r[0] === 'oferta' && S.res === 'ofertó'); return el('button', { type: 'button', class: 'vis-b ' + r[2] + (on ? ' on' : ''), 'aria-pressed': String(on), onclick: function () { S.res = r[0]; opina(); msg.hidden = true; } }, on ? icon('check', 16) : null, r[1]); })); }
     var modos = el('div', { class: 'vis-m', role: 'radiogroup', 'aria-label': 'Qué querés anotar' }), va = el('div', { class: 'vis-p' }, preg('¿A qué hora?', hr), cal), fue = el('div', { class: 'vis-p' }, preg('¿Qué le pareció?', ops), nota), dq = el('span'), quien = el('div', {}, res, datos);
+    /* si la propiedad está en venta y en alquiler, o no es una de las suyas, se pregunta: las estadísticas van por separado */
+    var opq = el('div'); function opDe() { var p = prop() || {}; return S.op || prev.op || visOpP(p.p) || visOpT(aid, t.value) || (S.x && S.x.op ? (/alq|temp/i.test(S.x.op) ? 'alquiler' : 'venta') : ''); }
+    function pideOp() { var p = prop(), si = !!p && !(prev.op || visOpP(p.p) || visOpT(aid, t.value) || (S.x && S.x.op)); opq.hidden = !si; if (si) opq.replaceChildren(preg('¿Es por una venta o por un alquiler?', relChips([['venta', 'Venta'], ['alquiler', 'Alquiler']], function () { return S.op || 'venta'; }, function (k) { S.op = k; }))); }
     function ver() {
       var a = S.m === 'va'; modos.replaceChildren.apply(modos, [['va', 'Va a ir', 'calendar'], ['fue', 'Ya la visitó', 'check']].map(function (o) { return el('button', { type: 'button', role: 'radio', 'aria-checked': String(S.m === o[0]), class: S.m === o[0] ? 'on' : '', onclick: function () { S.m = o[0]; lib = false; msg.hidden = true; ver(); } }, icon(o[2], 17), o[1]); }));
-      res.hidden = !sabe || S.otro; datos.hidden = sabe && !S.otro; if (!res.hidden) resumen(); pof.hidden = ps.value !== 'otra'; va.hidden = !a; fue.hidden = a; dq.textContent = a ? '¿Qué día?' : '¿Cuándo fue?'; cuando(); invita(); opina(); if (!datos.hidden) sugiere(); if (acc) acciones();
+      res.hidden = !sabe || S.otro; datos.hidden = sabe && !S.otro; if (!res.hidden) resumen(); pof.hidden = ps.value !== 'otra'; va.hidden = !a; fue.hidden = a; dq.textContent = a ? '¿Qué día?' : '¿Cuándo fue?'; cuando(); invita(); opina(); pideOp(); if (!datos.hidden) sugiere(); if (acc) acciones();
     }
-    ps.addEventListener('change', function () { pof.hidden = ps.value !== 'otra'; sugiere(); }); q.addEventListener('input', sugiere); t.addEventListener('input', function () { sugiere(); acciones(); });
+    ps.addEventListener('change', function () { pof.hidden = ps.value !== 'otra'; sugiere(); pideOp(); }); po.addEventListener('change', pideOp); q.addEventListener('input', sugiere); t.addEventListener('input', function () { sugiere(); acciones(); });
     function mal(tx, n) { msg.textContent = tx; msg.hidden = false; if (n) try { n.focus(); } catch (e) {} return null; }
     function guarda() {
       if (!diaPuede()) return null; /* la vista previa muestra la ventana, pero no guarda */
       var p = prop(), a = S.m === 'va', x1 = S.x, vid = prev.id || gNewId('actividad'), con = a && !!M && inv.checked, d; if (!p) { S.otro = true; ver(); return mal('Elegí la propiedad.', ps); }
       if (a && new Date(F.va + 'T' + hr.value) < new Date(Date.now() - 9e5)) return mal('Esa hora ya pasó. Elegí otra, o marcá «Ya la visitó».', hr); if (!a && F.fue > hoy) return mal('Esa fecha todavía no llegó.', null); if (con && !visMailOk(m.value)) return mal('Revisá el mail para poder invitarlo, o sacale la marca.', m);
-      d = { tipo: 'visita', ase: aid, fecha: F[S.m], hora: a ? hr.value : prev.hora || '', prop: p.d, dir: p.dir, tid: p.tid, quien: q.value.trim(), tel: t.value.trim(), mail: m.value.trim(), res: a ? 'pend' : S.res || 'fue', nota: nota.value.trim(), cons: x1 ? x1.id : prev.cons || '', consDoc: x1 ? x1.doc : prev.consDoc || '', conf: a && prev.conf && prev.fecha === F.va && prev.hora === hr.value ? prev.conf : '', inv: con ? 1 : 0, yo: aseName(aid), yoT: (gGet('asesores', aid) || {}).tel || (diaDe(aid).perfil || {}).tel || '', url: (p.p && p.p.url) || '', foto: (p.p && /^https:/.test(p.p.foto || '') && p.p.foto) || '' }; if (prev.opo) d.opo = prev.opo; if (!a) d.resEl = isoLoc();
+      d = { tipo: 'visita', op: opDe() || 'venta', ase: aid, fecha: F[S.m], hora: a ? hr.value : prev.hora || '', prop: p.d, dir: p.dir, tid: p.tid, quien: q.value.trim(), tel: t.value.trim(), mail: m.value.trim(), res: a ? 'pend' : S.res || 'fue', nota: nota.value.trim(), cons: x1 ? x1.id : prev.cons || '', consDoc: x1 ? x1.doc : prev.consDoc || '', conf: a && prev.conf && prev.fecha === F.va && prev.hora === hr.value ? prev.conf : '', inv: con ? 1 : 0, yo: aseName(aid), yoT: (gGet('asesores', aid) || {}).tel || (diaDe(aid).perfil || {}).tel || '', url: (p.p && p.p.url) || '', foto: (p.p && /^https:/.test(p.p.foto || '') && p.p.foto) || '' }; if (prev.opo) d.opo = prev.opo; if (!a) d.resEl = isoLoc();
       var w = ed ? gUpd('actividad', vid, d) : gSet('actividad', vid, Object.assign(d, { creado: new Date().toISOString(), creadoPor: meNameSafe() }));
       if (x1 && x1.id && x1.doc) segAnota(x1, a ? 'v' : 'f', a ? null : d.res === 'no' ? '' : addDaysStr(hoy, 2), true); else if (!a && !ed) visSigue(d, d.res);
       try { opoVisHook(gGet('actividad', vid), a ? '' : d.res); } catch (e) { console.error(e); }
@@ -88,7 +98,7 @@
       acc = true; var a = S.m === 'va', wa = a && M && relTelK(t.value) ? el('a', { class: 'btn primary', href: '#', target: '_blank', rel: 'noopener', onclick: function (ev) { var v = guarda(), u = v && waLink(v.tel, visMsg(v)); if (u) ev.currentTarget.setAttribute('href', u); else ev.preventDefault(); } }, icon('chat', 17), 'Guardar y avisarle') : null;
       var B = [ed ? el('button', { type: 'button', class: 'btn danger', text: visPend(prev) ? 'Se canceló' : 'Borrar', onclick: function () { visSaca(prev); } }) : el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }), el('button', { type: 'button', class: 'btn' + (wa ? '' : ' primary'), text: wa ? 'Solo guardar' : 'Guardar', onclick: guarda }), wa].filter(Boolean), A = $('#modalActions'); if (A && $('#modal').open) A.replaceChildren.apply(A, B); return B;
     }
-    var cj = el('div', { class: 'field vis-f rel-qt', tabindex: '-1', autofocus: '' }, quien, modos, el('div', { class: 'field' }, dq, dias, ff), va, fue, msg);
+    var cj = el('div', { class: 'field vis-f rel-qt', tabindex: '-1', autofocus: '' }, quien, opq, modos, el('div', { class: 'field' }, dq, dias, ff), va, fue, msg);
     ver(); showModal(ed ? 'Visita de ' + visQuien(prev) : 'Visita', cj, acciones());
   }
   /* la que se cancela queda como «No se hizo» (y le avisa a quien estaba invitado); la que ya fue, se borra */

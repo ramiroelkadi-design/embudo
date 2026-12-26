@@ -49,6 +49,13 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-26plan', t: 'Del objetivo a lo que hay que hacer cada semana', items: [
+    ['El objetivo, desarmado', 'En la ficha de cada asesor, «Negocio y reunión» → «Su plan»: cuántas operaciones, reservas, captaciones, prelistings, búsquedas, visitas y contactos por semana necesita para llegar.'],
+    ['Tres escenarios', 'Conservador, esperado y optimista: cambian el precio promedio, los honorarios y cuántas operaciones son a doble punta. Parten de sus ventas o, si tiene pocas, del promedio de la oficina.'],
+    ['Contra lo que viene haciendo', 'Al lado de cada número, su ritmo de hoy. Los contactos por semana pasan a ser su meta.'],
+    ['Cuántas visitas para una reserva', 'En «Efectividad», con venta y alquiler por separado. Cada número arranca en lo habitual y se va ajustando con lo que anota cada uno.'],
+    ['El Excel «Mis números», adentro', 'El asesor carga gastos y ahorros en «Mi negocio» → «Mi plan» y de ahí sale su objetivo. Es privado: la oficina recibe solo el objetivo, y lo confirma desde Inicio.']
+    ] },
     { id: '2026-12-26pas', t: 'Los documentos, paso a paso', items: [
     ['Cada operación, en orden', 'Reserva, aceptación, notificación, refuerzo y notificación del refuerzo. Ves en qué paso está cada una y qué falta. Las autorizaciones están aparte.'],
     ['Lo firmado queda guardado', 'En cada paso subís el documento firmado: el PDF o fotos de las hojas, que se juntan en uno solo.'],

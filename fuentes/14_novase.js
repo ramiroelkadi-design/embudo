@@ -31,8 +31,13 @@
     ['calendar', 'La visita, desde la consulta', 'Tocá «Visita» y agendala o, si ya fue, anotá qué le pareció. Te llega al calendario y, si tiene mail, también a la persona.'],
     ['trend', 'Mi negocio, de un vistazo', 'Cómo venís en el año, qué captaciones necesitan atención y qué te conviene hacer.'],
     ['target', 'Cuánto necesitás para vender', 'Cuántas reuniones, captaciones y visitas te llevan a una operación. Sale solo de lo que anotás.']] };
+  var NOV_PLN = { id: 'pln1', t: 'Nuevo: tu plan del año', items: [
+    ['calc', 'Cuánto querés ganar', 'Cargás tus gastos y lo que querés ahorrar, y te dice cuánto tenés que facturar. Eso lo ves solo vos.'],
+    ['target', 'Qué hacer para llegar', 'Cuántas operaciones, captaciones, prelistings y contactos por semana, en tres escenarios.'],
+    ['trend', 'Con tus números', 'Lo compara con lo que venís haciendo, y tu meta de cada semana sale de ahí.']] };
   function novAse() {
     var M = window.ASE_MODE, F = document.activeElement; if (!M || M.preview || !aseLive() || document.querySelector('dialog[open]') || !gOpen || gOpen.tab !== 'resumen' || (F && /^(INPUT|TEXTAREA|SELECT)$/.test(F.tagName))) return; /* a quien ya está en otra cosa no se lo interrumpe: se muestra la próxima vez */ if (lsGet('juntos-novase') !== NOV_ASE.id) { lsSet('juntos-novase', NOV_ASE.id); novMira(NOV_ASE); return; }
+    if (lsGet('juntos-novpln') !== NOV_PLN.id) { lsSet('juntos-novpln', NOV_PLN.id); novMira(NOV_PLN, 'Armar mi plan', diaIr('neg', 'pla')); return; }
     if (lsGet('juntos-novneg') !== NOV_NEG.id) { lsSet('juntos-novneg', NOV_NEG.id); novMira(NOV_NEG, 'Ver Mi negocio', diaIr('neg')); return; }
     if (lsGet('juntos-novopo') !== NOV_OPO.id) { lsSet('juntos-novopo', NOV_OPO.id); novMira(NOV_OPO, 'Verlas', diaIr('opo')); return; }
     if (lsGet('juntos-novred') !== NOV_RED.id) { lsSet('juntos-novred', NOV_RED.id); novMira(NOV_RED, 'Ver las placas', diaIr('red')); return; }
