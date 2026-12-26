@@ -156,10 +156,10 @@
   /* ---------- la pantalla ---------- */
   function plnDe(k, vos) { return { tuya: vos ? 'dato tuyo' : 'dato suyo', mix: vos ? 'en parte, dato tuyo' : 'en parte, dato suyo', poco: 'con pocos datos', ofi: 'promedio de la oficina', ref: 'de referencia', mano: vos ? 'lo pusiste vos' : 'puesto a mano' }[k] || ''; }
   function plnPc(v) { return pctTxt(v, 1); }
-  /* 92 en el año → «2 por semana»; 14 → «1 por mes»; 5 → «1 cada 2 meses» */
+  /* 92 en el año → «2 por semana»; 16 → «1 o 2 por mes»; 12 → «1 por mes»; 8 → «1 cada mes y medio»; 5 → «1 cada 2 meses» */
   function plnCada(n, Y) {
-    var w = n / Y.sem, m = n / Y.mes; if (!n) return ['', '–']; if (w >= 1.5) return ['sem', plnMas(w - 0.2) + ' por semana']; if (m >= 1.5) return ['mes', plnMas(m - 0.2) + ' por mes']; if (m >= 0.8) return ['mes', '1 por mes'];
-    return ['anio', Y.act && Y.fr < 0.5 ? n + ' hasta fin de año' : n === 1 ? '1 en el año' : Math.round(1 / m) <= 6 ? '1 cada ' + Math.max(2, Math.round(1 / m)) + ' meses' : n + ' en el año'];
+    var w = n / Y.sem, m = n / Y.mes; if (!n) return ['', '–']; if (w >= 1.5) return ['sem', plnMas(w - 0.2) + ' por semana']; if (m >= 1.7) return ['mes', plnMas(m - 0.2) + ' por mes']; if (m >= 0.8) return ['mes', m >= 1.2 ? '1 o 2 por mes' : '1 por mes'];
+    return ['anio', Y.act && Y.fr < 0.5 ? n + ' hasta fin de año' : n === 1 ? '1 en el año' : 1 / m < 1.75 ? '1 cada mes y medio' : Math.round(1 / m) <= 6 ? '1 cada ' + Math.max(2, Math.round(1 / m)) + ' meses' : n + ' en el año'];
   }
   function plnTab(D, A) {
     var vos = !!window.ASE_MODE, a = D.a, L = plnAnios(); if (PLN.de !== a.id) { PLN.de = a.id; PLN.v = ''; if (vos) PLN.y = 0; } if (L.indexOf(PLN.y) < 0) PLN.y = plnAnioDe(); if (vos && aseLive()) plnTrae(a.id);
@@ -222,7 +222,7 @@
       ['Búsquedas', c.bus, h.V.bus * h.an, n1(T.bo.v) + ' por cada operación con comprador ' + (vos ? 'tuyo' : 'suyo') + ', que son ' + qc, 'bo'], ['Visitas', c.vis, h.V.vis * h.an, n1(T.vr.v) + ' por cada reserva con comprador ' + (vos ? 'tuyo' : 'suyo') + ', que son ' + c.resC, 'vr'], ['Contactos', c.con, h.con * Y.sm, n1(T.cr.v) + ' por cada prelisting y por cada visita', 'cr']];
     function fila(f, i) {
       var n = f[1], q = plnCada(n, Y), u = i === F.length - 1, po = i < 3 && h.sem < 26, v = i < 3 && !po ? f[2] * h.an : f[2], r = n ? v * Y.fr / n : 1, e = r >= 1 ? 'ok' : r >= 0.6 ? 'ojo' : 'mal', hy = po ? (f[2] ? f[2] + ' en ' + Math.round(h.sem) + ' semanas' : 'ninguna todavía') : !f[2] ? (i < 3 ? 'ninguna en 12 meses' : 'sin anotar') : q[0] === 'sem' ? n1(v / Y.sm) + ' por semana' : q[0] === 'mes' ? n1(v / 12) + ' por mes' : Math.round(v) + ' al año';
-      return el('div', { class: 'pln-f' + (u ? ' u' : '') }, el('span', { class: 'pln-ft' }, el('b', { text: f[0] }), el('span', { class: 'sm' }, f[3] + (f[4] && T[f[4]].de !== 'tuya' ? ' (' + plnDe(T[f[4]].de, vos) + ')' : ''))), el('b', { class: 'pln-fc', text: q[1] }), el('span', { class: 'pln-fa' }, fmtN(n), el('span', { class: 'cel', text: Y.act ? ' hasta diciembre' : ' en el año' })),
+      return el('div', { class: 'pln-f' + (u ? ' u' : '') }, el('span', { class: 'pln-ft' }, el('b', { text: f[0] }), el('span', { class: 'sm' }, f[3] + (f[4] && T[f[4]].de !== 'tuya' ? ' (' + plnDe(T[f[4]].de, vos) + ')' : ''))), el('b', { class: 'pln-fc', text: u ? c.sem + ' por semana' : q[1] }), el('span', { class: 'pln-fa' }, fmtN(n), el('span', { class: 'cel', text: Y.act ? ' hasta diciembre' : ' en el año' })),
         nue ? null : el('span', { class: 'pln-fh ' + (f[2] && !po ? e : 'no') }, el('span', {}, el('span', { class: 'cel', text: po ? 'Llev' + (vos ? 'ás ' : 'a ') : 'Hoy, ' }), hy), po ? null : el('span', { class: 'ng-b' }, el('i', { class: e, style: 'width:' + (f[2] ? Math.max(3, Math.min(100, r * 100)) : 0) + '%' }))));
     }
     return ngCard('Qué hacer para llegar, en el escenario ' + x.n.toLowerCase(), 'pln-ca' + (nue ? ' nue' : ''), [el('div', { class: 'pln-fs' }, el('div', { class: 'pln-f pln-fz', 'aria-hidden': 'true' }, el('span'), el('span', { text: 'Ritmo' }), el('span', { text: Y.act ? 'Falta' : 'En ' + Y.y }), nue ? null : el('span', { text: vos ? 'Cómo venís' : 'Cómo viene' })), F.map(fila)),
