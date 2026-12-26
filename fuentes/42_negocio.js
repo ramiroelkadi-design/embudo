@@ -26,7 +26,7 @@
      Cuenta lo de uno solo: con propietarios (reuniones, tasaciones, captaciones, cerradas) y con quien compra o alquila (búsquedas, visitas, reservas, operaciones) */
   function ngAl(o) { return /alq|temp/i.test(o || ''); }
   /* de qué lado estuvo en la reserva: v, c o vc. Al asesor le viaja en su portal («mp») */
-  function ngLado(r, aid) { if (r.mp) return r.mp; var l = r.lados || {}, x = (l.v && l.v.ase === aid ? 'v' : '') + (l.c && l.c.ase === aid ? 'c' : ''); return x || (r.punta === 'ambas' ? 'vc' : r.punta === 'comprador' ? 'c' : 'v'); }
+  function ngLado(r, aid) { if (r.mp) return r.mp; var l = rLados(r); return (l.v.nos && l.v.ase === aid ? 'v' : '') + (l.c.nos && l.c.ase === aid ? 'c' : '') || (l.v.nos && l.c.nos ? 'vc' : l.v.nos ? 'v' : 'c'); }
   buildPortal = (function (o) { return function (a) { var P = o.apply(this, arguments); try { (P.reservas || []).forEach(function (x) { var r = gGet('reservas', x.id); if (r) x.mp = ngLado(r, a.id); }); } catch (e) { console.error('Mi negocio', e); } return P; }; })(buildPortal);
   /* las operaciones que vinieron de la planilla no tienen su reserva en la plataforma, y las caídas sí: mirando solo las reservas cargadas parecería que se cae la mitad */
   function ngConRes() { return unaVez('ngcr', function () { var m = {}; G.reservas.forEach(function (r) { if (r.cierreId) m[r.cierreId] = 1; }); return m; }); }
