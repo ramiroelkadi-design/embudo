@@ -87,7 +87,7 @@
     var db = tfDb(), n = Math.ceil(data.length / CAR_PARTE) || 1;
     for (var i = 0; i < n; i++) {
       var parte = data.slice(i * CAR_PARTE, (i + 1) * CAR_PARTE);
-      if (db) await db.collection('cararch').doc(id + '_' + i).set(Object.assign({ car: c.id, ase: c.ase || '', d: parte, i: i, n: n, t: new Date().toISOString() }, clase ? { k: clase } : {}));
+      if (db) await db.collection('cararch').doc(id + '_' + i).set(Object.assign({ car: c.id, ase: c.ase || '', d: parte, i: i, n: n, t: new Date().toISOString() }, c.ases ? { ases: c.ases } : {}, clase ? { k: clase } : {}));
       else { try { localStorage.setItem('juntos-car-' + id + '_' + i, parte); } catch (e) { throw new Error('No hay espacio para guardar en este navegador.'); } }
     }
     return n;
@@ -99,7 +99,7 @@
     var p = Promise.all(P).then(function (L) { return L.some(function (y) { return y == null; }) ? null : L.join(''); }, function () { return null; });
     carCache[x.id] = p; p.then(function (d) { if (!d) delete carCache[x.id]; }); return p;
   }
-  function carBorrar(x) { if (!x || x.u) return; delete carCache[x.id]; var db = tfDb(), n = x.n || 1; for (var i = 0; i < n; i++) { try { if (db) db.collection('cararch').doc(x.id + '_' + i).delete(); else localStorage.removeItem('juntos-car-' + x.id + '_' + i); } catch (e) {} } }
+  function carBorrar(x) { if (!x || x.u) return; delete carCache[x.id]; var db = tfDb(), n = x.n || 1; for (var i = 0; i < n; i++) { try { if (db) db.collection('cararch').doc(x.id + '_' + i).delete().catch(function () {}); else localStorage.removeItem('juntos-car-' + x.id + '_' + i); } catch (e) {} } }
   async function carBlob(x) { var d = await carLeer(x); if (!d) return null; return (await fetch(d)).blob(); }
   async function carSubirFotos(c, files, prog) {
     var L = Array.prototype.slice.call(files || []).filter(function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || ''); }), mal = 0, ok = 0;

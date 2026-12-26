@@ -49,6 +49,13 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-26pas', t: 'Los documentos, paso a paso', items: [
+    ['Cada operación, en orden', 'Reserva, aceptación, notificación, refuerzo y notificación del refuerzo. Ves en qué paso está cada una y qué falta. Las autorizaciones están aparte.'],
+    ['Lo firmado queda guardado', 'En cada paso subís el documento firmado: el PDF o fotos de las hojas, que se juntan en uno solo.'],
+    ['Se asigna a la propiedad o a la operación', 'Lo que se arma suelto se asigna con un toque. El asesor y la oficina ven los mismos pasos.'],
+    ['Segunda reserva y contraoferta', '«Hacer otra que la reemplaza» deja sin efecto la anterior y aclara que el dinero es el mismo. Si hay contraoferta, cambian los pasos.'],
+    ['Si hay un inquilino', 'Las reservas tienen una opción más: sujeta a que el inquilino desocupe.']
+    ] },
     { id: '2026-12-24zvis', t: 'Las visitas y el negocio de cada asesor', items: [
     ['La visita, desde la consulta', 'El asesor toca «Visita» en la consulta, en la ficha de la persona o en la captación. La agenda o, si ya fue, anota qué le pareció.'],
     ['Con invitación al calendario', 'Al asesor le llega en un minuto. Si el cliente tiene mail, le sale una invitación a nombre del asesor, con la dirección, el día y la hora. Las respuestas le llegan al asesor.'],

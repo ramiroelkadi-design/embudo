@@ -205,7 +205,7 @@ service cloud.firestore {
         return resource.data.car.matches('[A-Za-z0-9_-]+')
           && get(/databases/$(database)/documents/cargas/$(resource.data.car)).data.estado in ['borrador', 'revision', 'observada'];
       }
-      allow read: if esAsesor() && resource.data.ase == miAsesorId();
+      allow read: if esAsesor() && (resource.data.ase == miAsesorId() || miAsesorId() in resource.data.ases);
       allow delete: if esAsesor() && resource.data.ase == miAsesorId() && (resource.data.get('k', '') != 'doc' || cargandose());
       allow create: if esAsesor() && request.resource.data.ase == miAsesorId();
     }
@@ -227,11 +227,14 @@ service cloud.firestore {
     match /modelos/{id} {
       allow read: if conAcceso();
     }
-    // Carpetas de documentos (autorizaciones, reservas y contratos que arma un asesor): cada uno ve y edita solo las suyas.
+    // Carpetas de documentos (autorizaciones, reservas y contratos): cada asesor ve y edita las suyas y las de las operaciones que comparte («ases», que lo
+    // pone la oficina). Las que ya son de una reserva cargada no las borra: ahí están los documentos firmados.
     match /papeles/{id} {
-      allow read, delete: if esAsesor() && resource.data.ase == miAsesorId();
+      allow read: if esAsesor() && (resource.data.ase == miAsesorId() || miAsesorId() in resource.data.ases);
+      allow delete: if esAsesor() && resource.data.ase == miAsesorId() && !(resource.data.get('res', '') is string && resource.data.get('res', '') != '');
       allow create: if esAsesor() && request.resource.data.ase == miAsesorId();
-      allow update: if esAsesor() && resource.data.ase == miAsesorId() && request.resource.data.ase == miAsesorId();
+      allow update: if esAsesor() && (resource.data.ase == miAsesorId() || miAsesorId() in resource.data.ases)
+        && request.resource.data.ase == resource.data.ase && request.resource.data.get('ases', null) == resource.data.get('ases', null);
     }
 
     // PEDIDOS DE RETIRO O CAMBIO: cada asesor crea y ve solo los suyos.

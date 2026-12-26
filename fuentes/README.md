@@ -2,7 +2,7 @@
 
 `index.html` y `prueba.js` no se escriben a mano: se arman con lo que hay acá.
 
-- `armar.py` toma `git show f5443a3:index.html` como base, le aplica los cambios y le suma los módulos (`1_consultas.js` … `45_guaind.js`), los estilos (`estilos*.css`, `angosta.css`), la ayuda (`ayuda_nueva.py`) y las novedades (`prueba.py`).
+- `armar.py` toma `git show f5443a3:index.html` como base, le aplica los cambios y le suma los módulos (`1_consultas.js` … `46_pasos.js`), los estilos (`estilos*.css`, `angosta.css`), la ayuda (`ayuda_nueva.py`) y las novedades (`prueba.py`).
 - `prueba.js` es el mundo del usuario de prueba: datos inventados y lo que haría Tokko.
 - `apps-script/Comun.gs` sale de las funciones de `index.html` que se usan de los dos lados.
 - Las rutas de `armar.py` (`/home/claude/tk_src`, `/home/claude/embudo`) son las del lugar donde se arma: si cambia, se corrigen ahí.
@@ -27,6 +27,7 @@
 - `43_planilla.js` es «Completar con Excel», en Asesores: compara la planilla de la oficina con cada perfil y carga lo que falta. Lo distinto lo elige quien carga.
 - `44_clases.js` son las presentaciones de la inducción (`induccion/{n}`): cada asesor ve la de un encuentro cuando ese encuentro termina, según las fechas de su grupo. Las reglas miran esas mismas fechas.
 - `45_guaind.js` no deja que se anote en guardias quien está en la inducción, hasta completar los 12 encuentros o hasta que la oficina lo habilite (`candidatos/{id}.obGua`). Al asesor le viaja como `portal/{asesor}.sinGua`, y es lo que miran las reglas y la tarea automática.
+- `46_pasos.js` son los documentos de cada operación, paso a paso (reserva, aceptación, notificación, refuerzo…). Cada operación tiene una carpeta (`papeles/{id}`; la de una reserva es `papeles/r-{reserva}`) con lo que se armó (`H`), lo firmado (`F`, con el contenido en `cararch`) y las marcas (`E`). La ven la oficina y los asesores de esa operación (`ase`, `ases`). `17_documentos.js` completa los modelos; las dos opciones que se suman a todas las reservas (segunda reserva, inquilino) están en `MAS_T`. Lo firmado se copia una vez por día a Drive (`firCopia_`, en `Papeles.gs`).
 - La oficina no le escribe ni llama a los clientes de los asesores: ve todo, pero los botones de contacto están solo en el portal de cada uno (`consDeOtro`, en `1_consultas.js`). Quedan en la oficina los de las consultas sin asesor y los de «Llamados».
 
 ## Para publicar un cambio

@@ -92,10 +92,11 @@
   }
   function docClave(k) { return norm(k).replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim(); }
   function docNom(t) { return String(t || 'documento').replace(/[^\wáéíóúñüÁÉÍÓÚÑÜ .-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90); }
-  function reciboWord(r, i) {
+  function reciboWord(r, i) { saveFile(docNom('Recibo ' + (r.propiedad || '')) + '.docx', reciboDoc(r, i)); }
+  function reciboDoc(r, i) {
     var p = rPagos(r)[i], C = partesDe(r, 'c'), con = p.tipo === 'refuerzo' ? 'refuerzo de la reserva' : 'reserva', quien = C.length ? C.map(parTexto).join('; y ') : (r.oferente && r.oferente.nombre) || '................................................';
-    saveFile(docNom('Recibo ' + (r.propiedad || '')) + '.docx', docxNuevo([{ t: gConf.razon || 'Coldwell Banker Juntos', b: true, s: 14, e: 20 }, { t: gConf.domicilio || '', s: 10, e: 360 }, { t: 'Recibo N.º ' + receiptNro(r, i, 'recepcion'), b: true, s: 13, e: 80 }, { t: 'Olivos, ' + docDatos(r).fecha, e: 280 },
-      { t: 'Recibimos de ' + quien + ' la suma de ' + monTx(p.monto, p.moneda) + ' (' + monLt(p.monto, p.moneda) + ')' + (p.medio ? ', en ' + (p.medio === 'efectivo' ? 'efectivo' : p.medio) : '') + ', en concepto de ' + con + ' de la propiedad ubicada en ' + (r.propiedad || '........................') + (r.localidad ? ', ' + r.localidad : '') + '.', al: 'both', e: 240 }, { t: gConf.legal || '', al: 'both', s: 10, e: 900 }, { t: '..........................................', e: 20 }, { t: 'Firma y aclaración', s: 10 }]));
+    return docxNuevo([{ t: gConf.razon || 'Coldwell Banker Juntos', b: true, s: 14, e: 20 }, { t: gConf.domicilio || '', s: 10, e: 360 }, { t: 'Recibo N.º ' + receiptNro(r, i, 'recepcion'), b: true, s: 13, e: 80 }, { t: 'Olivos, ' + docDatos(r).fecha, e: 280 },
+      { t: 'Recibimos de ' + quien + ' la suma de ' + monTx(p.monto, p.moneda) + ' (' + monLt(p.monto, p.moneda) + ')' + (p.medio ? ', en ' + (p.medio === 'efectivo' ? 'efectivo' : p.medio) : '') + ', en concepto de ' + con + ' de la propiedad ubicada en ' + (r.propiedad || '........................') + (r.localidad ? ', ' + r.localidad : '') + '.', al: 'both', e: 240 }, { t: gConf.legal || '', al: 'both', s: 10, e: 900 }, { t: '..........................................', e: 20 }, { t: 'Firma y aclaración', s: 10 }]);
   }
   /* lo que hace falta para hacer la factura: a quién, por qué y cuánto */
   function facturaDatos(r) {

@@ -197,7 +197,7 @@ rep("""    portalT = setTimeout(function () {
   }
   var portalTodos = null;   /* ver «Que responda al toque» */""")
 rep("var rows = list.slice(0, gF.capAll ? 3000 : 80).map(capRow);","var rows = list.slice(0, gF.capAll ? 3000 : isMobile() ? 40 : 80).map(capRow);")
-mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','36_cierre.js','38_opiniones.js','39_practica.js','41_visitas.js','42_negocio.js','43_planilla.js','44_clases.js','45_guaind.js','18_prueba.js','40_agil.js'])
+mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','36_cierre.js','38_opiniones.js','39_practica.js','41_visitas.js','42_negocio.js','43_planilla.js','44_clases.js','45_guaind.js','46_pasos.js','18_prueba.js','40_agil.js'])
 rep(ancla, mod+ancla)
 # en la ficha del asesor, la oficina ve «Mi negocio» y la reunión en una sola solapa
 rep("canGestion() ? null : ['reu', 'Reunión'],","canGestion() ? null : ['reu', 'Negocio y reunión'],")
@@ -320,6 +320,8 @@ rep("indHora(g) + (sg ? '' : ' · terminó el ' + indDia(g.fechas[11])) })","ind
 rep("saveInd(); indAbrir(gid, n); } }))),\n        P.length ? null :","saveInd(); indAbrir(gid, n); } })), claAviso(n)),\n        P.length ? null :")
 rep("obPlanDoc = f; obInd = sanInd(ind); render(); }, function () {});","obPlanDoc = f; obInd = sanInd(ind); render(); obLeido('p'); }, function () { obLeido('p'); });")
 rep("      loading = false;\n      cands.forEach(function (c) {\n        if ((c.estado === 'realizada'","      loading = false; obLeido('c');\n      cands.forEach(function (c) {\n        if ((c.estado === 'realizada'")
+# el título de la página en las secciones que se sumaron después
+rep("inm: 'Inmobiliarias', ayu: 'Ayuda', uso: 'Uso de la plataforma'","inm: 'Inmobiliarias', doc: 'Documentos', rel: 'Relaciones', opi: 'Testimonios', ayu: 'Ayuda', uso: 'Uso de la plataforma'")
 # guardias: quien está en la inducción no se anota (45_guaind.js)
 rep("toast('No se pudo guardar la guardia. Revisá las reglas de Firestore.', { kind: 'error' })","toast('No se pudo guardar la guardia. Actualizá la página y probá de nuevo.', { kind: 'error' })")
 rep("'Los días 5 y 20 de cada mes te llega un mail con las guardias que siguen libres.'] },","'Los días 5 y 20 de cada mes te llega un mail con las guardias que siguen libres.', 'Si estás en la inducción, te vas a poder anotar cuando completes los 12 encuentros, salvo que la oficina te habilite antes.'] },")

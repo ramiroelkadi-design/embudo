@@ -45,6 +45,7 @@ function legDrive_(id) {
 function legRepaso_() {
   var pr = PropertiesService.getScriptProperties(), hoy = avHoy_(), t0 = Date.now(), n = 0; if (avMin_() < 390 || pr.getProperty('legRepaso') === hoy) return; pr.setProperty('legRepaso', hoy);
   try { opoCopia_(); } catch (e) { console.warn('Oportunidades: ' + e.message); }
+  try { firCopia_(); } catch (e) { console.warn('Firmados: ' + e.message); }
   listaCruda_('cargas').forEach(function (c) { if (c.ed || !+c.tid || c.leg || !(c.docs || []).length) return; try { if (legPasa_(c, c.tid, legTit_(c))) rbSet_(c, { leg: 1 }); } catch (e) { console.warn('Papeles: ' + e.message); } });
   var L = listaCruda_('legajos'); if (!L.length) return; var A = {}, r = pedir_(base_().replace(/\/documents\/$/, '/documents:runQuery'), { method: 'post', payload: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'captaciones' }], select: { fields: [{ fieldPath: 'ase' }, { fieldPath: 'aseM' }, { fieldPath: 'prod' }] } } }) }); (Array.isArray(r) ? r : []).forEach(function (x) { if (x.document) { var o = doc_(x.document), m = o.aseM; A[o.id] = (m && m.a && m.prod === (o.prod || '') ? m.a : o.ase) || ''; } });   // si la oficina la asignó a mano, vale eso
   L.forEach(function (d) { try { if (A[d.id] && A[d.id] !== d.ase) legAse_(d.id, A[d.id], d); } catch (e) { console.warn('Papeles: ' + e.message); } });
@@ -65,5 +66,21 @@ function opoCopia_() {
     });
   });
   if (n) console.log('Archivos de oportunidades copiados a Drive: ' + n);
+}
+/* ---------- los documentos firmados de cada operación (reserva, aceptación, refuerzo…): copia en Drive, una carpeta por operación ----------
+   La autorización de una propiedad publicada ya se copia con sus papeles. Lo que se quita en la plataforma va a la papelera de Drive. */
+function firCopia_() {
+  var pr = PropertiesService.getScriptProperties(), t0 = Date.now(), n = 0, raiz = null, desde = Utilities.formatDate(new Date(Date.now() - 4 * 864e5), 'UTC', "yyyy-MM-dd'T'HH:mm");
+  buscar_('papeles', [['firT', '>=', desde]]).forEach(function (o) {
+    var F = o.F || {}, dv = o.firDv || {}, V = Object.keys(F).filter(function (id) { return !F[id].z && !(F[id].p === 'aut' && o.tid); }), falta = V.filter(function (id) { return !dv[id]; }), sobra = Object.keys(dv).filter(function (id) { return dv[id] && V.indexOf(id) < 0; }); if ((!falta.length && !sobra.length) || Date.now() - t0 > 150000) return;
+    try {
+      raiz = raiz || legDir_(pr.getProperty('firRaiz')); if (!raiz) { raiz = DriveApp.createFolder('Documentos firmados (Juntos Gestión)'); pr.setProperty('firRaiz', raiz.getId()); }
+      var q = ((o.P || {}).c || []).map(function (y) { return y.n; }).filter(Boolean).join(' y '), dir = legDir_(o.firDir) || raiz.createFolder(String([o.dir, q].filter(Boolean).join(' - ') || 'Sin dirección').replace(/[\\\/:*?"<>|\s]+/g, ' ').slice(0, 90).trim()), h = 0;
+      falta.forEach(function (id) { try { dv[id] = dir.createFile(rbArch_({ id: id, n: F[id].n, nom: F[id].nom }, String(F[id].nom || 'Documento firmado.pdf').replace(/[\\\/:*?"<>|]+/g, ' ').trim())).getId(); h++; } catch (e) { console.warn('Firmados, ' + (F[id].nom || id) + ': ' + e.message); } });
+      sobra.forEach(function (id) { try { DriveApp.getFileById(dv[id]).setTrashed(true); } catch (e) {} delete dv[id]; h++; });
+      if (h) { pedir_(base_() + 'papeles/' + o.id + '?updateMask.fieldPaths=firDv&updateMask.fieldPaths=firDir&currentDocument.exists=true', { method: 'patch', payload: JSON.stringify({ fields: { firDv: enc_(dv), firDir: enc_(dir.getId()) } }) }); n += h; }
+    } catch (e) { console.warn('Firmados, copia: ' + e.message); }
+  });
+  if (n) console.log('Documentos firmados copiados a Drive: ' + n);
 }
 function legTit_(c) { var d = c.dir || {}; return [[d.calle, d.nro].filter(Boolean).join(' '), [d.piso ? 'Piso ' + d.piso : '', d.depto || ''].filter(Boolean).join(' ')].filter(Boolean).join(' - ') || c.titulo || ''; }
