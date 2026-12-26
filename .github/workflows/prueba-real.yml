@@ -1,0 +1,22 @@
+# Prueba las reglas de la base contra el emulador (datos inventados). No publica nada.
+name: Prueba real
+on:
+  push:
+    branches: [prueba-real]
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Probar
+        run: |
+          sed -i "s/__EQUIPO__/'oficina@prueba.test'/; s/__RECEP__/'recepcion@prueba.test'/" firestore.rules
+          echo '{"firestore":{"rules":"firestore.rules"},"emulators":{"auth":{"port":9099},"firestore":{"port":8080},"ui":{"enabled":false}}}' > firebase.json
+          npx --yes firebase-tools@13 emulators:exec --only firestore,auth --project demo-juntos "node .github/pruebas/plan.mjs"
