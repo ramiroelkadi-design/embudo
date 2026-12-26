@@ -84,7 +84,7 @@
       v = v ? Math.round(plnTope(v, lo, hi) * 100) / 100 : 0; T[k] = { au: v, de: M1 ? 'mano' : de, deAu: de, q: tx, rf: rf, rfDe: f[k] ? 'ofi' : 'ref', x: x, n: n, jo: h.sem < 26 && (k === 'cv' || k === 'bo'), v: M1 ? +M[k] : v };
     }
     var r = o.ok + o.cae, s = function (n, u, v) { return ngN(Math.round(n), u, v); };
-    pon('vr', 0, o.vis, o.resV, o.vis >= o.resV, 2, 1.5, 30, s(o.vis, 'visita', 'visitas') + ' y ' + s(o.resV, 'reserva', 'reservas')); pon('rc', 1, o.ok, r, r > 0, 4, 0.2, 0.95, s(o.ok, 'reserva firmada', 'reservas firmadas') + ' y ' + (o.cae ? s(o.cae, 'caída', 'caídas') : 'ninguna caída'));
+    pon('vr', 0, o.vis, o.resV, o.vis >= o.resV, 2, 1.5, 30, s(o.vis, 'visita', 'visitas') + ' y ' + s(o.resV, 'reserva', 'reservas')); pon('rc', 1, o.ok, r, r > 0, 4, 0.2, 0.95, o.ok ? s(o.ok, 'reserva firmada', 'reservas firmadas') + ' y ' + (o.cae ? s(o.cae, 'caída', 'caídas') : 'ninguna caída') : s(o.cae, 'reserva caída', 'reservas caídas') + ' y ninguna firmada');
     pon('pr', 0, o.reu, o.capR, o.reu >= o.capR, 3, 1, 12, s(o.reu, 'reunión', 'reuniones') + ' y ' + s(o.capR, 'captación', 'captaciones')); pon('cv', 1, o.due, o.cap, h.sem >= 26 && o.cap >= o.due, 4, 0.1, 0.95, s(o.due, al ? 'alquilada' : 'vendida', al ? 'alquiladas' : 'vendidas') + ' de ' + s(o.cap, 'captada', 'captadas'));
     pon('bo', 0, o.bus, o.comB, o.bus >= o.comB && (o.comB > 0 || ngLleva(o.b0) >= 180), 2, 1, 12, s(o.bus, 'búsqueda', 'búsquedas') + ' y ' + s(o.comB, 'operación', 'operaciones')); /* con menos de tres contactos por reunión o visita, lo que falta es anotarlos */
     pon('cr', 0, h.w.con, w, w > 0 && h.w.con >= w * 3, 8, 3, 15, s(h.w.con, 'contacto', 'contactos') + ' y ' + s(w, 'reunión o visita', 'reuniones o visitas') + ' en un mes'); return T;

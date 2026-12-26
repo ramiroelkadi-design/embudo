@@ -151,7 +151,7 @@
   /* cuánto hace falta: arranca en lo habitual y se corre hacia lo propio con cada dato (las cuentas, en 47_plan.js) */
   function ngNums(D, o) {
     var vos = !!window.ASE_MODE, T = plnEfe(D.a, plnLee(D.aid), o.al), L = [['vr', 'Visitas para una reserva'], ['rc', 'Reservas que se cierran'], ['pr', 'Prelistings para captar una'], ['cv', o.al ? 'Captaciones que se alquilan' : 'Captaciones que se venden']];
-    return el('div', { class: 'ng-num' }, L.map(function (x) { var t = T[x[0]], ta = x[0] === 'rc' || x[0] === 'cv', v = t.v; return el('section', { class: 'g-card ng-c ng-n1 ' + (t.de || 'no') }, el('h3', { text: x[1] }), el('p', { class: 'ng-big' }, el('b', { text: !v ? '–' : ta ? (v >= 0.97 ? 'Todas' : ngDe(v)) : n1(v) })), el('p', { class: 'sm', text: plnTxt(x[0], t, vos, o.al) })); }));
+    return el('div', { class: 'ng-num' }, L.map(function (x) { var t = T[x[0]], ta = x[0] === 'rc' || x[0] === 'cv', v = t.v; return el('section', { class: 'g-card ng-c ng-n1 ' + (t.de || 'no') }, el('h3', { text: x[1] }), el('p', { class: 'ng-big' }, el('b', { text: !v ? '–' : ta ? cap(ngDe(v)) : n1(v) })), el('p', { class: 'sm', text: plnTxt(x[0], t, vos, o.al) })); }));
   }
   function ngCarriles(D, o) {
     var vos = !!window.ASE_MODE, F = ngFrases(o, vos, D.P.txt), aid = D.aid, al = o.al, cs = consDeAse(aid).filter(function (x) { return ngAl(x.op) === al; }), c30 = consCuenta(cs, 30), todo = function (f0) { return !!f0 && f0 <= addDaysStr(o.d, 30); }, v30 = visHechas(actDe(aid, 'visita', addDaysStr(todayStr(), -30))).filter(function (v) { return ngAl(visOp(v)) === al; }).length, due = Math.round(o.due), com = Math.round(o.com);
