@@ -10096,7 +10096,7 @@ dialog#modal.wide.rd-d { width: min(980px, calc(100% - 24px)); } .rd-w { display
     var cur = gGet('tasaciones', t.id) || t, comps = (cur.comps || []).slice();
     list.forEach(function (c) { var x = Object.assign({ id: uid(), incl: true, aj: 0 }, c); delete x.km; comps.push(x); });
     gUpd('tasaciones', t.id, { comps: comps }); gFill();
-    list.forEach(function (c, i) { if (c.lat == null && c.dir) { var cid = comps[comps.length - list.length + i].id; geocode(c.dir, c.loc).then(function (g) { if (!g) return; var cc = gGet('tasaciones', t.id); if (!cc) return; var zz = zonaOf(cc), fuera = zz && !inPoly(g, zz); var cs = (cc.comps || []).map(function (x) { return x.id === cid ? Object.assign({}, x, g, fuera ? { incl: false, fuera: true } : {}) : x; }); if (fuera) toast('Un comparable quedó fuera de la zona dibujada: lo dejé sin usar.'); gUpd('tasaciones', t.id, { comps: cs }); }); } });
+    list.forEach(function (c, i) { if (c.lat == null && c.dir) { var cid = comps[comps.length - list.length + i].id; geocode(c.dir, c.loc).then(function (g) { if (!g) return; var cc = gGet('tasaciones', t.id); if (!cc) return; var cs = (cc.comps || []).map(function (x) { return x.id === cid ? Object.assign({}, x, g) : x; }); if (compFuera(cc, g)) toast('Un comparable está fuera de la zona dibujada. Lo podés usar igual.'); gUpd('tasaciones', t.id, { comps: cs }); }); } });
   }
   function tasUpdComp(t, id, f) { var cur = gGet('tasaciones', t.id); if (!cur) return; gUpd('tasaciones', t.id, { comps: (cur.comps || []).map(function (x) { return x.id === id ? Object.assign({}, x, f) : x; }) }); }
   /* ----- IA: portales, links, PDF y texto ----- */
@@ -10126,6 +10126,9 @@ dialog#modal.wide.rd-d { width: min(980px, calc(100% - 24px)); } .rd-w { display
     if (c.lat == null && !cl) return { k: 'sin', txt: 'Sin ubicación', tip: 'No sabemos dónde está: no se puede controlar la distancia. Editalo y cargá la dirección o la localidad.' };
     return null;
   }
+  /* fuera de la zona dibujada: es solo un aviso para el asesor. El comparable cuenta igual y el informe no lo menciona (si hay alguno afuera, no nombra ni dibuja la zona) */
+  function compFuera(t, c) { var z = zonaOf(t); return !!(z && c && c.lat != null && !inPoly(c, z)); }
+  function zonaInf(t) { return (t.comps || []).some(function (c) { return c.incl !== false && compFuera(t, c); }) ? null : zonaOf(t); }
   function compAvisoTag(t, c) { var a = compAviso(t, c); return a ? el('span', { class: 'tag warn', title: a.tip, text: a.txt }) : null; }
   function tasUsados(t) { var cf = tasConf(t); return (t.comps || []).filter(function (c) { return c.incl !== false && compUsable(c) && compM2(c, cf); }); }
   function tasAvisoUsados(t) {
@@ -10367,7 +10370,7 @@ dialog#modal.wide.rd-d { width: min(980px, calc(100% - 24px)); } .rd-w { display
         var v = compM2(c, cf), u = compUSD(c);
         function borrar() { var cur = gGet('tasaciones', t.id) || t, prev = (cur.comps || []).slice(); gUpd('tasaciones', t.id, { comps: prev.filter(function (x) { return x.id !== c.id; }) }); gFill(); toast('Comparable borrado: ' + (c.dir || c.titulo || 'sin dirección') + '.', { action: { label: 'Deshacer', fn: function () { gUpd('tasaciones', t.id, { comps: prev }); gFill(); } } }); }
         return el('tr', { class: c.incl === false ? 'off' : '' }, el('td', { class: 'tas-c0' }, inc, el('button', { type: 'button', class: 'tas-del', title: 'Borrar este comparable', 'aria-label': 'Borrar este comparable', onclick: borrar }, icon('trash', 15), 'Borrar')),
-          el('th', { scope: 'row' }, el('div', { class: 'tas-cn2' }, compThumb(c), el('div', { class: 'tas-cn' }, c.url ? el('a', { href: c.url, target: '_blank', rel: 'noopener', text: c.dir || c.titulo || 'Ver aviso' }) : el('b', { text: c.dir || '–' }), c.fuera ? el('span', { class: 'tag warn', text: 'Fuera de la zona' }) : compAvisoTag(t, c), el('span', { class: 'sm', text: [SRC_LBL[c.src] || c.src, c.portal, c.loc, c.tipo, c.amb ? c.amb + ' amb.' : '', c.nota].filter(Boolean).join(' · ') })))),
+          el('th', { scope: 'row' }, el('div', { class: 'tas-cn2' }, compThumb(c), el('div', { class: 'tas-cn' }, c.url ? el('a', { href: c.url, target: '_blank', rel: 'noopener', text: c.dir || c.titulo || 'Ver aviso' }) : el('b', { text: c.dir || '–' }), compFuera(t, c) ? el('span', { class: 'tag warn', title: 'Está fuera de la zona que dibujaste. Se usa igual y no figura en el informe.', text: 'Fuera de la zona' }) : compAvisoTag(t, c), el('span', { class: 'sm', text: [SRC_LBL[c.src] || c.src, c.portal, c.loc, c.tipo, c.amb ? c.amb + ' amb.' : '', c.nota].filter(Boolean).join(' · ') })))),
           el('td', {}, n('m2c')), el('td', {}, n('m2t')), el('td', {}, c.mon === '$' ? el('span', {}, n('precio'), el('span', { class: 'sm', text: ' $ → ' + (u ? usdK(u) : '') })) : n('precio')), el('td', {}, es),
           el('td', {}, n('aj', 100)), el('td', { class: 'num' }, el('b', { text: v ? usd(v) : '–' }), null),
           el('td', { class: 'tas-acts' }, semDot(c), el('button', { type: 'button', class: 'btn ghost sm-btn', text: 'Editar', onclick: function () { compForm(gGet('tasaciones', t.id) || t, c, c.id); } }), el('button', { type: 'button', class: 'btn ghost sm-btn tas-del2', text: 'Borrar', onclick: borrar })));
@@ -10426,7 +10429,7 @@ dialog#modal.wide.rd-d { width: min(980px, calc(100% - 24px)); } .rd-w { display
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(70); doc.text(r.lo && r.hi ? 'Rango: ' + usd(r.lo) + ' – ' + usd(r.hi) : '', M + 5, y + 25); doc.text('Negociación estimada: ' + pctTxt(-cf.neg, 1), M + 98, y + 25);
     y += 38;
     line('Metodología', 11, true);
-    line('Se comparó el inmueble con ' + r.n + ' propiedades similares (vendidas y publicadas) ' + (zonaOf(t) ? 'ubicadas dentro de la zona delimitada en el mapa' : 'de la zona') + '. A los precios publicados se les aplicó un descuento de negociación de ' + pctTxt(-cf.neg, 1) + ' y a cada comparable un ajuste por sus diferencias (ubicación, estado, antigüedad, etc.). La superficie se homogeneizó contando los m² descubiertos o semicubiertos al ' + Math.round(cf.coef * 100) + '%. Valor aplicado: ' + (r.base ? usd(r.base) : '–') + ' por m² (' + (cf.base === 'promedio' ? 'promedio' : cf.base === 'manual' ? 'definido por el tasador' : 'mediana') + ') sobre ' + (r.sh ? Math.round(r.sh) : '–') + ' m² homogeneizados.', 9.5, false, 60);
+    line('Se comparó el inmueble con ' + r.n + ' propiedades similares (vendidas y publicadas) ' + (zonaInf(t) ? 'ubicadas dentro de la zona delimitada en el mapa' : 'de la zona') + '. A los precios publicados se les aplicó un descuento de negociación de ' + pctTxt(-cf.neg, 1) + ' y a cada comparable un ajuste por sus diferencias (ubicación, estado, antigüedad, etc.). La superficie se homogeneizó contando los m² descubiertos o semicubiertos al ' + Math.round(cf.coef * 100) + '%. Valor aplicado: ' + (r.base ? usd(r.base) : '–') + ' por m² (' + (cf.base === 'promedio' ? 'promedio' : cf.base === 'manual' ? 'definido por el tasador' : 'mediana') + ') sobre ' + (r.sh ? Math.round(r.sh) : '–') + ' m² homogeneizados.', 9.5, false, 60);
     y += 2; line('Comparables', 11, true);
     var cols = [M, M + 70, M + 92, M + 112, M + 137, M + 157], hd = ['Dirección', 'm² cub/tot', 'Estado', 'Precio U$S', 'Ajuste', 'U$S/m² aj.'];
     doc.setFontSize(8.5); doc.setFont('helvetica', 'bold'); doc.setTextColor(1, 33, 105); hd.forEach(function (h, i) { doc.text(h, cols[i], y); }); y += 2; doc.setDrawColor(200); doc.line(M, y, W - M, y); y += 4;
@@ -11012,7 +11015,7 @@ dialog#modal.wide.rd-d { width: min(980px, calc(100% - 24px)); } .rd-w { display
       function usdN(x) { return x ? 'U$S ' + fmtN(Math.round(x)) : '-'; }
       var semCount = { rojo: 0, amarillo: 0, verde: 0 }; comps.forEach(function (c) { semCount[compSem(c)]++; });
       var nV = comps.filter(function (c) { return c.estado === 'vendida'; }).length, nP = comps.length - nV;
-      var zonaTxt = zonaOf(t) ? 'la zona delimitada en el mapa' : s.loc ? s.loc : 'la zona';
+      var zonaTxt = zonaInf(t) ? 'la zona delimitada en el mapa' : s.loc && !zonaOf(t) ? s.loc : 'la zona';
 
       /* 1. ¿Qué es un ACM? + propiedad */
       var y = header(op.que ? '¿Qué es un ACM?' : 'Propiedad a analizar');
@@ -11052,7 +11055,7 @@ dialog#modal.wide.rd-d { width: min(980px, calc(100% - 24px)); } .rd-w { display
       boxes.forEach(function (b, i) { var x = M + i * (bw + 4); doc.setFillColor(214, 214, 210); doc.roundedRect(x + 0.8, y + 0.8, bw, 25, 2, 2, 'F'); doc.setFillColor(236, 236, 232); doc.roundedRect(x, y, bw, 25, 2, 2, 'F'); font(15, true, NAVY); doc.text(b[0], x + bw / 2, y + 10, { align: 'center' }); font(8.3, false, INK); doc.text(b[1], x + bw / 2, y + 16, { align: 'center' }); doc.text(b[2], x + bw / 2, y + 20.5, { align: 'center' }); });
       y += 32;
       var pts = comps.map(function (c, i) { return { lat: c.lat, lng: c.lng, n: i + 1, color: 'rgb(' + SEM[compSem(c)].col.join(',') + ')' }; });
-      var mapD = await staticMap(pts, zonaOf(t), s.lat != null ? { lat: s.lat, lng: s.lng } : null, 720, 300);
+      var mapD = await staticMap(pts, zonaInf(t), s.lat != null ? { lat: s.lat, lng: s.lng } : null, 720, 300);
       if (mapD) {
         doc.addImage(mapD, 'JPEG', M, y, W - 2 * M, (W - 2 * M) * 300 / 720); y += (W - 2 * M) * 300 / 720 + 4;
         font(7.8, false, [110, 110, 116]); doc.setFillColor(229, 72, 77); doc.circle(M + 1.5, y - 1, 1.5, 'F'); doc.text('Tu propiedad', M + 4.5, y);
@@ -11631,7 +11634,7 @@ dialog#modal.wide.rd-d { width: min(980px, calc(100% - 24px)); } .rd-w { display
       function h3(txt, y, x) { F('semibold', 11, NAVY); doc.text(txt, x || M, y); return y + 6.5; }
       var semCount = { rojo: 0, amarillo: 0, verde: 0 }; comps.forEach(function (c) { semCount[compSem(c)]++; });
       var nV = comps.filter(function (c) { return c.estado === 'vendida'; }).length, nP = comps.length - nV;
-      var zonaTxt = zonaOf(t) ? 'la zona delimitada en el mapa' : s.loc || 'la zona';
+      var zonaTxt = zonaInf(t) ? 'la zona delimitada en el mapa' : s.loc && !zonaOf(t) ? s.loc : 'la zona';
       var sujeto = [s.tipo || 'Propiedad', s.amb ? s.amb + ' ambientes' : '', (+s.m2c || +s.m2t) ? fmtN(+s.m2c || +s.m2t) + ' m²' : ''].filter(Boolean).join(' · ');
 
       /* ---------- 1. Portada ---------- */
@@ -11700,7 +11703,7 @@ dialog#modal.wide.rd-d { width: min(980px, calc(100% - 24px)); } .rd-w { display
       y = h2('La oferta en la zona', y, 'Hablemos del mercado actual');
       y = para('Relevamos ' + comps.length + (comps.length === 1 ? ' propiedad similar' : ' propiedades similares') + ' en ' + zonaTxt + (nV && nP ? ': ' + nV + (nV === 1 ? ' vendida' : ' vendidas') + ' y ' + nP + (nP === 1 ? ' publicada' : ' publicadas') + ' hoy en venta.' : nV ? ', todas ya vendidas.' : ', publicadas hoy en venta.') + ' En el mapa, cada número corresponde a su ficha.', M, y, CW, 9.5, INK) + 4;
       var mpts = comps.map(function (c, i) { return { lat: c.lat, lng: c.lng, n: i + 1, color: 'rgb(' + SEMC[compSem(c)].join(',') + ')' }; });
-      var mapD = await staticMap(mpts, zonaOf(t), s.lat != null ? { lat: s.lat, lng: s.lng } : null, 760, 250);
+      var mapD = await staticMap(mpts, zonaInf(t), s.lat != null ? { lat: s.lat, lng: s.lng } : null, 760, 250);
       if (mapD) {
         var mh = CW * 250 / 760; doc.addImage(mapD, 'JPEG', M, y, CW, mh); doc.setDrawColor.apply(doc, LINE); doc.setLineWidth(0.3); doc.rect(M, y, CW, mh); y += mh + 5;
         F('light', 7.5, MUT); var lx = M; [['Tu propiedad', [229, 72, 77]], ['Vendidas', SEMC.verde], ['Publicadas', SEMC.amarillo], ['Mucho tiempo publicadas', SEMC.rojo]].forEach(function (l) { doc.setFillColor.apply(doc, l[1]); doc.circle(lx + 1.4, y - 1.1, 1.4, 'F'); doc.text(l[0], lx + 4.2, y); lx += doc.getTextWidth(l[0]) + 10; });
