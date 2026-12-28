@@ -1,85 +1,224 @@
 {
-  "hecho": "2026-12-26",
+  "hecho": "2026-12-28",
   "ideas": [
     {
-      "i": "261226-1", "f": "2026-12-26", "k": "noticia", "e": "Créditos",
+      "i": "261228-1",
+      "f": "2026-12-28",
+      "k": "noticia",
+      "e": "Zona norte",
+      "t": "En zona norte, el metro cuadrado subió más de 5% en dólares en un año",
+      "c": "A noviembre: 5,4% en departamentos y 5,6% en casas, según Mercado Libre y UdeSA.",
+      "x": "En zona norte del Gran Buenos Aires, el precio del metro cuadrado subió 5,4% en departamentos y 5,6% en casas. Es en dólares, de noviembre a noviembre, según Mercado Libre Inmuebles y la Universidad de San Andrés.\n\nEs un promedio de toda la zona, y otros relevamientos dan números distintos porque usan otras muestras. Por eso, para ponerle precio a tu propiedad sirve más mirar las parecidas de tu barrio. Contame dónde está y la vemos.",
+      "h": [
+        "Zona Norte",
+        "Precio De Propiedades",
+        "Mercado Inmobiliario"
+      ],
+      "s": "Clarín, vía Examedia",
+      "u": "https://www.examedia.com.ar/portada/post/88495420",
+      "n": "2026-12-25"
+    },
+    {
+      "i": "261228-2",
+      "f": "2026-12-28",
+      "k": "pregunta",
+      "e": "Expensas",
+      "t": "¿Qué preguntar sobre las expensas antes de comprar un departamento?",
+      "c": "El monto del último mes solo no alcanza: importa qué incluye y qué se viene.",
+      "x": "Las expensas se pagan todos los meses, así que conviene mirarlas antes de decidir:\n\n• Pedí las últimas liquidaciones, no solo la del mes.\n• Fijate qué incluyen y qué se paga aparte.\n• Preguntá si hay obras aprobadas o en discusión.\n• Averiguá si la unidad tiene deuda y si el edificio tiene juicios.\n• Mirá si hay fondo de reserva.\n\nDos departamentos con el mismo precio pueden costarte muy distinto por mes. ¿Estás mirando alguno? Escribime y lo revisamos juntos.",
+      "h": [
+        "Expensas",
+        "Comprar Departamento",
+        "Consejos Inmobiliarios"
+      ],
+      "s": "",
+      "u": "",
+      "n": ""
+    },
+    {
+      "i": "261228-3",
+      "f": "2026-12-28",
+      "k": "zona",
+      "e": "Munro",
+      "t": "Munro tiene un paseo nuevo junto a las vías del Belgrano Norte",
+      "c": "Son 2.700 m² sobre la calle Baigorria, con áreas verdes y sectores de descanso.",
+      "x": "Un terreno de 2.700 metros cuadrados en Munro, que estuvo 30 años abandonado, ahora es el Paseo Baigorria. Está sobre la calle Baigorria, junto a las vías del Belgrano Norte. Tiene áreas verdes, sectores de descanso e iluminación, conserva los árboles que ya estaban y suma dársenas para estacionar.\n\nSi estás buscando casa, caminar la zona y ver qué hay cerca ayuda tanto como mirar los avisos. ¿Te interesa Munro o algún barrio cercano? Contame qué buscás y te paso opciones.",
+      "h": [
+        "Munro",
+        "Vicente López",
+        "Zona Norte"
+      ],
+      "s": "Que Pasa Web",
+      "u": "https://www.quepasaweb.com.ar/munro-transformaron-un-terreno-lindero-a-las-vias-del-belgrano-norte-que-estuvo-abandonado-durante-30-anos-szn1/",
+      "n": "2026-12-14"
+    },
+    {
+      "i": "261226-1",
+      "f": "2026-12-26",
+      "k": "noticia",
+      "e": "Créditos",
       "t": "Uno de cada cuatro departamentos en venta en la Ciudad se ofrece como apto crédito",
       "c": "El 60% de la oferta que admite crédito está por debajo de los 150.000 dólares.",
       "x": "En la Ciudad, uno de cada cuatro departamentos en venta se publica como apto crédito. Y el 60% de la oferta que admite financiamiento está por debajo de los 150.000 dólares, según datos de la plataforma Mirando.ai.\n\nSi vas a comprar con crédito, conviene saber desde el principio qué propiedades podés mirar. Y si vendés, vale la pena revisar si la tuya puede ofrecerse así, porque depende de los papeles y de lo que pida cada banco. Escribime y lo vemos.",
-      "h": ["Crédito Hipotecario", "Apto Crédito", "Buenos Aires"],
-      "s": "Perfil", "u": "https://www.perfil.com/economia/el-mercado-inmobiliario-cerro-2026-en-una-meseta-y-apuesta-al-credito-hipotecario-para-reactivar-las-ventas-en-2027-ajwGv9K7V74S", "n": "2026-12-26"
+      "h": [
+        "Crédito Hipotecario",
+        "Apto Crédito",
+        "Buenos Aires"
+      ],
+      "s": "Perfil",
+      "u": "https://www.perfil.com/economia/el-mercado-inmobiliario-cerro-2026-en-una-meseta-y-apuesta-al-credito-hipotecario-para-reactivar-las-ventas-en-2027-ajwGv9K7V74S",
+      "n": "2026-12-26"
     },
     {
-      "i": "261226-2", "f": "2026-12-26", "k": "consejo", "e": "Para vender",
+      "i": "261226-2",
+      "f": "2026-12-26",
+      "k": "consejo",
+      "e": "Para vender",
       "t": "Cómo preparar tu casa para las fotos sin gastar de más",
       "c": "Ordenar, despejar y dejar entrar la luz cambia mucho una foto.",
       "x": "Casi siempre, la primera visita a tu casa es por las fotos. Para prepararla no hace falta una reforma:\n\n• Despejá la mesada, la mesa y las mesas de luz.\n• Guardá imanes, papeles y fotos familiares.\n• Abrí cortinas y persianas, y cambiá las lámparas quemadas.\n• En el baño, bajá la tapa y sacá los productos de la ducha.\n\nLa idea es que se vea el espacio, sin esconder lo que haya que arreglar. ¿Estás por vender? Escribime y la recorremos juntos.",
-      "h": ["Vender Tu Casa", "Consejos Inmobiliarios", "Fotos"],
-      "s": "", "u": "", "n": ""
+      "h": [
+        "Vender Tu Casa",
+        "Consejos Inmobiliarios",
+        "Fotos"
+      ],
+      "s": "",
+      "u": "",
+      "n": ""
     },
     {
-      "i": "261226-3", "f": "2026-12-26", "k": "zona", "e": "San Isidro",
+      "i": "261226-3",
+      "f": "2026-12-26",
+      "k": "zona",
+      "e": "San Isidro",
       "t": "Hoy hay música en vivo y gratis junto al río, en el Puerto de San Isidro",
       "c": "Sábado 26, de 14:30 a 20, en Primera Junta 1100, en el Bajo.",
       "x": "Este sábado 26, de 14:30 a 20, hay un festival al aire libre en el Puerto de San Isidro, en Primera Junta 1100. Tocan varias bandas y también hay expositores de arte, vinilos y cafetería. La entrada es gratis. Si el tiempo está inestable, confirmá antes de salir.\n\nEs una linda excusa para recorrer el Bajo y conocerlo con tiempo. Si te gustaría vivir cerca del río, contame qué buscás y te paso opciones.",
-      "h": ["San Isidro", "Bajo De San Isidro", "Zona Norte"],
-      "s": "Que Pasa Web", "u": "https://www.quepasaweb.com.ar/agenda-cultural-de-zona-norte-sabado-26-de-diciembre-agzn/", "n": "2026-12-24"
+      "h": [
+        "San Isidro",
+        "Bajo De San Isidro",
+        "Zona Norte"
+      ],
+      "s": "Que Pasa Web",
+      "u": "https://www.quepasaweb.com.ar/agenda-cultural-de-zona-norte-sabado-26-de-diciembre-agzn/",
+      "n": "2026-12-24"
     },
     {
-      "i": "261225-1", "f": "2026-12-25", "k": "noticia", "e": "Mercado",
+      "i": "261225-1",
+      "f": "2026-12-25",
+      "k": "noticia",
+      "e": "Mercado",
       "t": "En la Ciudad se firmaron 6.438 compraventas en noviembre, 22,7% más que hace un año",
       "c": "Con hipoteca fueron 1.102, contra 737 en noviembre de 2025.",
       "x": "En noviembre se firmaron 6.438 escrituras de compraventa en la Ciudad, 22,7% más que un año antes. Con hipoteca fueron 1.102, casi 50% más. En lo que va del año la foto es más pareja: el total está casi igual que en 2025 y las hipotecas, 25,5% abajo.\n\nSi pensás en vender, es un buen dato, pero lo que define es tu barrio y el precio de salida. Contame dónde está tu propiedad y la vemos con números de la zona.",
-      "h": ["Mercado Inmobiliario", "Vender Tu Casa", "Buenos Aires"],
-      "s": "La Nación", "u": "https://www.lanacion.com.ar/propiedades/casas-y-departamentos/las-ventas-de-propiedades-resisten-noviembre-fue-el-cuarto-mejor-de-los-ultimos-29-anos-nid23122026/", "n": "2026-12-23"
+      "h": [
+        "Mercado Inmobiliario",
+        "Vender Tu Casa",
+        "Buenos Aires"
+      ],
+      "s": "La Nación",
+      "u": "https://www.lanacion.com.ar/propiedades/casas-y-departamentos/las-ventas-de-propiedades-resisten-noviembre-fue-el-cuarto-mejor-de-los-ultimos-29-anos-nid23122026/",
+      "n": "2026-12-23"
     },
     {
-      "i": "261225-2", "f": "2026-12-25", "k": "pregunta", "e": "Para comprar",
+      "i": "261225-2",
+      "f": "2026-12-25",
+      "k": "pregunta",
+      "e": "Para comprar",
       "t": "¿Qué mirar en la primera visita a una propiedad?",
       "c": "Lo que se pinta se arregla fácil. La luz, el ruido y la humedad, no tanto.",
       "x": "En la primera visita es fácil quedarse con los muebles y la pintura. Prestale atención a lo que cuesta más cambiar:\n\n• La luz: preguntá hacia dónde da y a qué hora entra el sol.\n• El ruido: abrí las ventanas y quedate un minuto en silencio.\n• La humedad: mirá techos, zócalos y detrás de los placares.\n• El agua: abrí las canillas y fijate la presión.\n\nSi te gustó, volvé en otro horario. ¿Estás buscando? Escribime y te paso opciones.",
-      "h": ["Comprar Casa", "Consejos Inmobiliarios"],
-      "s": "", "u": "", "n": ""
+      "h": [
+        "Comprar Casa",
+        "Consejos Inmobiliarios"
+      ],
+      "s": "",
+      "u": "",
+      "n": ""
     },
     {
-      "i": "261225-3", "f": "2026-12-25", "k": "zona", "e": "Martínez",
+      "i": "261225-3",
+      "f": "2026-12-25",
+      "k": "zona",
+      "e": "Martínez",
       "t": "Volvió el paseo nocturno en bici junto al Hipódromo de San Isidro",
       "c": "Miércoles y viernes de 20:30 a 23, en Unidad Nacional, entre Fleming y Santa Fe.",
       "x": "Los miércoles y viernes, de 20:30 a 23, la avenida de la Unidad Nacional se cierra a los autos entre Fleming y Santa Fe, en Martínez. Se puede andar en bici o en rollers, correr o caminar, y hay juegos para los chicos. Si llueve, no se hace. En las fechas de fiestas, confirmalo antes de ir.\n\nUn barrio también se conoce así, caminándolo de noche. Si te gustaría vivir por la zona, contame qué buscás y te aviso cuando aparezca algo.",
-      "h": ["Martínez", "San Isidro", "Zona Norte"],
-      "s": "Que Pasa Web", "u": "https://www.quepasaweb.com.ar/verano-deporte-paseo-bicicletas-nocturno-en-san-isidro-2026-szn1/", "n": "2026-12-10"
+      "h": [
+        "Martínez",
+        "San Isidro",
+        "Zona Norte"
+      ],
+      "s": "Que Pasa Web",
+      "u": "https://www.quepasaweb.com.ar/verano-deporte-paseo-bicicletas-nocturno-en-san-isidro-2026-szn1/",
+      "n": "2026-12-10"
     },
     {
-      "i": "261224-1", "f": "2026-12-24", "k": "noticia", "e": "Créditos",
+      "i": "261224-1",
+      "f": "2026-12-24",
+      "k": "noticia",
+      "e": "Créditos",
       "t": "La Corte dejó firmes unos 20 fallos que bajan cuotas de créditos UVA de 2017",
       "c": "Vale para esos casos, no para todos los créditos UVA.",
       "x": "La Corte Suprema rechazó los recursos de los bancos en unas 20 causas. Así quedaron firmes los fallos que ordenaron ajustar la cuota de créditos UVA tomados en 2017, cuando había subido más que los sueldos. Sobre el sistema en general no opinó.\n\nSi estás por comprar con crédito, la clave es elegir una cuota que entre cómoda en tu ingreso y dejar margen. Escribime y te cuento por dónde empezar.",
-      "h": ["Crédito Hipotecario", "Créditos UVA", "Comprar Casa"],
-      "s": "iProfesional", "u": "https://www.iprofesional.com/legales/473095-la-corte-fallo-a-favor-de-bajar-cuotas-de-creditos-hipotecarios-uva-tomados-en-2017", "n": "2026-12-22"
+      "h": [
+        "Crédito Hipotecario",
+        "Créditos UVA",
+        "Comprar Casa"
+      ],
+      "s": "iProfesional",
+      "u": "https://www.iprofesional.com/legales/473095-la-corte-fallo-a-favor-de-bajar-cuotas-de-creditos-hipotecarios-uva-tomados-en-2017",
+      "n": "2026-12-22"
     },
     {
-      "i": "261224-2", "f": "2026-12-24", "k": "consejo", "e": "Para vender",
+      "i": "261224-2",
+      "f": "2026-12-24",
+      "k": "consejo",
+      "e": "Para vender",
       "t": "Antes de publicar tu casa, buscá estos cuatro papeles",
       "c": "Si falta alguno, conviene saberlo ahora y no con el comprador esperando.",
       "x": "Muchas ventas se demoran por un papel que aparece tarde. Antes de publicar, tené a mano:\n\n• La escritura.\n• El plano, y si hay algo construido que no figura.\n• Los impuestos y los servicios al día.\n• El reglamento y las expensas, si es un departamento.\n\n¿Te falta alguno o no sabés dónde está? Escribime y te digo cómo conseguirlo.",
-      "h": ["Vender Tu Casa", "Consejos Inmobiliarios"],
-      "s": "", "u": "", "n": ""
+      "h": [
+        "Vender Tu Casa",
+        "Consejos Inmobiliarios"
+      ],
+      "s": "",
+      "u": "",
+      "n": ""
     },
     {
-      "i": "261224-3", "f": "2026-12-24", "k": "zona", "e": "Martínez y Acassuso",
+      "i": "261224-3",
+      "f": "2026-12-24",
+      "k": "zona",
+      "e": "Martínez y Acassuso",
       "t": "Unos 1.200 metros para caminar junto al río, de Martínez a Acassuso",
       "c": "La idea es abrir el nuevo tramo a fines de febrero.",
       "x": "San Isidro empezó las obras para unir dos sectores del Parque El Águila que hoy están separados. Sumado al paseo de Alvear y el Río, que abrió en noviembre, van a quedar unos 1.200 metros seguidos de costa, de acceso libre.\n\nElegir dónde vivir también es esto: el verde cerca y el río a unas cuadras. Si estás buscando por la zona, contame qué necesitás y te aviso cuando entre algo.",
-      "h": ["Martínez", "Acassuso", "San Isidro"],
-      "s": "Que Pasa Web", "u": "https://www.quepasaweb.com.ar/avanzan-con-la-recuperacion-de-costa-publica-en-san-isidro-un-nuevo-paseo-vinculara-dos-espacios-junto-al-rio-en-martinez-y-acassuso-szn1/", "n": "2026-12-14"
+      "h": [
+        "Martínez",
+        "Acassuso",
+        "San Isidro"
+      ],
+      "s": "Que Pasa Web",
+      "u": "https://www.quepasaweb.com.ar/avanzan-con-la-recuperacion-de-costa-publica-en-san-isidro-un-nuevo-paseo-vinculara-dos-espacios-junto-al-rio-en-martinez-y-acassuso-szn1/",
+      "n": "2026-12-14"
     },
     {
-      "i": "261224-4", "f": "2026-12-24", "k": "noticia", "e": "Mercado",
+      "i": "261224-4",
+      "f": "2026-12-24",
+      "k": "noticia",
+      "e": "Mercado",
       "t": "En la Provincia se vendió en noviembre casi lo mismo que hace un año",
       "c": "Las hipotecas fueron 1.621, un 10% más.",
       "x": "En noviembre se firmaron 12.412 compraventas en la provincia de Buenos Aires, 1% menos que un año antes. Con hipoteca fueron 1.621, un 10% más.\n\nSi estás por vender, hay compradores, y comparan mucho antes de decidir. Un valor de salida bien puesto y buenas fotos hacen la diferencia. ¿Querés saber en cuánto conviene publicar tu propiedad? Escribime y la vemos.",
-      "h": ["Mercado Inmobiliario", "Vender Tu Casa", "Zona Norte"],
-      "s": "Ámbito", "u": "https://www.ambito.com/real-estate/se-vendieron-10000-propiedades-menos-la-provincia-buenos-aires-pero-crecio-el-monto-las-operaciones-n6359126", "n": "2026-12-23"
+      "h": [
+        "Mercado Inmobiliario",
+        "Vender Tu Casa",
+        "Zona Norte"
+      ],
+      "s": "Ámbito",
+      "u": "https://www.ambito.com/real-estate/se-vendieron-10000-propiedades-menos-la-provincia-buenos-aires-pero-crecio-el-monto-las-operaciones-n6359126",
+      "n": "2026-12-23"
     }
   ]
 }
