@@ -49,6 +49,13 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-28zzhis', t: 'Cada cierre, con los datos de la propiedad', items: [
+    ['Son obligatorios', 'Dirección, localidad, tipo, ambientes y m², según qué sea. Si es de otra inmobiliaria, también cuál. Sin eso el cierre no se guarda. Una precarga sí, pero no se confirma.'],
+    ['Si la captación es nuestra, se une', 'Al guardar, si hay una captación con esa dirección, pregunta si es la misma y trae los datos, las fotos y la ubicación.'],
+    ['En la reserva ya avisa', 'Dice qué va a faltar para el cierre, sin frenarla.'],
+    ['Las vendidas, con todo el detalle', 'En las tasaciones se ven los m², los ambientes, la foto y de quién fue la captación: qué asesor de la oficina o qué otra inmobiliaria, con su contacto si está cargado. Eso no sale en el informe.'],
+    ['Los de antes, para completar', 'En Cierres hay dos filtros, uno de ventas y otro de alquileres, con los que tienen datos por completar.']
+    ] },
     { id: '2026-12-28zzdom', t: 'Tasaciones: cada comparable, por su domicilio', items: [
     ['Primero la calle y la altura', 'En el informe y en las listas, cada comparable se nombra por su domicilio, aunque sea aproximado. El título del aviso queda abajo.'],
     ['Todos en el mapa', 'El mapa del informe marca cada comparable con el número de su ficha, según su domicilio.'],
