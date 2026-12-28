@@ -2,7 +2,7 @@
 
 `index.html` y `prueba.js` no se escriben a mano: se arman con lo que hay acá.
 
-- `armar.py` toma `git show f5443a3:index.html` como base, le aplica los cambios y le suma los módulos (`1_consultas.js` … `50_clientes.js`), los estilos (`estilos*.css`, `angosta.css`), la ayuda (`ayuda_nueva.py`) y las novedades (`prueba.py`).
+- `armar.py` toma `git show f5443a3:index.html` como base, le aplica los cambios y le suma los módulos (`1_consultas.js` … `51_domicilio.js`), los estilos (`estilos*.css`, `angosta.css`), la ayuda (`ayuda_nueva.py`) y las novedades (`prueba.py`).
 - `prueba.js` es el mundo del usuario de prueba: datos inventados y lo que haría Tokko.
 - `apps-script/Comun.gs` sale de las funciones de `index.html` que se usan de los dos lados.
 - Las rutas de `armar.py` (`/home/claude/tk_src`, `/home/claude/embudo`) son las del lugar donde se arma: si cambia, se corrigen ahí.
@@ -33,6 +33,7 @@
 - `48_reservar.js` son las reservas y las bajas de captaciones. Reservar es un cambio más en `cargas` (`est` 4 con `estM.m = 'reserva'`): en Tokko queda «No disponible» y acá se lee como reservada (`capResultado`). `rsvId` lo une con la reserva; `rsv` son los datos que dejó el asesor. Cada paso queda en `captaciones/{id}.hist` (`edMovF`, igual en `4_cambios.js` y en `Comun.gs`), que escribe la tarea automática cuando Tokko ya lo tomó. El aviso a la oficina es `rsvAvisa_` (`Avisos.gs`), una sola vez por cambio (`avR`). Si la reserva se cae no se publica sola: se pregunta.
 - `49_ingreso.js` son los pasos que hace la oficina cuando entra un asesor (datos, contrato, altas, piezas), arriba en Onboarding. Están en `ING` y son aparte del plan de onboarding, que es lo que hace el asesor: no viajan en su portal (`obSummary` no los lleva). Quedan en `candidatos/{id}`: `pi_{paso}` es la fecha o `na`, y `pip_{paso}`, quién lo marcó. Quiénes aparecen lo decide `ingVa`. Para que un paso se tilde solo, alcanza con escribir esos dos campos.
 - `50_clientes.js` une cada oportunidad con su cliente: el casillero del nombre busca entre los que ya están o crea uno nuevo. `rel` es el contacto en `relaciones/{asesor}`; `relN`, que la persona no salió de la base (no cuenta como «Mi base» en `opoVino`); `per`, lo que une las fichas de una misma persona cuando no hay base; `relP`, que la oficina completó un dato. El nombre, el teléfono y el mail van y vienen por `opoPon` y `relGuarda`; las notas y lo demás de la base no salen de ahí. La oficina no lee la base: elige entre los clientes de las oportunidades del asesor. Lo cargado antes no se modifica.
+- `51_domicilio.js` nombra cada comparable de una tasación por su domicilio (`compNom`) y deja el título del aviso de subtítulo (`compTit`). `compDir` separa un domicilio de un título, también en las tasaciones de antes, sin tocar lo guardado; nunca inventa una calle. `dirOk` marca la que escribió el asesor. `compUbica` lo ubica en el mapa por su domicilio, al sumarlo, al corregirlo y antes de armar el informe; `compPunto` dice si lleva punto.
 - La oficina no le escribe ni llama a los clientes de los asesores: ve todo, pero los botones de contacto están solo en el portal de cada uno (`consDeOtro`, en `1_consultas.js`). Quedan en la oficina los de las consultas sin asesor y los de «Llamados».
 
 ## Para publicar un cambio

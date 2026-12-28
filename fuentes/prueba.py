@@ -49,6 +49,11 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-28zzdom', t: 'Tasaciones: cada comparable, por su domicilio', items: [
+    ['Primero la calle y la altura', 'En el informe y en las listas, cada comparable se nombra por su domicilio, aunque sea aproximado. El título del aviso queda abajo.'],
+    ['Todos en el mapa', 'El mapa del informe marca cada comparable con el número de su ficha, según su domicilio.'],
+    ['Si el aviso no trae la calle', 'Aparece «Falta el domicilio». Cargalo con «Editar» y se ubica solo.']
+    ] },
     { id: '2026-12-28zvin', t: 'Oportunidades: elegir o crear el cliente', items: [
     ['El que ya está, se elige', 'Al cargar un prelisting o una búsqueda, el nombre se busca entre los clientes que el asesor ya tiene, con su teléfono y su mail.'],
     ['El nuevo, con el nombre alcanza', 'Queda también en su base de relaciones, y el teléfono o el mail se completan después desde cualquiera de los dos lados.'],
