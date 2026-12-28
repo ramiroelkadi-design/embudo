@@ -190,6 +190,18 @@ await debe('el asesor ve los suyos', true, () => lista('ana', 'destacados', 'a1'
 await debe('la oficina lo deja puesto', true, () => cambiar('oficina', 'destacados/p2', { estado: 'activo', hasta: '2027-01-23' })); await debe('recepción ve los pedidos', false, () => leer('recepcion', 'destacados/v1')); await debe('sin iniciar sesión ve los pedidos', false, () => leer('nadie', 'destacados/v1'));
 await debe('el asesor avisa de lo que pidió', true, () => poner('ana', 'cola/cd1', { k: 'des', id: 'n1', t: hoyT })); await debe('el asesor avisa de lo de otro', false, () => poner('ana', 'cola/cd2', { k: 'des', id: 'o1', t: hoyT }));
 
+console.log('\n— Fotos de los cierres');
+for (const [k, v] of Object.entries({ 'tasfotos/fc': { ase: '', tas: 'op-z1', com: 1, d: 'x' }, 'tasfotos/fr': { ase: '', tas: 'op-r1', d: 'x' }, 'tasfotos/fo': { ase: '', tas: 'op-z1', com: 0, d: 'x' }, 'tasfotos/fb': { ase: 'b1', tas: 't1', d: 'x' } })) await poner('admin', k, v);
+await debe('el asesor ve la foto elegida de un cierre', true, () => leer('ana', 'tasfotos/fc'));
+await debe('el asesor ve una que la oficina no eligió', false, () => leer('ana', 'tasfotos/fr'));
+await debe('el asesor ve una que la oficina ocultó', false, () => leer('ana', 'tasfotos/fo'));
+await debe('el asesor ve la de otro asesor', false, () => leer('ana', 'tasfotos/fb'));
+await debe('el asesor lista las fotos', false, () => lista('ana', 'tasfotos'));
+await debe('el asesor elige una por su cuenta', false, () => cambiar('ana', 'tasfotos/fr', { com: 1 }));
+await debe('el asesor borra la foto de un cierre', false, () => sacar('ana', 'tasfotos/fc'));
+await debe('alguien sin acceso ve la foto', false, () => leer('ajeno', 'tasfotos/fc'));
+await debe('la oficina la elige', true, () => cambiar('oficina', 'tasfotos/fr', { com: 1 }));
+
 console.log('\n— Usuario de prueba');
 for (const [k, v] of Object.entries({ 'accesos/oficina+prueba@prueba.test': { asesorId: 'prueba', mundo: 'prueba' }, 'mundos/prueba/reservas/r1': { x: 1 }, 'mundos/prueba/candidatos/k1/notas/n1': { x: 1 }, 'mundos/otro/reservas/r1': { x: 1 }, 'portal/prueba': { x: 1 }, 'portal/a1': { x: 1 }, 'tasbase/base': { x: 1 },
   'ajustes/iaAse': { x: 1 }, 'tasaciones/tp': { ase: 'prueba' }, 'cargas/cp': { ase: 'prueba', estado: 'borrador' } })) await poner('admin', k, v);

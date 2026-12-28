@@ -401,14 +401,14 @@ rep("text: 'Confirmar cierre', onclick: function () {\n","text: 'Confirmar cierr
 rep("var u = compUSD(c), h = m2Hom(c.m2c, c.m2t, cf.coef);\n        return el('div', { class: 'tas-cand' },","return tasCandFila(t, c, cf); var u, h;\n        return el('div', { class: 'tas-cand' },")
 rep("c.amb ? c.amb + ' amb.' : '', c.nota].filter(Boolean).join(' · ') })))),","c.amb ? c.amb + ' amb.' : '', c.nota].filter(Boolean).join(' · ') }), hisLinea(hisDeComp(c))))),")
 rep("'antig', 'desc', 'publica', 'pubPrecio'].forEach","'antig', 'dorm', 'banos', 'cap', 'desc', 'publica', 'pubPrecio'].forEach")
-rep("    if (gF.cieFalta && !faltas[gF.cieFalta].length) gF.cieFalta = '';","    faltas.pv = hisSin(false); faltas.pa = hisSin(true);\n    if (gF.cieFalta && !faltas[gF.cieFalta].length) gF.cieFalta = '';")
-rep("var faltaBar = faltas.firma.length || faltas.reserva.length ?","var faltaBar = faltas.firma.length || faltas.reserva.length || faltas.pv.length || faltas.pa.length ?")
-rep("[['firma', 'Sin fecha de firma'], ['reserva', 'Sin fecha de reserva']].filter","[['firma', 'Sin fecha de firma'], ['reserva', 'Sin fecha de reserva'], ['pv', 'Ventas con datos por completar'], ['pa', 'Alquileres con datos por completar']].filter")
-rep("(gF.cieFalta === 'firma' ? 'Sin fecha de firma · todos los años' : 'Sin fecha de reserva · desde 2026')","({ firma: 'Sin fecha de firma · todos los años', reserva: 'Sin fecha de reserva · desde 2026', pv: 'Ventas con datos de la propiedad por completar · todos los años', pa: 'Alquileres con datos de la propiedad por completar · todos los años' })[gF.cieFalta]")
+rep("    if (gF.cieFalta && !faltas[gF.cieFalta].length) gF.cieFalta = '';","    faltas.pv = hisSin(false); faltas.pa = hisSin(true); faltas.pf = cReal().filter(function (c) { return hisFotoPend(c) > 0; });\n    if (gF.cieFalta && !faltas[gF.cieFalta].length) gF.cieFalta = '';")
+rep("var faltaBar = faltas.firma.length || faltas.reserva.length ?","var faltaBar = faltas.firma.length || faltas.reserva.length || faltas.pv.length || faltas.pa.length || faltas.pf.length ?")
+rep("[['firma', 'Sin fecha de firma'], ['reserva', 'Sin fecha de reserva']].filter","[['firma', 'Sin fecha de firma'], ['reserva', 'Sin fecha de reserva'], ['pv', 'Ventas con datos por completar'], ['pa', 'Alquileres con datos por completar'], ['pf', 'Ventas con fotos por elegir']].filter")
+rep("(gF.cieFalta === 'firma' ? 'Sin fecha de firma · todos los años' : 'Sin fecha de reserva · desde 2026')","({ firma: 'Sin fecha de firma · todos los años', reserva: 'Sin fecha de reserva · desde 2026', pv: 'Ventas con datos de la propiedad por completar · todos los años', pa: 'Alquileres con datos de la propiedad por completar · todos los años', pf: 'Ventas con fotos que todavía no ven los asesores · todos los años' })[gF.cieFalta]")
 rep("fuente: cp ? 'propia' : c.puntas === 'comprador' ? 'busqueda'","fuente: cp ? 'propia' : c.puntas === 'comprador' || c.refOut ? 'busqueda'")
 rep("el('td', { class: 'sm', text: FUENTE[v.fuente] || '' }));","el('td', { class: 'sm' }, FUENTE[v.fuente] || '', el('span', { class: 'sm his-q', text: hisTx(hisDeV(v)) })));")
-# las fotos subidas a mano en una operación las lee solo la oficina (firestore.rules, tasfotos): a los asesores no se les mandan, así no ven un cuadro vacío
-rep("o[k] = k === 'desc' ? String(c[k]).slice(0, 400) : c[k]; }); return o; });","o[k] = k === 'desc' ? String(c[k]).slice(0, 400) : k === 'fotos' ? c[k].filter(function (f) { return !/^tf:/.test(f); }) : c[k]; }); return o; });")
+# las fotos que se suben desde el cierre quedan elegidas para los comparables; las de la reserva, no (52_historico.js)
+rep("pr.ficha = { t: todayStr(), por: meNameSafe(), src: modo };","pr.ficha = { t: todayStr(), por: meNameSafe(), src: modo }; if (isCie) pr.fok = fotos.slice(0, 6);")
 # el ícono navideño vuelve al normal el 2 de enero (lo hace una tarea programada, sobre la página ya publicada): si se arma después, que no lo pise
 import datetime
 if datetime.date.today()>=datetime.date(2027,1,2): s=s.replace('href="apple-touch-icon-xmas.png"','href="apple-touch-icon.png"')

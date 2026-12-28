@@ -104,6 +104,8 @@ service cloud.firestore {
     match /tasfotos/{id} {
       allow read, delete: if esAsesor() && resource.data.ase == miAsesorId();
       allow create: if esAsesor() && request.resource.data.ase == miAsesorId();
+      // Fotos de una propiedad vendida que la oficina eligió para los comparables: se abren de a una, no se pueden listar ni tocar.
+      allow get: if conAcceso() && resource.data.get('com', 0) == 1;
     }
     // Base de comparables que publica la oficina (vendidas y publicadas) y textos del informe.
     match /tasbase/{doc} {

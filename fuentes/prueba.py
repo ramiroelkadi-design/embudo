@@ -52,6 +52,7 @@ rep("var NOVEDADES = [","""var NOVEDADES = [
     { id: '2026-12-28zzhis', t: 'Cada cierre, con los datos de la propiedad', items: [
     ['Son obligatorios', 'Dirección, localidad, tipo, ambientes y m², según qué sea. Si es de otra inmobiliaria, también cuál. Sin eso el cierre no se guarda. Una precarga sí, pero no se confirma.'],
     ['Si la captación es nuestra, se une', 'Al guardar, si hay una captación con esa dirección, pregunta si es la misma y trae los datos, las fotos y la ubicación.'],
+    ['Las fotos, para el ACM', 'Las que subís en el cierre las ven los asesores al tasar y salen en el informe. Las que vienen de la reserva y las de cierres anteriores se eligen con «Usar», una por una o todas: están en el filtro «Ventas con fotos por elegir».'],
     ['En la reserva ya avisa', 'Dice qué va a faltar para el cierre, sin frenarla.'],
     ['Las vendidas, con todo el detalle', 'En las tasaciones se ven los m², los ambientes, la foto y de quién fue la captación: qué asesor de la oficina o qué otra inmobiliaria, con su contacto si está cargado. Eso no sale en el informe.'],
     ['Los de antes, para completar', 'En Cierres hay dos filtros, uno de ventas y otro de alquileres, con los que tienen datos por completar.']
