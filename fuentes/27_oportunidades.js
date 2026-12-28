@@ -28,14 +28,17 @@
   };
   function opoDe(src, id) { return opoRows().filter(function (x) { return x.src === src && x.id === id; })[0] || null; }
   function opoYa(x) { return opoDe(x.src, x.id) || x; }
-  /* la misma persona, por el teléfono: puede comprar y vender a la vez */
-  function opoMisma(aid, tel, id) { var k = relTelK(tel); return k ? opoRows(aid).filter(function (x) { return x.id !== id && relTelK(x.tel) === k; }) : []; }
+  /* la misma persona, por el teléfono o porque está unida al mismo cliente (50_clientes.js): puede comprar y vender a la vez */
+  function opoMisma(aid, tel, id, de) {
+    var k = relTelK(tel), R = opoRows(aid), r = de || (id && (R.filter(function (x) { return x.id === id; })[0] || {}).r) || {}; if (!k && !r.rel && !r.per) return [];
+    return R.filter(function (x) { return x.id !== id && ((k && relTelK(x.tel) === k) || (r.rel && x.r.rel === r.rel) || (r.per && x.r.per === r.per)); });
+  }
 
   /* ---------- guardar, con «Deshacer» ---------- */
   function opoPon(x, f, msg, mas) {
-    var r = gGet(x.src, x.id), a = {}; if (!r || !diaPuede()) return false;
-    Object.keys(f).forEach(function (k) { a[k] = r[k] === undefined ? (Array.isArray(f[k]) ? [] : '') : r[k]; }); gUpd(x.src, x.id, f);
-    if (msg) undoToast(msg, function () { gUpd(x.src, x.id, a); if (mas) mas(); diaRepinta(); }); diaRepinta(); return true;
+    var r = gGet(x.src, x.id), a = {}; if (!r || !diaPuede()) return false; var S = vinCambio(x, r, f), vu = null;
+    Object.keys(f).forEach(function (k) { a[k] = r[k] === undefined ? (Array.isArray(f[k]) ? [] : '') : r[k]; }); gUpd(x.src, x.id, f); if (S) vu = vinLleva(S);
+    if (msg) undoToast(msg, function () { gUpd(x.src, x.id, a); if (vu) vu(); if (mas) mas(); diaRepinta(); }); diaRepinta(); return true;
   }
   opoGuardar = function (x, f) {
     var r = gGet(x.src, x.id) || x.r, hoy = todayStr(), d = Object.assign({}, f), e = d.etapa, nota = d.nota_ || ''; delete d.nota_;
@@ -171,7 +174,7 @@
   /* la reunión con el propietario: día y hora, y el mensaje para avisarle */
   function opoReunion(x) {
     if (!diaPuede()) return; var r = x.r, hoy = todayStr(), ahora = new Date(), prev = x.etapa === 'agendado' && r.fecha >= hoy ? r.fecha : '', f = el('input', { type: 'date', min: hoy, value: prev || addDaysStr(hoy, 1) }), dias = el('div', { class: 'onb-chips', role: 'group', 'aria-label': 'Día' }), HS = []; for (var h = 8; h <= 20; h++) { HS.push(pad(h) + ':00'); if (h < 20) HS.push(pad(h) + ':30'); }
-    var hr = el('select', { 'data-nosearch': '1', 'aria-label': 'Hora' }, HS.map(function (q) { return el('option', { value: q, text: q }); })), d = el('input', { type: 'text', value: r.dir || '', placeholder: 'Calle y altura' }), t = el('input', { type: 'tel', value: r.tel || '', placeholder: 'Celular' }); hr.value = r.reuH || '11:00';
+    var hr = el('select', { 'data-nosearch': '1', 'aria-label': 'Hora' }, HS.map(function (q) { return el('option', { value: q, text: q }); })), d = el('input', { type: 'text', value: r.dir || '', placeholder: 'Calle y altura' }), t = el('input', { type: 'tel', value: r.tel || (vinC(x) || {}).t || '', placeholder: 'Celular' }); hr.value = r.reuH || '11:00';
     function pinta() { dias.replaceChildren.apply(dias, [0, 1, 2, 3, 4, 5, 6].map(function (i) { var q = addDaysStr(hoy, i); return el('button', { type: 'button', class: 'chip' + (f.value === q ? ' on' : ''), text: i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : diaCorto(q), onclick: function () { f.value = q; pinta(); } }); })); } pinta(); f.addEventListener('change', pinta);
     function guarda() {
       var q = f.value || hoy, z = { etapa: 'agendado', resultado: 'seg', fecha: q, reuH: hr.value, reuC: '', proximo: q, proxQ: 'reunión a las ' + hr.value, recMail: '', dir: d.value.trim(), tel: t.value.trim(), hist: x.etapa === 'agendado' ? r.hist || [] : opoSuma(r, 'e', 'Etapa: ' + OPO_EV.agendado) };

@@ -12,7 +12,7 @@
   var NG_ORI = { base: 'Mi base', ref: 'Recomendados', portal: 'Consultas de los avisos', dueno: 'Dueños directos', ofi: 'Guardia u oficina', calle: 'Cartel o calle', red: 'Redes', otro: 'Otro' };
   var NG_ORF = { base: 'De mi base', ref: 'Me lo recomendaron', portal: 'Consultó un aviso', dueno: 'Es dueño directo', ofi: 'Guardia u oficina', calle: 'Cartel o calle', red: 'Redes', otro: 'Otro' };
   function opoVinoChips(on, fn) { return preg('¿De dónde salió?', relChips(Object.keys(NG_ORF).map(function (k) { return [k, NG_ORF[k]]; }), on, function (k) { fn(on() === k ? '' : k); })); }
-  function opoVino(x) { var r = x.r || x; return NG_ORI[r.vino] ? r.vino : r.rel ? 'base' : r.src === 'dueno' ? 'dueno' : r.cons ? 'portal' : ''; }
+  function opoVino(x) { var r = x.r || x; return NG_ORI[r.vino] ? r.vino : r.rel && !r.relN ? 'base' : r.src === 'dueno' ? 'dueno' : r.cons ? 'portal' : ''; }
   /* 0,33 → «1 de cada 3» · 0,67 → «2 de cada 3» · 0,04 → «1 de cada 25» */
   function ngDe(p) {
     if (!(p > 0)) return ''; if (p >= 0.97) return 'todas'; if (p < 0.095) return '1 de cada ' + Math.round(1 / p);

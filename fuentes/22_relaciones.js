@@ -46,13 +46,13 @@
   /* cada contacto se guarda entero, como texto: el que se saca queda vacío */
   function relEscribe(P) { var t = new Date().toISOString(); relResumen(); return gW(Promise.all(Object.keys(P).map(function (b) { return relCol('contactos').doc(b).set({ c: P[b], t: t }, { merge: true }); }))); }
   function relGuarda(L) {
-    var P = {}; if (!L.length) return Promise.resolve();
+    var P = {}, V = []; if (!L.length) return Promise.resolve();
     L.forEach(function (c) {
-      var o = {}; if (!c.id) c.id = relId(); if (!c.b) c.b = relLugar();
+      var o = {}, an = c.id && c.b && (REL.B[c.b] || {})[c.id]; if (an) V.push([an, c]); if (!c.id) c.id = relId(); if (!c.b) c.b = relLugar();
       Object.keys(c).forEach(function (k) { var v = c[k]; if (k !== 'id' && k !== 'b' && v != null && v !== '' && !(Array.isArray(v) && !v.length)) o[k] = v; }); if (o.n == null) o.n = '';
       (REL.B[c.b] = REL.B[c.b] || {})[c.id] = o; (P[c.b] = P[c.b] || {})[c.id] = JSON.stringify(o);
     });
-    relJunta(); return relEscribe(P);
+    relJunta(); try { vinBaja(V); } catch (e) { console.error(e); } return relEscribe(P);   /* sus oportunidades llevan el mismo nombre, teléfono y mail */
   }
   function relBorra(L) { var P = {}; L.forEach(function (c) { if (REL.B[c.b]) delete REL.B[c.b][c.id]; (P[c.b] = P[c.b] || {})[c.id] = ''; }); relJunta(); return relEscribe(P); }
   function relMeta(f) { REL.M = Object.assign({}, REL.M, f); REL.v++; return gW(relDoc().set(JSON.parse(JSON.stringify(Object.assign({ ase: REL.aid, t: new Date().toISOString() }, f))), { merge: true })); }
@@ -81,16 +81,16 @@
   function relWa(t, msg) { var d = relTelN(t); if (d.replace(/\D/g, '').length < 8) return ''; if (d.charAt(0) !== '+') return waLink('549' + d, msg) || ''; return window.PRUEBA ? 'https://wa.me/?text=' + encodeURIComponent(msg || '') : 'https://wa.me/' + d.slice(1) + '?text=' + encodeURIComponent(msg || ''); }
   function relK(c) { return relTelK(c.t) || (c.m ? 'm:' + String(c.m).trim().toLowerCase() : ''); }
 
-  /* ---------- lo que pasó con esa persona en el resto de la plataforma, por el teléfono ---------- */
+  /* ---------- lo que pasó con esa persona en el resto de la plataforma, por el teléfono. Las oportunidades, también por el contacto («c:» y su código) ---------- */
   function relCruce() {
     var X = REL.x || {}; if (X.M && X.a === G.actividad && X.p === G.prelistings && X.v === CONS.v && X.l === LLA.v) return X.M; var M = {}, aid = REL.aid;
-    function pon(t, f, tx, u, act) { var k = relTelK(t); if (!k) return; var o = M[k] = M[k] || { u: '', L: [], act: 0 }; if (tx) o.L.push([String(f || '').slice(0, 10), tx]); if (u && u > o.u) o.u = u; if (act) o.act = 1; }
+    function pon(t, f, tx, u, act) { var k = /^c:/.test(t) ? t : relTelK(t); if (!k) return; var o = M[k] = M[k] || { u: '', L: [], act: 0 }; if (tx) o.L.push([String(f || '').slice(0, 10), tx]); if (u && u > o.u) o.u = u; if (act) o.act = 1; }
     try { consDeAse(aid).forEach(function (x) { var u = ''; segC(x).forEach(function (c) { if (c[1] === 'h' || c[1] === 'v') u = c[0].slice(0, 10); }); pon(x.t, x.f, 'Consultó' + (x.d ? ' por ' + dirPub(x.d) : ''), u, segViva(x) && haceD(x.f) <= 35); }); } catch (e) {}
-    try { opoRows(aid).forEach(function (o) { var u = ''; (o.r.hist || []).forEach(function (h) { if (opoHablo(h) && h.f > u) u = h.f; }); pon(o.tel, o.fecha, o.lado === 'v' ? 'Propietario' + (o.r.dir ? ' de ' + dirCorta(o.r.dir) : '') : 'Busca ' + (o.op === 'alquiler' ? 'alquilar' : 'comprar') + (o.r.zona ? ' en ' + o.r.zona : ''), u, opoAbierta(o) && !!o.proximo); }); } catch (e) {}
+    try { opoRows(aid).forEach(function (o) { var u = ''; (o.r.hist || []).forEach(function (h) { if (opoHablo(h) && h.f > u) u = h.f; }); [o.tel, o.r.rel ? 'c:' + o.r.rel : ''].forEach(function (t) { pon(t, o.fecha, o.lado === 'v' ? 'Propietario' + (o.r.dir ? ' de ' + dirCorta(o.r.dir) : '') : 'Busca ' + (o.op === 'alquiler' ? 'alquilar' : 'comprar') + (o.r.zona ? ' en ' + o.r.zona : ''), u, opoAbierta(o) && !!o.proximo); }); }); } catch (e) {}
     try { G.actividad.forEach(function (v) { if (v.ase === aid && v.tipo === 'visita' && v.tel) { var ya = visHechas([v]).length && v.fecha <= todayStr(); pon(v.tel, v.fecha, (ya ? 'Visitó ' : 'Visita agendada: ') + (v.prop || 'una propiedad'), ya ? v.fecha : '', 0); } }); } catch (e) {}
     REL.x = { M: M, a: G.actividad, p: G.prelistings, v: CONS.v, l: LLA.v }; return M;
   }
-  function relOtros(c) { var k = relTelK(c.t); return (k && relCruce()[k]) || null; }
+  function relOtros(c) { var X = relCruce(), k = relTelK(c.t), a = k && X[k], b = X['c:' + c.id]; if (!a || !b) return a || b || null; return { u: a.u > b.u ? a.u : b.u, act: a.act || b.act, L: a.L.concat(b.L.filter(function (y) { return !a.L.some(function (z) { return z[0] === y[0] && z[1] === y[1]; }); })) }; }
 
   /* ---------- cuándo fue el último contacto y cuándo toca el próximo ---------- */
   function relCad(c) { return +c.cad || +(REL.M.cad || {})[c.c || 'co'] || REL_CAD[c.c || 'co']; }
@@ -155,7 +155,7 @@
   /* ---------- lo que se publica: números para la oficina y los recordatorios de los próximos días ---------- */
   var relRT = 0; function relResumen() { clearTimeout(relRT); relRT = setTimeout(relResume, 4000); }
   function relResume() {
-    if (!relListo() || REL.mal || !aseLive()) return; if (!gReady.negocio) { relResumen(); return; }
+    if (!relListo() || REL.mal || !aseLive()) return; if (!gReady.negocio) { relResumen(); return; } try { vinPend(); } catch (e) { console.error(e); }
     var n = relNums(), hoy = todayStr(), d60 = addDaysStr(hoy, -60), d30 = addDaysStr(hoy, -30), H = relHablo(REL.aid), h = {}, k = [0, 0], of = {}, L = relTodos();
     Object.keys(H).sort().forEach(function (f) { if (f >= d60) h[f] = H[f]; });
     Object.keys(REL.K).sort().forEach(function (id) { var x = REL.K[id], q = relKNum(x); if (x.of) { var y = of[x.of] = of[x.of] || [0, 0]; y[0] += q.env; y[1] += q.resp; } Object.keys(x.S).forEach(function (c) { var s = String(x.S[c]); if (/^[sr]/.test(s) && s.slice(1) >= d30) { k[0]++; if (s.charAt(0) === 'r') k[1]++; } }); });
@@ -225,8 +225,8 @@
   /* salió algo: queda en Oportunidades con sus datos, para seguirlo ahí */
   function relOpo(c, q) {
     var hoy = todayStr(), por = meNameSafe(), now = new Date().toISOString(), id;
-    if (q === 'v' || q === 'r') { id = gNewId('prelistings'); gSet('prelistings', id, { fecha: hoy, ase: REL.aid, dir: c.d || '', loc: c.z || '', propietario: c.n, tel: c.t || '', etapa: 'interes', resultado: 'seg', op: q === 'r' ? 'alquiler' : 'venta', proximo: addDaysStr(hoy, 2), ultimo: hoy, hist: opoSuma({}, 'o', 'Viene de la base de relaciones'), rel: c.id, vino: c.rf ? 'ref' : 'base', creado: now, creadoPor: por }); }
-    else { id = gNewId('actividad'); gSet('actividad', id, { tipo: 'busqueda', ase: REL.aid, fecha: hoy, quien: c.n, tel: c.t || '', op: q === 'a' ? 'alquiler' : 'compra', tprop: '', zona: c.z || '', amb: '', pres: null, presMon: 'U$S', estado: 'act', etapa: 'nueva', nota: '', proximo: addDaysStr(hoy, 2), ultimo: hoy, hist: opoSuma({}, 'o', 'Viene de la base de relaciones'), rel: c.id, vino: c.rf ? 'ref' : 'base', creado: now, creadoPor: por }); }
+    if (q === 'v' || q === 'r') { id = gNewId('prelistings'); gSet('prelistings', id, { fecha: hoy, ase: REL.aid, dir: c.d || '', loc: c.z || '', propietario: c.n, tel: c.t || '', mail: c.m || '', etapa: 'interes', resultado: 'seg', op: q === 'r' ? 'alquiler' : 'venta', proximo: addDaysStr(hoy, 2), ultimo: hoy, hist: opoSuma({}, 'o', 'Viene de la base de relaciones'), rel: c.id, vino: c.rf ? 'ref' : 'base', creado: now, creadoPor: por }); }
+    else { id = gNewId('actividad'); gSet('actividad', id, { tipo: 'busqueda', ase: REL.aid, fecha: hoy, quien: c.n, tel: c.t || '', mail: c.m || '', op: q === 'a' ? 'alquiler' : 'compra', tprop: '', zona: c.z || '', amb: '', pres: null, presMon: 'U$S', estado: 'act', etapa: 'nueva', nota: '', proximo: addDaysStr(hoy, 2), ultimo: hoy, hist: opoSuma({}, 'o', 'Viene de la base de relaciones'), rel: c.id, vino: c.rf ? 'ref' : 'base', creado: now, creadoPor: por }); }
     var x = REL.C[c.id]; if (x) { var d = JSON.parse(JSON.stringify(x)), Q = d.q || []; if (Q.indexOf(q) < 0) d.q = Q.concat([q]); d.h = (d.h || []).concat([[isoLoc(), 'o', (q === 'v' ? 'Quiere vender' : q === 'r' ? 'Quiere poner en alquiler' : q === 'a' ? 'Busca alquilar' : 'Busca comprar')]]).slice(-40); relGuarda([d]); }
     toast(c.n + ' quedó en Oportunidades. Te lo recordamos pasado mañana.', { action: { label: 'Completar', fn: function () { var r = gGet(q === 'v' || q === 'r' ? 'prelistings' : 'actividad', id); if (!r) return; if (q === 'v' || q === 'r') preForm(r); else actForm('busqueda', r); } } });
   }
@@ -272,7 +272,7 @@
   function relEditar(c, f) { var d = JSON.parse(JSON.stringify(REL.C[c.id] || c)); Object.keys(f).forEach(function (k) { d[k] = f[k]; }); relGuarda([d]); relPinta(); return REL.C[d.id]; }
   function relCumTx(f) { var m = String(f || '').slice(5, 10).split('-'); return m.length === 2 && +m[1] ? +m[1] + ' de ' + MESES[+m[0] - 1] : ''; }
   function relFicha(id) {
-    var c = REL.C[id]; if (!c) return; var vivo = aseLive(), e = relEstado(c), cu = relAnual(c.cu), hoy = todayStr(), O = (relOtros(c) || {}).L || [], rf = c.rf && REL.C[c.rf], hijos = relTodos().filter(function (x) { return x.rf === id; }), m = relMotivo(c, hoy), tx = relTexto(m && m.k !== 'ya' ? m.k : 't', c);
+    var c = REL.C[id]; if (!c) return; var vivo = aseLive(), e = relEstado(c), cu = relAnual(c.cu), hoy = todayStr(), O = (relOtros(c) || {}).L || [], rf = c.rf && REL.C[c.rf], hijos = relTodos().filter(function (x) { return x.rf === id; }), OP = vinFichas(c), m = relMotivo(c, hoy), tx = relTexto(m && m.k !== 'ya' ? m.k : 't', c);
     function dato(t, v) { return v ? el('div', {}, el('span', { class: 'sm', text: t }), el('span', { text: v })) : null; }
     var H = (c.h || []).map(function (h) { return [h[0], REL_H[h[1]] || '', h[2] || '']; }).concat(O.map(function (x) { return [x[0], x[1], '']; })).sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });
     var hist = el('div', { class: 'rel-h' }); function pinta(n) { hist.replaceChildren.apply(hist, H.slice(0, n).map(function (h) { return el('div', {}, el('span', { class: 'sm', text: dmy(h[0]).slice(0, String(h[0]).slice(0, 4) === hoy.slice(0, 4) ? 5 : 10) }), el('span', {}, el('b', { text: h[1] }), h[2] ? (h[1] ? ': ' : '') + h[2] : '')); }).concat(H.length > n ? [el('button', { type: 'button', class: 'linkish', text: 'Ver todo', onclick: function () { pinta(99); } })] : [])); } pinta(5);
@@ -281,12 +281,13 @@
     var fe = el('input', { type: 'date', min: hoy, value: c.p || '', 'aria-label': 'Volver a hablarle el' }); fe.addEventListener('change', function () { relEditar(c, { p: fe.value, pm: fe.value ? c.pm || '' : '' }); toast(fe.value ? 'Te lo recordamos el ' + dmy(fe.value) + '.' : 'Vuelve a la frecuencia de siempre.'); });
     var body = el('div', { class: 'rel-f' }, el('div', { class: 'seg-q' }, relAv(c, 1), el('div', {}, el('div', { class: 'rel-nm' }, el('b', { text: c.n || 'Sin nombre' }), relTag(c)), el('span', { class: 'sm', text: [relDe(REL_G, c.g), c.z, c.t].filter(Boolean).join(' · ') }), prox ? el('span', { class: 'rel-m', text: prox }) : null)),
       vivo ? el('div', { class: 'rel-fa' }, c.x ? null : relBtnWa(c, tx, 'btn primary', relTocaWa(c)), relBtnTel(c, 'btn', relTocaTel(c)), el('button', { type: 'button', class: 'btn', text: 'Anotar que hablamos', onclick: function () { relDespues(id, 'h'); } }), el('button', { type: 'button', class: 'btn', onclick: function () { closeModal(null); visForm(window.ASE_MODE.asesorId, null, { quien: c.n || '', tel: c.t || '', mail: c.m || '' }); } }, icon('calendar', 16), 'Visita')) : null,
+      OP.length ? el('div', { class: 'vin-f' }, el('span', { class: 'sm', text: 'En Oportunidades' }), OP.map(function (y) { return el('button', { type: 'button', class: 'linkbtn', text: opoTag(y).textContent + (y.desc ? ': ' + y.desc : ''), onclick: function () { opoIr(y.src, y.id); } }); })) : null,
       !c.c && vivo ? preg('¿Qué tan cerca está?', relSeg('', function (k) { relEditar(c, { c: k }); setTimeout(function () { relFicha(id); }, 60); })) : null,
       el('div', { class: 'rel-da' }, dato('Se dedica a', c.pf), dato('Hijos', relHijosTx(c)), dato('Vivienda', relVivTx(c)), dato('Próxima excusa', c.x ? '' : relProxima(c)), dato('Cumpleaños', relCumTx(c.cu) + (cu && cu.d >= 0 && cu.d <= 30 ? ' (' + relCuando(cu.d) + ')' : '')), dato('Le interesa', (c.q || []).map(function (k) { return relDe(REL_Q, k).toLowerCase(); }).join(', ')), dato('Su propiedad', c.d), dato('Mail', c.m), dato('Otro teléfono', c.t2), dato('Firmó', c.an ? dmy(c.an) + (c.at ? ' · ' + c.at : '') : ''), dato('Gustos y etiquetas', (c.e || []).join(', ')), dato('Otras fechas', (c.fx || []).map(function (x) { return x[1] + ', ' + relCumTx(x[0]); }).join(' · ')), dato('Te lo recomendó', rf ? rf.n : ''), dato('Te recomendó a', relTx(hijos.map(function (x) { return x.n; }))), dato('Cada cuánto', c.cad ? 'Cada ' + c.cad + ' días' : '')),
       c.no ? el('p', { class: 'rel-no', text: c.no }) : null, vivo && !c.x && !(c.pf && c.hi) ? el('button', { type: 'button', class: 'linkish rel-sm', text: c.pf || c.hi || c.vi ? 'Completar lo que sabés' : 'Anotar a qué se dedica, si tiene hijos y qué le gusta', onclick: function () { relConoce([id], 0, function () { relFicha(id); }); } }) : null,
       vivo && !c.x ? el('div', { class: 'grid' }, fld('Volver a hablarle el', fe), preg('Abrir una oportunidad', el('div', { class: 'row-wrap' }, [['v', 'Quiere vender'], ['c', 'Busca comprar'], ['a', 'Busca alquilar']].map(function (o) { return el('button', { type: 'button', class: 'btn sm-btn', text: o[1], onclick: function () { closeModal(null); relOpo(c, o[0]); relPinta(); } }); })))) : null,
       el('div', { class: 'rel-hh' }, el('b', { text: 'Historia' }), vivo ? nota : null, H.length ? hist : el('p', { class: 'sm', text: 'Todavía no hay nada anotado.' })));
-    showModal('Contacto', body, [vivo ? moreBtn([{ label: c.x ? 'Volver a incluirlo' : 'No quiere que le escriba', fn: function () { var ax = !c.x; relEditar(c, { x: ax ? 1 : '', h: ax ? (c.h || []).concat([[isoLoc(), 'x']]) : c.h, p: '' }); closeModal(null); undoToast(ax ? 'No aparece más en tu lista ni en las campañas.' : 'Listo, vuelve a tu lista.', function () { relEditar(c, { x: c.x || '', h: c.h, p: c.p || '' }); }); } }, { label: 'Sacarlo de mi base', danger: true, fn: function () { closeModal(null); relBorra([c]); relPinta(); undoToast(c.n + ' ya no está en tu base.', function () { relGuarda([c]); relPinta(); }); } }]) : null, el('button', { type: 'button', class: 'btn ghost', text: 'Cerrar', onclick: function () { closeModal(null); } }), vivo ? el('button', { type: 'button', class: 'btn', text: 'Editar', onclick: function () { relForm(REL.C[id], function () { relFicha(id); }); } }) : null].filter(Boolean));
+    showModal('Contacto', body, [vivo ? moreBtn([{ label: c.x ? 'Volver a incluirlo' : 'No quiere que le escriba', fn: function () { var ax = !c.x; relEditar(c, { x: ax ? 1 : '', h: ax ? (c.h || []).concat([[isoLoc(), 'x']]) : c.h, p: '' }); closeModal(null); undoToast(ax ? 'No aparece más en tu lista ni en las campañas.' : 'Listo, vuelve a tu lista.', function () { relEditar(c, { x: c.x || '', h: c.h, p: c.p || '' }); }); } }, { label: 'Sacarlo de mi base', danger: true, fn: function () { closeModal(null); relBorra([c]); relPinta(); undoToast(c.n + ' ya no está en tu base.' + (OP.length ? ' Lo que tiene en Oportunidades sigue ahí.' : ''), function () { relGuarda([c]); relPinta(); }); } }]) : null, el('button', { type: 'button', class: 'btn ghost', text: 'Cerrar', onclick: function () { closeModal(null); } }), vivo ? el('button', { type: 'button', class: 'btn', text: 'Editar', onclick: function () { relForm(REL.C[id], function () { relFicha(id); }); } }) : null].filter(Boolean));
   }
 
   /* ---------- cargar o corregir uno ---------- */

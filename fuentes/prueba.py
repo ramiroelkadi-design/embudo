@@ -49,6 +49,11 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-28zvin', t: 'Oportunidades: elegir o crear el cliente', items: [
+    ['El que ya está, se elige', 'Al cargar un prelisting o una búsqueda, el nombre se busca entre los clientes que el asesor ya tiene, con su teléfono y su mail.'],
+    ['El nuevo, con el nombre alcanza', 'Queda también en su base de relaciones, y el teléfono o el mail se completan después desde cualquiera de los dos lados.'],
+    ['Sin repetidos', 'Si el nombre se parece o el teléfono ya está, pregunta si es la misma persona. Los contactos de cada asesor los sigue viendo solo él.']
+    ] },
     { id: '2026-12-28zing', t: 'El ingreso de cada asesor nuevo, paso a paso', items: [
     ['Los 22 pasos de la oficina', 'En Onboarding, arriba: datos, contrato, bienvenida, altas, piezas y web. Se tildan a mano y queda la fecha y quién lo hizo.'],
     ['Lo que falta, a la vista', 'Cada asesor nuevo muestra cuántos pasos lleva y cuáles siguen. «Ver todos los pasos» los pone a todos en una tabla.'],
