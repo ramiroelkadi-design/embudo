@@ -49,6 +49,13 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-28res', t: 'Reservar y dar de baja, desde la plataforma', items: [
+    ['El asesor la marca reservada', 'En sus captaciones, con «Reservar». Sale de los portales, llega el aviso a la oficina y queda en Captaciones → «Reservadas», para cargar los datos.'],
+    ['O sale sola al cargar la reserva', 'Al guardar una reserva sobre una captación nuestra, pasa a reservada y sale de los portales. En Tokko queda «No disponible».'],
+    ['Si la reserva se cae', 'Te pregunta si vuelve a los portales. No se publica sola.'],
+    ['Las bajas, con su motivo', 'Las da el asesor o la oficina, y también llega el aviso.'],
+    ['Todo queda en el historial', 'Cada propiedad tiene sus «Movimientos»: reservada, dada de baja o publicada de nuevo, con la fecha y quién fue.']
+    ] },
     { id: '2026-12-26plan', t: 'Del objetivo a lo que hay que hacer cada semana', items: [
     ['El objetivo, desarmado', 'En la ficha de cada asesor, «Negocio y reunión» → «Su plan»: cuántas operaciones, reservas, captaciones, prelistings, búsquedas, visitas y contactos por semana necesita para llegar.'],
     ['Tres escenarios', 'Conservador, esperado y optimista: cambian el precio promedio, los honorarios y cuántas operaciones son a doble punta. Parten de sus ventas o, si tiene pocas, del promedio de la oficina.'],

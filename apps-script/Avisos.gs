@@ -125,6 +125,7 @@ function desQue_(d) { var t = desTx_(d); return d.tipo === 'sigue' ? 'seguir un 
 /* un asesor mandó algo a la oficina: el texto se arma acá, con lo que está guardado */
 function avPedido_(x) {
   var id = String(x.id || ''); if (!/^[\w-]{1,60}$/.test(id)) return;
+  if (x.k === 'rsv') { var q = doc_(pedir_(base_() + 'cargas/' + id)); q.id = id; rsvAvisa_(q); return; }
   if (x.k === 'apr') {
     var c = doc_(pedir_(base_() + 'cargas/' + id)); if (c.estado !== 'revision') return; var d = (c.ed ? (c.b || {}).dir : c.dir) || c.dir || {}, n = asesor_(c.ase).nombre || 'Un asesor';
     pushA_(avOfi_('aprob').map(function (p) { return { a: p, q: 'apr', g: 'apr' + id, u: 'car', ti: 'Para aprobar: ' + ([d.calle, d.nro].filter(Boolean).join(' ') || 'una propiedad'), tx: n + ((c.obs || []).length ? ' corrigió lo que le pediste.' : c.ed ? ' pide un cambio: ' + String(c.res || '').slice(0, 90) : ' cargó una propiedad nueva.') }; }));
@@ -137,6 +138,19 @@ function avPedido_(x) {
     /* además va un mail: es algo para hacer en Tokko */
     desMail_('Pedido de destacado: ' + z.prop + ' · ' + quien, quien + ' pide ' + que + '.' + (z.nota ? '\n\nComentario: ' + z.nota : '') + '\n\nSe hace en Tokko, en la ficha de la propiedad, pestaña «Difusión»:\n' + (z.tipo === 'pasa' && z.deTid ? z.deProp + ': ' + url + z.deTid + '/#tab5\n' + z.prop + ': ' : '') + url + z.tid + '/#tab5\n\nCuando esté, tocá «Hecho» en Juntos Gestión → Captaciones → Destacados: queda la fecha de fin y el costo va a la cuenta corriente.\n' + LINK_PLATAFORMA);
   }
+}
+
+/* un asesor reservó o dio de baja una captación: aviso al celular y mail a quien se ocupa. Una sola vez por cambio: se llama al guardarlo y, por las
+   dudas, cuando Tokko ya lo tomó */
+function rsvAvisa_(c, J) {
+  if (!c || !c.id || !c.sinOk || c.avR || (c.estado !== 'aprobada' && c.estado !== 'tokko') || (c.rsv && c.rsv.de)) return; J = J || rbComun_('', {}); var m = J.edMov(c); if (!m || (m.k !== 'res' && m.k !== 'baja')) return;
+  var l = LockService.getScriptLock(); if (!l.tryLock(8000)) return;
+  try { if (doc_(pedir_(base_() + 'cargas/' + c.id)).avR) return; pedir_(base_() + 'cargas/' + c.id + '?updateMask.fieldPaths=avR', { method: 'patch', payload: JSON.stringify({ fields: { avR: enc_(new Date().toISOString()) } }) }); } finally { l.releaseLock(); }
+  c.avR = 1; var res = m.k === 'res', n = asesor_(c.ase).nombre || 'Un asesor', d = J.edTitulo(c), v = c.rsv || {}, L = [], P = res ? avOfi_('papeles').concat(avOfi_('plata')) : avOfi_('cart'), yo = {}; P = P.filter(function (p) { return yo[p] ? false : (yo[p] = 1); });
+  if (res) { if (+v.p) L.push('Precio de la reserva: ' + (v.m || 'U$S') + ' ' + String(Math.round(+v.p)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')); if (v.c) L.push('Quién trajo a la otra parte: ' + ({ yo: 'el mismo asesor', ofi: 'otro asesor de la oficina', otra: 'otra inmobiliaria' }[v.c] || v.c)); if (m.x) L.push('Comentario: ' + m.x); } else L.push('Motivo: ' + J.edComent(c));
+  pushA_(P.map(function (p) { return { a: p, q: res ? 'rsv' : 'baj', g: 'rsv' + c.id, u: res ? 'rsv' : 'hist', ti: (res ? 'Reservada: ' : 'Baja: ') + avDir_(d), tx: n + (res ? ' la marcó como reservada. Falta cargar los datos.' : ' la dio de baja. ' + J.edComent(c)) }; }));
+  var M = P.map(function (p) { return mailEq_(AV_EQ_[p.slice(3)] || ''); }).filter(function (x, i, T) { return /@/.test(x) && T.indexOf(x) === i; });
+  MailApp.sendEmail({ to: M.length ? M.join(',') : Session.getEffectiveUser().getEmail(), name: 'Juntos Gestión', subject: (res ? 'Reservada: ' : 'Baja: ') + d + ' · ' + n, body: n + (res ? ' marcó como reservada ' : ' dio de baja ') + d + '.\n\n' + L.join('\n') + (L.length ? '\n\n' : '') + 'La plataforma la saca de los portales sola.' + (res ? ' Falta cargar los datos: Captaciones → Reservadas → «Cargar los datos».' : ' Queda en Captaciones → Historial.') + '\n' + LINK_PLATAFORMA });
 }
 
 /* ======================= Propietarios: a quién mandarle el informe =======================

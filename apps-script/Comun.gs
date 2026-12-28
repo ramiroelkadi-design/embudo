@@ -94,8 +94,16 @@ function comun_(G, gConf) {
   var ED_EST = { 1: 'En tasación', 2: 'Disponible', 3: 'Reservada', 4: 'No disponible' };
   var ED_BAJA = [['retirada', 'El dueño ya no quiere {op}', 'retired'], ['otro', 'La {hizo} otra inmobiliaria o el dueño', 'other_sold'], ['vencida', 'Venció la autorización', 'retired'], ['otra', 'Otro motivo', 'retired']];
   function edMotivos(o) { var v = !!((o || {}).v || {}).on, a = !!((o || {}).a || {}).on, op = v && a ? 'vender ni alquilar' : a ? 'alquilar' : 'vender', h = v && a ? 'vendió o alquiló' : a ? 'alquiló' : 'vendió'; return ED_BAJA.map(function (x) { return [x[0], x[1].replace('{op}', op).replace('{hizo}', h), x[2]]; }); }
-  function edMotivo(c) { var m = c.estM || {}, L = edMotivos((c.b || c).ops), x = L.filter(function (y) { return y[0] === m.m; })[0] || (m.r ? L.filter(function (y) { return y[2] === m.r; })[0] : null); return x ? x[1] : ''; }
-  function edComent(c) { var m = c.estM || {}, x = String(m.x || '').trim(), t = edMotivo(c); return m.m === 'vencida' ? t + (x ? '. ' + x : '') : x || t; }
+  function edMotivo(c) { var m = c.estM || {}; if (m.m === 'reserva') return 'Reservada'; var L = edMotivos((c.b || c).ops), x = L.filter(function (y) { return y[0] === m.m; })[0] || (m.r ? L.filter(function (y) { return y[2] === m.r; })[0] : null); return x ? x[1] : ''; }
+  function edComent(c) { var m = c.estM || {}, x = String(m.x || '').trim(), t = edMotivo(c); return m.m === 'reserva' ? 'Reservada, desde Juntos Gestión' : m.m === 'vencida' ? t + (x ? '. ' + x : '') : x || t; }
+  function edMov(c) {
+    var b = c.b || {}, m = c.estM || {}, e = +c.est, k = m.m === 'reserva' && e !== 2 ? 'res' : !e || e === +b.est ? '' : e === 4 ? 'baja' : e === 2 ? 'pub' : '', o, x; if (!k) return null;
+    o = { t: c.aprT || c.envT || c.creado || '', k: k, por: c.aprPor || c.creadoPor || '', c: c.id }; if (k === 'baja') o.m = m.m || ''; x = String((k === 'pub' ? c.com : m.x) || '').trim(); if (x) o.x = x.slice(0, 300); if (k === 'res' && c.rsvId) o.rs = c.rsvId; if (k === 'res' && c.rsv) o.d = c.rsv; return o;
+  }
+  function edMovF(cp, c) {
+    var m = edMov(c), f = {}; if (!m) return f; f.hist = (cp.hist || []).filter(function (x) { return !m.c || x.c !== m.c; }).concat([m]).slice(-40);
+    if (m.k === 'baja') { if (m.m && (!cp.resultado || cp.estado !== 'baja')) f.resultado = m.m; } else if (cp.resultado && (m.k === 'pub' || cp.estado !== 'baja')) f.resultado = ''; return f;
+  }
   function edPideOk(c) { return +c.est === 2 && +((c.b || {}).est) !== 2; }
   var ED_COD = {
     cond: { excelente: 'Excellent', 'muy bueno': 'Very good', bueno: 'Good', reciclado: 'Recicled', 'semi nuevo': 'Semi new', seminuevo: 'Semi new', usado: 'Used', regular: 'Regular', 'a refaccionar': 'To refurbish', 'en reforma': 'Being refurbished' },
@@ -174,7 +182,7 @@ function comun_(G, gConf) {
     if (b.nota != null && c.nota != null) it('nota', 'doc', 'Notas internas', b.nota, c.nota);
     var OR = ['dat', 'car', 'txt', 'fot', 'doc']; return L.map(function (x, i) { return [OR.indexOf(x.s) * 100 + i, x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; });
   }
-  function edResumen(c, max) { var D = c.log ? c.log.map(function (x) { return { k: x.k, n: x.n, d: x.d }; }) : edDif(c.b, c), T = D.map(function (x) { return x.k === 'est' ? (+c.est === 4 ? 'Baja: ' + (edMotivo(c) || 'sin motivo').toLowerCase() : edPideOk(c) ? 'Volver a publicar' : x.n + ': ' + x.d.toLowerCase()) : /^op/.test(x.k) ? x.n + ': ' + x.d : x.k === 'fotos' ? 'Fotos: ' + x.d : x.n; }), m = max || 4; return T.slice(0, m).join(' · ') + (T.length > m ? ' y ' + (T.length - m) + ' más' : ''); }
+  function edResumen(c, max) { var D = c.log ? c.log.map(function (x) { return { k: x.k, n: x.n, d: x.d }; }) : edDif(c.b, c), T = D.map(function (x) { return x.k === 'est' ? ((c.estM || {}).m === 'reserva' ? 'Reservada' : +c.est === 4 ? 'Baja: ' + (edMotivo(c) || 'sin motivo').toLowerCase() : edPideOk(c) ? 'Volver a publicar' : x.n + ': ' + x.d.toLowerCase()) : /^op/.test(x.k) ? x.n + ': ' + x.d : x.k === 'fotos' ? 'Fotos: ' + x.d : x.n; }), m = max || 4; return T.slice(0, m).join(' · ') + (T.length > m ? ' y ' + (T.length - m) + ' más' : ''); }
   function edPend(c, cur) {
     var R = {}, X = {}, F = edFotoOps(c, cur); edDif(cur, c).forEach(function (x) { R[x.k] = x; }); edDif(c.b, cur).forEach(function (x) { X[x.k] = x; });
     return edDif(c.b, c).map(function (x) {
@@ -222,7 +230,7 @@ function comun_(G, gConf) {
     var I = (Array.isArray(inf) ? inf : []).slice(-12), A = (Array.isArray(ia) ? ia : []).slice(-1)[0], ui = I[I.length - 1];
     return { dol: ser(dol, 'venta'), rp: ser(rp, 'valor'), uva: U.length ? U : null, inf: ui ? { v: +ui.valor, f: ui.fecha, ia: A ? +A.valor : null, h: I.map(function (x) { return +x.valor; }) } : null, t: new Date().toISOString() };
   }
-  return { carMapa: carMapa, edFalta: edFalta, edDe: edDe, edPend: edPend, edPlan: edPlan, edDif: edDif, edLog: edLog, edTitulo: edTitulo, edPideOk: edPideOk, edResumen: edResumen, capAse: capAse, norm: norm, dirCorta: dirCorta, carDir: carDir, aseName: aseName, aseFull: aseFull, ED_FK: ED_FK, edListo: edListo, merIndArma: merIndArma };
+  return { carMapa: carMapa, edFalta: edFalta, edDe: edDe, edPend: edPend, edPlan: edPlan, edDif: edDif, edLog: edLog, edTitulo: edTitulo, edPideOk: edPideOk, edMov: edMov, edComent: edComent, edMovF: edMovF, edResumen: edResumen, capAse: capAse, norm: norm, dirCorta: dirCorta, carDir: carDir, aseName: aseName, aseFull: aseFull, ED_FK: ED_FK, edListo: edListo, merIndArma: merIndArma };
 }
 /* títulos de los 12 encuentros de la inducción */
 var ENC_T = ["Bienvenida y cultura Coldwell","Mi negocio y mi agenda","Prospección","Captación y publicación","ACM","Consultas y compradores","Negociación y cierre","Documentación y derecho","Derecho avanzado y marco legal","Alquileres","Marketing y marca personal","Simulación y plan de 90 días"];

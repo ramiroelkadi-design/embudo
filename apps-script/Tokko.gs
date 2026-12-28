@@ -296,12 +296,13 @@ function rbHecho_(c, j, J) {
   if (cp) {
     var p = tkSlim_(j), hoy = Utilities.formatDate(new Date(), ZONA_AR_, 'yyyy-MM-dd'), f = {}, key = function (o) { return (o || []).map(function (x) { return x.op + ':' + x.mon + ':' + (x.precio || 0); }).join('|'); };
     if (+p.st === 2) { if (cp.estado === 'baja') { f.estado = 'activa'; f.baja = ''; } if (key(cp.ops) !== key(p.ops)) { f.ops = p.ops; f.precios = (cp.precios || []).concat([{ f: hoy, ops: p.ops }]); } ['titulo', 'dir', 'loc', 'tipo', 'foto', 'fotos', 'antig', 'desc', 'sup', 'supCub', 'supTot', 'amb'].forEach(function (k) { if (p[k] != null && JSON.stringify(p[k]) !== JSON.stringify(cp[k])) f[k] = p[k]; }); }
-    else if (cp.estado !== 'baja') { f.estado = 'baja'; f.baja = hoy; } if (+c.est === 4 && +(c.b || {}).est !== 4 && (c.estM || {}).m && !cp.resultado) f.resultado = c.estM.m;
+    else if (cp.estado !== 'baja') { f.estado = 'baja'; f.baja = hoy; } Object.assign(f, J.edMovF(cp, c));   /* el histórico de reservas y bajas, y el motivo */
     if (Object.keys(f).length) { f.actualizado = new Date().toISOString(); var F = {}; Object.keys(f).forEach(function (k) { F[k] = enc_(f[k]); }); pedir_(base_() + 'captaciones/tk' + c.ed + '?' + Object.keys(f).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&'), { method: 'patch', payload: JSON.stringify({ fields: F }) }); }
   }
   if (c.ase) { try { var o = ficha_(j); delete o._m; pedir_(base_() + 'tkfichas/' + c.ed, { method: 'patch', payload: JSON.stringify({ fields: { ase: enc_(c.ase), t: enc_(new Date().toISOString()), st: enc_(+j.status || 0), j: enc_(JSON.stringify(o)) } }) }); } catch (e) { console.warn('Copia de la ficha: ' + e.message); } }
   if (c.ase && (c.b || {}).ase !== c.ase) { try { legAse_('tk' + c.ed, c.ase); } catch (e) { console.warn('Papeles: ' + e.message); } }
   rbSet_(c, { estado: 'tokko', tkT: new Date().toISOString(), tkPor: 'Juntos Gestión', tkOk: true, tkMal: [], pasa: null, choque: null, rbE: '', log: J.edLog(c), foto0: (((c.b || {}).fotos || [])[0] || {}).th || (cp && cp.foto) || '' }); console.log('Tokko: cambio hecho en ' + J.edTitulo(c));
+  try { rsvAvisa_(c, J); } catch (e) { console.warn('Aviso de reserva: ' + e.message); }
 }
 
 /* ---------- quién hace qué y cuándo ---------- */
@@ -333,7 +334,7 @@ function colaBorra_(L) { if (L.length) pedir_(base_().replace(/\/documents\/$/, 
 function colaHace_(r) {
   var L = []; try { L = JSON.parse(r.getContentText()).filter(function (x) { return x.document; }).map(function (x) { var o = doc_(x.document); o._doc = x.document.name; return o; }); } catch (e) { return; } if (!L.length) return;   // ojo: «id» es de lo que hay que mirar, no del pedido
   colaBorra_(L); /* primero se sacan: si algo falla, no se repite todos los minutos */ var tk = false;
-  L.forEach(function (x) { try { if (x.k === 'cred') rbConecta_(x); else if (x.k === 'tk') tk = true; else if (x.k === 'push') pushCola_(x); else if (x.k === 'avd') CacheService.getScriptCache().remove('avDisp'); else if (x.k === 'apr' || x.k === 'ret' || x.k === 'des') avPedido_(x); else if (x.k === 'leg') legDrive_(x.id); else if (x.k === 'vis') agVisita_(x.id); } catch (e) { console.warn('Cola ' + x.k + ': ' + e.message); } });
+  L.forEach(function (x) { try { if (x.k === 'cred') rbConecta_(x); else if (x.k === 'tk') tk = true; else if (x.k === 'push') pushCola_(x); else if (x.k === 'avd') CacheService.getScriptCache().remove('avDisp'); else if (x.k === 'apr' || x.k === 'rsv' || x.k === 'ret' || x.k === 'des') avPedido_(x); else if (x.k === 'leg') legDrive_(x.id); else if (x.k === 'vis') agVisita_(x.id); } catch (e) { console.warn('Cola ' + x.k + ': ' + e.message); } });
   if (tk) rbTrabaja_();
 }
 /* el usuario que se escribió en la plataforma: se abre, se prueba y queda guardado acá */

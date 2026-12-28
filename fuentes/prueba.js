@@ -4,7 +4,7 @@
    los números de la oficina, ni sale por mail, ni llega a Tokko. Personas, teléfonos y operaciones son inventados. */
 window.JuntosPrueba = async function (X) {
   'use strict';
-  var VER = 9, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
+  var VER = 10, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
   var hoy = X.hoy(), anio = +hoy.slice(0, 4);
   var COLS = ['asesores', 'candidatos', 'reservas', 'cierres', 'movimientos', 'captaciones', 'guardias', 'tasaciones', 'prelistings', 'actividad', 'consultas', 'llamados', 'cargas', 'cararch', 'legajos', 'destacados', 'papeles', 'retiros', 'resseg', 'dia', 'propis', 'negocio', 'tkfichas', 'tkdatos', 'planes', 'equipo', 'portal', 'duenos', 'dispositivos', 'cola', 'adjuntos', 'tasfotos', 'ajustes', 'honorarios', 'uso', 'accesos', 'opiniones', 'tarjetas', 'relaciones', 'relaciones/prueba/contactos', 'relaciones/prueba/campanas'];
 
@@ -93,6 +93,9 @@ window.JuntosPrueba = async function (X) {
     /* una que ya vendió, para ver lo que le dejó */
     (function () { var x = [99000031, 'Zapiola', '2100', '1', '', 'Belgrano', '2', YO, 'v', 99000, 40, 2, 1, 170, 0], j = ficha(carDePro(x), x[0], { created_at: T(-170) + ':00' }); j.status = 4; p('captaciones/tk' + x[0], Object.assign(capta(j, YO, { precios: [{ f: D(-170), ops: [{ op: 'Venta', mon: 'U$S', precio: 99000 }] }] }), { alta: D(-170), primeraVez: D(-170), estado: 'baja', baja: D(-49) }));
       [[[99000032, 'Corrientes', '510', '', '', 'Olivos', '2', 'a2', 'v', 154000, 64, 3, 1, 66, 0], -66, -1], [[99000033, 'Juan B. Alberdi', '1350', '', '', 'Olivos', '2', YO, 'v', 132000, 58, 3, 1, 98, 0], -98, -18]].forEach(function (V) { var y = V[0], k = ficha(carDePro(y), y[0], { created_at: T(V[1]) + ':00' }); k.status = 4; p('captaciones/tk' + y[0], Object.assign(capta(k, y[7], { precios: [{ f: D(V[1]), ops: [{ op: 'Venta', mon: 'U$S', precio: y[9] }] }] }), { alta: D(V[1]), primeraVez: D(V[1]), estado: 'baja', baja: D(V[2]) })); }); })();
+    /* una reservada: la oficina cargó la reserva y salió de los portales */
+    Object.assign(S['captaciones/tk99000010'], { estado: 'baja', baja: D(-2), hist: [{ t: I(-2), k: 'res', por: 'Vero', c: 'h1', rs: 'r5' }] });
+    (function (f) { var j = jota(f.j); j.status = 4; f.st = 4; f.j = JSON.stringify(j); })(S['tkfichas/99000010']);
     var E = {}; PRO.forEach(function (x, i) { var v = Math.round(x[13] * (6 + x[14] * 4)); E[x[0]] = { z: { e: v * 11, v: v, i: Math.round(x[14] * x[13] / 14), f: i % 4, w: Math.round(x[14] * x[13] / 25), s: 1, pf: ['Bajo', 'Medio', 'Alto'][Math.min(2, Math.floor(x[14] / 3))], sv: 240 + i * 20, si: 8 }, m: { v: Math.round(v * 0.7), i: Math.round(x[14] * x[13] / 30), w: Math.round(x[14] * x[13] / 30) } }; });
     /* avisos destacados: uno por terminar, uno pedido y uno que solo figura en Tokko */
     [99000003, 99000005, 99000010].forEach(function (t) { E[t].z.n = 'Super Destacado'; }); function des(k, t, ase, est, x) { var y = PRO.filter(function (z) { return z[0] === t; })[0]; p('destacados/' + k, Object.assign({ ase: ase, aseNom: ASE[ase], tid: t, prop: X.carDir(carDePro(y)).split(',')[0], tipo: 'nuevo', p: 'z', n: 'super', ref: '', deTid: null, deProp: '', nota: '', estado: est, creado: I(-27), por: ASE[ase] }, x)); }
@@ -226,7 +229,7 @@ window.JuntosPrueba = async function (X) {
       await espera(1500 + Math.random() * 900); await R.set({ pasa: { k: 'robot', t: new Date().toISOString(), p: c.ed ? 'Guardando los cambios' : 'Creando la ficha', q: Q } }, { merge: true }); await espera(3000);
       var s = await R.get(), d = ex(s) && s.data(); if (!d || d.estado !== 'aprobada' || !d.pasa || d.pasa.q !== Q) return;
       var tid = d.ed ? +d.ed : 99100000 + Math.floor(Date.now() / 1000) % 800000, f0 = d.ed ? await ref('tkfichas', String(tid)).get() : null, j0 = f0 && ex(f0) ? jota((f0.data() || {}).j) : null, c0 = d.ed ? await ref('captaciones', 'tk' + tid).get() : null, est = d.ed ? +d.est || 2 : 2;
-      var j = ficha(Object.assign({}, d, { est: est }), tid, j0), cap = capta(j, d.ase || '', c0 && ex(c0) ? c0.data() : null), now = new Date().toISOString();
+      var j = ficha(Object.assign({}, d, { est: est }), tid, j0), cp0 = c0 && ex(c0) ? c0.data() : null, cap = Object.assign(capta(j, d.ase || '', cp0), d.ed ? X.edMovF(cp0 || {}, Object.assign({ id: c.id }, d)) : {}), now = new Date().toISOString();
       await ref('tkfichas', String(tid)).set({ ase: d.ase || '', st: est, t: now, j: JSON.stringify(j) }); await ref('captaciones', 'tk' + tid).set(JSON.parse(JSON.stringify(cap)));
       var e0 = await ref('tkdatos', 'estados').get(), ej = jota(ex(e0) ? (e0.data() || {}).j : ''); ej[tid] = est; await ref('tkdatos', 'estados').set({ t: now, j: JSON.stringify(ej) });
       var P = d.ase && await ref('portal', d.ase).get(); if (P && ex(P)) { var L = ((P.data() || {}).cap || []).filter(function (x) { return +x.tid !== tid; }); L.unshift(JSON.parse(JSON.stringify(Object.assign({ id: 'tk' + tid }, cap)))); await ref('portal', d.ase).set({ cap: L, t: now }, { merge: true }); }

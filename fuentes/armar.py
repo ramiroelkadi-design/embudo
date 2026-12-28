@@ -197,7 +197,7 @@ rep("""    portalT = setTimeout(function () {
   }
   var portalTodos = null;   /* ver «Que responda al toque» */""")
 rep("var rows = list.slice(0, gF.capAll ? 3000 : 80).map(capRow);","var rows = list.slice(0, gF.capAll ? 3000 : isMobile() ? 40 : 80).map(capRow);")
-mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','36_cierre.js','38_opiniones.js','39_practica.js','41_visitas.js','42_negocio.js','43_planilla.js','44_clases.js','45_guaind.js','46_pasos.js','47_plan.js','18_prueba.js','40_agil.js'])
+mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','36_cierre.js','38_opiniones.js','39_practica.js','41_visitas.js','42_negocio.js','43_planilla.js','44_clases.js','45_guaind.js','46_pasos.js','47_plan.js','48_reservar.js','18_prueba.js','40_agil.js'])
 rep(ancla, mod+ancla)
 # en la ficha del asesor, la oficina ve «Mi negocio» y la reunión en una sola solapa
 rep("F.quien = inp('text', rec.quien, 'Nombre'); F.con = sel(T.con, rec.con);\n      body.push(el('div', { class: 'grid' }, fld('Con quién', F.quien), fld('Tipo de contacto', F.con)));","F.quien = inp('text', rec.quien, 'Nombre'); F.con = sel(T.con, rec.con); F.op = sel({ venta: 'Una venta', alquiler: 'Un alquiler' }, rec.op); var fop = fld('Es por', F.op); fop.hidden = F.con.value !== 'prop'; F.con.addEventListener('change', function () { fop.hidden = F.con.value !== 'prop'; });\n      body.push(el('div', { class: 'grid' }, fld('Con quién', F.quien), fld('Tipo de contacto', F.con)), fop);")
@@ -349,6 +349,21 @@ rep("'En «Presentaciones» están las 12 juntas, y ahí se cambian sus links.'"
 for _c in ("dmy(String(t.creado || '').slice(0, 10))","dmy(x.t.slice(0, 10))"): assert s.count(_c); s=s.replace(_c,_c.replace("String(","",1).replace(").slice(0, 10))",")") if 'String' in _c else "dmy(x.t)")
 if os.path.exists(S+'ayuda_nueva.py'): exec(open(S+'ayuda_nueva.py',encoding='utf-8').read())
 exec(open(S+'prueba.py',encoding='utf-8').read())
+# las reservadas no son bajas sin éxito, y se pueden buscar en el historial (48_reservar.js)
+rep("var r = capResultado(p); return r && !capExito(r); });","var r = capResultado(p); return r && r !== 'reservada' && !capExito(r); });")
+rep("['_sin', 'Sin motivo cargado']]","['_sin', 'Sin motivo cargado'], ['reservada', 'Reservadas']]")
+# tasación: los comparables fuera de la zona dibujada se suman igual; es solo un aviso para el asesor (28/12/2026)
+rep("var zz = zonaOf(cc), fuera = zz && !inPoly(g, zz); var cs = (cc.comps || []).map(function (x) { return x.id === cid ? Object.assign({}, x, g, fuera ? { incl: false, fuera: true } : {}) : x; }); if (fuera) toast('Un comparable quedó fuera de la zona dibujada: lo dejé sin usar.');","var cs = (cc.comps || []).map(function (x) { return x.id === cid ? Object.assign({}, x, g) : x; }); if (compFuera(cc, g)) toast('Un comparable está fuera de la zona dibujada. Lo podés usar igual.');")
+rep("  function compAvisoTag(t, c) {","""  /* fuera de la zona dibujada: es solo un aviso para el asesor. El comparable cuenta igual y el informe no lo menciona (si hay alguno afuera, no nombra ni dibuja la zona) */
+  function compFuera(t, c) { var z = zonaOf(t); return !!(z && c && c.lat != null && !inPoly(c, z)); }
+  function zonaInf(t) { return (t.comps || []).some(function (c) { return c.incl !== false && compFuera(t, c); }) ? null : zonaOf(t); }
+  function compAvisoTag(t, c) {""")
+rep("c.fuera ? el('span', { class: 'tag warn', text: 'Fuera de la zona' })","compFuera(t, c) ? el('span', { class: 'tag warn', title: 'Está fuera de la zona que dibujaste. Se usa igual y no figura en el informe.', text: 'Fuera de la zona' })")
+rep("(zonaOf(t) ? 'ubicadas dentro de la zona delimitada en el mapa'","(zonaInf(t) ? 'ubicadas dentro de la zona delimitada en el mapa'")
+rep("var zonaTxt = zonaOf(t) ? 'la zona delimitada en el mapa' : s.loc ? s.loc : 'la zona';","var zonaTxt = zonaInf(t) ? 'la zona delimitada en el mapa' : s.loc && !zonaOf(t) ? s.loc : 'la zona';")
+rep("var zonaTxt = zonaOf(t) ? 'la zona delimitada en el mapa' : s.loc || 'la zona';","var zonaTxt = zonaInf(t) ? 'la zona delimitada en el mapa' : s.loc && !zonaOf(t) ? s.loc : 'la zona';")
+rep("await staticMap(pts, zonaOf(t),","await staticMap(pts, zonaInf(t),")
+rep("await staticMap(mpts, zonaOf(t),","await staticMap(mpts, zonaInf(t),")
 # el ícono navideño vuelve al normal el 2 de enero (lo hace una tarea programada, sobre la página ya publicada): si se arma después, que no lo pise
 import datetime
 if datetime.date.today()>=datetime.date(2027,1,2): s=s.replace('href="apple-touch-icon-xmas.png"','href="apple-touch-icon.png"')

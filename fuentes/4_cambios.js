@@ -6,9 +6,18 @@
   /* motivos de baja: el de la plataforma (sirve para las estadísticas), cómo se lee y con cuál se guarda en Tokko */
   var ED_BAJA = [['retirada', 'El dueño ya no quiere {op}', 'retired'], ['otro', 'La {hizo} otra inmobiliaria o el dueño', 'other_sold'], ['vencida', 'Venció la autorización', 'retired'], ['otra', 'Otro motivo', 'retired']];
   function edMotivos(o) { var v = !!((o || {}).v || {}).on, a = !!((o || {}).a || {}).on, op = v && a ? 'vender ni alquilar' : a ? 'alquilar' : 'vender', h = v && a ? 'vendió o alquiló' : a ? 'alquiló' : 'vendió'; return ED_BAJA.map(function (x) { return [x[0], x[1].replace('{op}', op).replace('{hizo}', h), x[2]]; }); }
-  function edMotivo(c) { var m = c.estM || {}, L = edMotivos((c.b || c).ops), x = L.filter(function (y) { return y[0] === m.m; })[0] || (m.r ? L.filter(function (y) { return y[2] === m.r; })[0] : null); return x ? x[1] : ''; }
+  function edMotivo(c) { var m = c.estM || {}; if (m.m === 'reserva') return 'Reservada'; var L = edMotivos((c.b || c).ops), x = L.filter(function (y) { return y[0] === m.m; })[0] || (m.r ? L.filter(function (y) { return y[2] === m.r; })[0] : null); return x ? x[1] : ''; }
   /* lo que queda escrito en Tokko como comentario de la baja */
-  function edComent(c) { var m = c.estM || {}, x = String(m.x || '').trim(), t = edMotivo(c); return m.m === 'vencida' ? t + (x ? '. ' + x : '') : x || t; }
+  function edComent(c) { var m = c.estM || {}, x = String(m.x || '').trim(), t = edMotivo(c); return m.m === 'reserva' ? 'Reservada, desde Juntos Gestión' : m.m === 'vencida' ? t + (x ? '. ' + x : '') : x || t; }
+  /* un cambio de estado, para el histórico de la propiedad: reservada (res), dada de baja (baja) o publicada de nuevo (pub). Y lo que cambia en la captación */
+  function edMov(c) {
+    var b = c.b || {}, m = c.estM || {}, e = +c.est, k = m.m === 'reserva' && e !== 2 ? 'res' : !e || e === +b.est ? '' : e === 4 ? 'baja' : e === 2 ? 'pub' : '', o, x; if (!k) return null;
+    o = { t: c.aprT || c.envT || c.creado || '', k: k, por: c.aprPor || c.creadoPor || '', c: c.id }; if (k === 'baja') o.m = m.m || ''; x = String((k === 'pub' ? c.com : m.x) || '').trim(); if (x) o.x = x.slice(0, 300); if (k === 'res' && c.rsvId) o.rs = c.rsvId; if (k === 'res' && c.rsv) o.d = c.rsv; return o;
+  }
+  function edMovF(cp, c) {
+    var m = edMov(c), f = {}; if (!m) return f; f.hist = (cp.hist || []).filter(function (x) { return !m.c || x.c !== m.c; }).concat([m]).slice(-40);
+    if (m.k === 'baja') { if (m.m && (!cp.resultado || cp.estado !== 'baja')) f.resultado = m.m; } else if (cp.resultado && (m.k === 'pub' || cp.estado !== 'baja')) f.resultado = ''; return f;
+  }
   /* qué pasa por la oficina: solo volver a publicar. Los cambios y las bajas los hace el asesor sin pedir permiso */
   function edPideOk(c) { return +c.est === 2 && +((c.b || {}).est) !== 2; }
   function edPasando(c) { return !!(c.pasa && Date.now() - new Date(c.pasa.t) < 18e4); }
@@ -129,7 +138,7 @@
     if (b.nota != null && c.nota != null) it('nota', 'doc', 'Notas internas', b.nota, c.nota);
     var OR = ['dat', 'car', 'txt', 'fot', 'doc']; return L.map(function (x, i) { return [OR.indexOf(x.s) * 100 + i, x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; });
   }
-  function edResumen(c, max) { var D = c.log ? c.log.map(function (x) { return { k: x.k, n: x.n, d: x.d }; }) : edDif(c.b, c), T = D.map(function (x) { return x.k === 'est' ? (+c.est === 4 ? 'Baja: ' + (edMotivo(c) || 'sin motivo').toLowerCase() : edPideOk(c) ? 'Volver a publicar' : x.n + ': ' + x.d.toLowerCase()) : /^op/.test(x.k) ? x.n + ': ' + x.d : x.k === 'fotos' ? 'Fotos: ' + x.d : x.n; }), m = max || 4; return T.slice(0, m).join(' · ') + (T.length > m ? ' y ' + (T.length - m) + ' más' : ''); }
+  function edResumen(c, max) { var D = c.log ? c.log.map(function (x) { return { k: x.k, n: x.n, d: x.d }; }) : edDif(c.b, c), T = D.map(function (x) { return x.k === 'est' ? ((c.estM || {}).m === 'reserva' ? 'Reservada' : +c.est === 4 ? 'Baja: ' + (edMotivo(c) || 'sin motivo').toLowerCase() : edPideOk(c) ? 'Volver a publicar' : x.n + ': ' + x.d.toLowerCase()) : /^op/.test(x.k) ? x.n + ': ' + x.d : x.k === 'fotos' ? 'Fotos: ' + x.d : x.n; }), m = max || 4; return T.slice(0, m).join(' · ') + (T.length > m ? ' y ' + (T.length - m) + ' más' : ''); }
   /* contra lo que hay en Tokko ahora: qué falta pasar y qué cambió allá mientras tanto */
   function edPend(c, cur) {
     var R = {}, X = {}, F = edFotoOps(c, cur); edDif(cur, c).forEach(function (x) { R[x.k] = x; }); edDif(c.b, cur).forEach(function (x) { X[x.k] = x; });
@@ -217,8 +226,8 @@
     var b = c.b || {}, e = +c.est, m = c.estM || {}, be = +b.est;
     if (!ofi) {   /* el asesor: cómo está y una sola acción */
       var acc = ro ? null : e !== be ? el('button', { type: 'button', class: 'btn sm-btn', text: 'Dejarla como está', onclick: function () { carSet(c, { est: be, estM: null }); carFill(); } })
-        : be === 2 || be === 3 ? el('button', { type: 'button', class: 'btn sm-btn', text: 'Dar de baja', onclick: function () { edBaja({ tid: c.ed }, c); } }) : be === 4 ? el('button', { type: 'button', class: 'btn sm-btn', text: 'Volver a publicar', onclick: function () { edVuelve({ tid: c.ed }, c); } }) : null;
-      return sect('Estado', [el('div', { class: 'ed-es' }, el('div', {}, el('b', { text: e === 4 && be !== 4 ? 'Se da de baja' : e === 2 && be !== 2 ? 'Se vuelve a publicar' : ['', 'En tasación', 'Publicada', 'Reservada', 'No disponible'][be] || 'Sin dato' }), el('span', { class: 'sm', text: e === 4 && be !== 4 ? edMotivo(c) : e === 2 && be !== 2 ? 'Cuando la oficina lo apruebe.' : be === 1 ? 'La oficina todavía no la publicó.' : be === 3 ? 'La reserva la maneja la oficina.' : be === 4 ? 'No se muestra en los portales.' : 'Se ve en la web y en los portales elegidos.' })), acc)]);
+        : be === 2 || be === 3 ? el('span', { class: 'row-wrap' }, be === 2 && capPorTid(c.ed) ? el('button', { type: 'button', class: 'btn sm-btn', text: 'Reservar', onclick: function () { rsvForm(capPorTid(c.ed)); } }) : null, el('button', { type: 'button', class: 'btn sm-btn', text: 'Dar de baja', onclick: function () { edBaja({ tid: c.ed }, c); } })) : be === 4 ? el('button', { type: 'button', class: 'btn sm-btn', text: 'Volver a publicar', onclick: function () { edVuelve({ tid: c.ed }, c); } }) : null;
+      return sect('Estado', [el('div', { class: 'ed-es' }, el('div', {}, el('b', { text: (c.estM || {}).m === 'reserva' && e !== 2 ? 'Reservada' : e === 4 && be !== 4 ? 'Se da de baja' : e === 2 && be !== 2 ? 'Se vuelve a publicar' : ['', 'En tasación', 'Publicada', 'Reservada', 'No disponible'][be] || 'Sin dato' }), el('span', { class: 'sm', text: e === 4 && be !== 4 ? edMotivo(c) : e === 2 && be !== 2 ? 'Cuando la oficina lo apruebe.' : be === 1 ? 'La oficina todavía no la publicó.' : be === 3 ? 'La reserva la maneja la oficina.' : be === 4 ? 'No se muestra en los portales.' : 'Se ve en la web y en los portales elegidos.' })), acc)]);
     }
     var ops = [2, 1, 4], ta = el('textarea', { rows: 2, disabled: ro || null, placeholder: 'Ej.: decidió esperar al año que viene' }); ta.value = m.x || ''; if (ops.indexOf(be) < 0 && be) ops.unshift(be);
     ta.addEventListener('change', function () { carSet(c, { estM: Object.assign({}, (gGet('cargas', c.id) || c).estM || {}, { x: ta.value.trim() }) }).then(function () { edPie(gGet('cargas', c.id)); }); });
@@ -226,14 +235,14 @@
       e === 1 && be === 2 ? el('p', { class: 'sm', text: 'Deja de publicarse en los portales y en la web.' }) : null,
       e === 2 && be !== 2 ? el('p', { class: 'sm', text: 'Vuelve a salir en los portales y en la web.' }) : null,
       e === 4 && be !== 4 ? el('div', { class: 'grid' }, fld('Motivo', cSel([['', 'Elegí…']].concat(edMotivos(b.ops)), m.m || '', ro, function (v) { var x = edMotivos(b.ops).filter(function (y) { return y[0] === v; })[0]; carSet(c, { estM: Object.assign({}, (gGet('cargas', c.id) || c).estM || {}, { m: v, r: x ? x[2] : '' }) }).then(function () { carFill(); }); })), fld(m.m === 'otra' ? 'Detalle' : 'Detalle (opcional)', ta, null, 'full')) : null,
-      el('p', { class: 'sm' }, 'Para marcarla ', el('b', { text: 'reservada' }), ' o ', el('b', { text: 'vendida por nosotros' }), ', hacelo en ', el('a', { href: 'https://www.tokkobroker.com/property/' + c.ed + '/', target: '_blank', rel: 'noopener', text: 'la ficha de Tokko' }), ', porque pide los datos de la operación.')]);
+      el('p', { class: 'sm' }, 'Si se reservó, ', capPorTid(c.ed) ? el('button', { type: 'button', class: 'linkish', text: 'cargá la reserva', onclick: function () { rsvCarga(capPorTid(c.ed)); } }) : 'cargá la reserva en Reservas', ': pasa a reservada y sale de los portales sola. Cuando se cierra la operación, cuenta como vendida o alquilada por nosotros.')]);
   }
   /* ----- dar de baja y volver a publicar, en un paso ----- */
   function edDirCorta(p, c) { return c ? edTitulo(c) : dirCorta(p.dir || p.titulo) || 'la propiedad'; }
   async function edBaja(p, c0) {
     var M = !!window.ASE_MODE, ya = c0 && !c0.virt ? c0 : edAbierto(p.tid); if (ya && edPasando(ya)) { toast('Se está pasando un cambio de esta propiedad a Tokko. Probá de nuevo en un momento.'); return; }
     var o = c0 ? (c0.b || {}).ops : edOpsDe(p), al = !!((o || {}).a || {}).on, ve = !!((o || {}).v || {}).on, L = edMotivos(o).concat([['nos', 'La ' + (ve && al ? 'vendimos o alquilamos' : al ? 'alquilamos' : 'vendimos') + ' nosotros', '']]), sel = '';
-    var ta = el('textarea', { rows: 2 }), lb = el('span', { text: 'Detalle (opcional)' }), cp = el('label', { class: 'field', hidden: true }, lb, ta), av = el('p', { class: 'hint', hidden: true, text: M ? 'En ese caso no la des de baja vos: avisale a la oficina, que la cierra con los datos de la operación.' : 'En ese caso se cierra en la ficha de Tokko, que pide los datos de la operación.' });
+    var ta = el('textarea', { rows: 2 }), lb = el('span', { text: 'Detalle (opcional)' }), cp = el('label', { class: 'field', hidden: true }, lb, ta), av = el('p', { class: 'hint', hidden: true, text: M ? 'En ese caso tocá «Reservar»: sale de los portales y la oficina la cierra con los datos de la operación.' : 'En ese caso cargá la reserva: sale de los portales sola y queda como vendida o alquilada al cerrar la operación.' });
     var ok = el('button', { type: 'button', class: 'btn primary', disabled: true, text: 'Dar de baja', onclick: function () { closeModal({ m: sel, x: ta.value.trim() }); } });
     function pinta() { var nos = sel === 'nos'; av.hidden = !nos; cp.hidden = nos || !sel; lb.textContent = sel === 'otra' ? 'Contá el motivo' : 'Detalle (opcional)'; ok.disabled = !sel || nos || (sel === 'otra' && !ta.value.trim()); }
     ta.addEventListener('input', pinta);
@@ -241,9 +250,9 @@
     if (!v) return; var x = L.filter(function (y) { return y[0] === v.m; })[0], fin = tasBusy('Guardando…');
     try { var c = c0 || ya || await edNuevo(p.tid, p); if (+(c.b || {}).est === 4) { fin(); toast('Ya figura como no disponible en Tokko.'); return; } await carSet(c, { est: 4, estM: { m: v.m, r: x[2], x: v.x } }); fin(); await edGuarda(gGet('cargas', c.id) || c); } catch (e) { fin(); toast(e.message || 'No se pudo guardar.', { kind: 'error' }); }
   }
-  async function edVuelve(p, c0) {
+  async function edVuelve(p, c0, porque) {
     var ya = c0 && !c0.virt ? c0 : edAbierto(p.tid); if (ya && !c0) { carAbrir(ya.id, 'env'); return; }
-    var inp = el('input', { type: 'file', accept: 'application/pdf,image/*', multiple: true, hidden: true }), nom = el('span', { class: 'sm', text: 'Si la autorización venció, sumá la nueva.' }), ta = el('textarea', { rows: 2, placeholder: 'Ej.: el dueño quiere retomar la venta al mismo precio' });
+    var inp = el('input', { type: 'file', accept: 'application/pdf,image/*', multiple: true, hidden: true }), nom = el('span', { class: 'sm', text: 'Si la autorización venció, sumá la nueva.' }), ta = el('textarea', { rows: 2, placeholder: 'Ej.: el dueño quiere retomar la venta al mismo precio' }); ta.value = porque || '';
     inp.addEventListener('change', function () { var n = (inp.files || []).length; nom.textContent = n ? (n === 1 ? inp.files[0].name : n + ' archivos') : 'Si la autorización venció, sumá la nueva.'; });
     var v = await showModal('Volver a publicar ' + edDirCorta(p, c0), el('div', { class: 'ed-baja' }, el('p', { class: 'sm', text: 'La oficina la revisa y la vuelve a publicar.' }), el('div', { class: 'field' }, el('span', { text: 'Autorización (PDF o foto)' }), el('span', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn sm-btn', text: 'Elegir archivo', onclick: function () { inp.click(); } }), nom), inp), el('label', { class: 'field' }, el('span', { text: 'Comentario (opcional)' }), ta)), [el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }), el('button', { type: 'button', class: 'btn primary', text: 'Pedir a la oficina', onclick: function () { closeModal({ x: ta.value.trim(), f: Array.prototype.slice.call(inp.files || []) }); } })]);
     if (!v) return; var fin = tasBusy(v.f.length ? 'Subiendo…' : 'Guardando…');
@@ -316,7 +325,7 @@
     var pide = edPideOk(c), f = { estado: pide ? 'revision' : 'aprobada', envT: ahora, aprT: pide ? '' : ahora, aprPor: pide ? '' : meNameSafe(), sinOk: pide ? 0 : 1, tkMal: [], choque: null, res: edResumen(c, 8) };
     var fin = tasBusy('Guardando…'), r = await edPone(c, f); if (r === 'no' && !pide) { pide = true; Object.assign(f, { estado: 'revision', sinOk: 0, aprT: '', aprPor: '' }); r = await edPone(c, f); } fin();   /* si la base no lo acepta directo, queda para la oficina */
     if (r === 'no') { toast('No se pudo guardar. Probá de nuevo en un momento.', { kind: 'error' }); return; }
-    toast(pide ? (edPideOk(c) ? 'Enviado a la oficina. Te avisamos acá cuando esté publicada.' : 'Quedó en la oficina para que lo apruebe. Te avisamos acá.') : +c.est === 4 && +(c.b || {}).est !== 4 ? 'Listo. Te avisamos acá cuando esté dada de baja en Tokko.' : 'Guardado. Te avisamos acá cuando esté en Tokko.'); carVolver();
+    toast(pide ? (edPideOk(c) ? 'Enviado a la oficina. Te avisamos acá cuando esté publicada.' : 'Quedó en la oficina para que lo apruebe. Te avisamos acá.') : +c.est === 4 && +(c.b || {}).est !== 4 ? 'Listo. La oficina ya tiene el aviso y sale de los portales en un rato.' : 'Guardado. Te avisamos acá cuando esté en Tokko.'); carVolver();
   }
   /* escribe y avisa si la base lo rechazó. Sin conexión queda anotado y sale solo cuando vuelve */
   function edPone(c, f) {
@@ -376,8 +385,8 @@
   }
   function edLog(c) { return edDif(c.b, c).map(function (x) { var o = { k: x.k, s: x.s, n: x.n, a: String(x.a).slice(0, 9000), d: String(x.d).slice(0, 9000) }; if ((c.pis || {})[x.k]) o.p = c.pis[x.k]; return o; }); }
   function edHecho(c, mal, j) {
-    var cp = capPorTid(c.ed) || {}; if (j) { try { capUna(j); } catch (e) {} if (c.ase && gConf.cargaAse) fichaCopia(j, c.ase); }
-    if (+c.est === 4 && +(c.b || {}).est !== 4 && (c.estM || {}).m) { var ca = gGet('captaciones', 'tk' + c.ed); if (ca && !ca.resultado) gUpd('captaciones', 'tk' + c.ed, { resultado: c.estM.m }); }
+    var cp = capPorTid(c.ed) || {}, ca = gGet('captaciones', 'tk' + c.ed), mf = ca && edMovF(ca, c); if (j) { try { capUna(j); } catch (e) {} if (c.ase && gConf.cargaAse) fichaCopia(j, c.ase); }
+    if (mf && Object.keys(mf).length) gUpd('captaciones', 'tk' + c.ed, mf);
     return carSet(c, { estado: 'tokko', tkT: new Date().toISOString(), tkPor: meName(), tkOk: true, tkMal: (mal || []).slice(0, 30), pasa: null, choque: null, log: edLog(c), foto0: (((c.b || {}).fotos || [])[0] || {}).th || cp.foto || '' });
   }
   /* la copia que ve el asesor también: va sin los datos internos ni los del dueño, igual que la que hace la sincronización */
@@ -435,7 +444,7 @@
       function pone(L) { if (v) { var w = el('span', { class: 'ed-acts' }); v.replaceWith(w); w.append.apply(w, L); if (v.tagName === 'A') w.append(v); } else n.append(el('span', { class: 'ed-acts' }, L)); }
       if (ab && mn && (ab.estado !== 'borrador' || edDif(ab.b, ab).length)) mn.append(el('button', { type: 'button', class: 'ed-chip', onclick: function (ev) { ev.stopPropagation(); carAbrir(ab.id, 'env'); } }, icon('edit', 13), edTagDe(ab)[1] + ': ' + edResumen(ab, 2)));
       if (baja) { if (!ab && ['vendida', 'alquilada', 'reservada'].indexOf(capResultado(p)) < 0) pone([bt('Volver a publicar', 'La oficina la revisa y la vuelve a publicar', function () { edVuelve(p); })]); return n; }
-      pone([bt('Cambiar', 'Cambiar el precio, los textos, las fotos o el estado', function () { edAbrir(p.tid); })].concat(M && !(ab && +ab.est === 4) ? [bt('Dar de baja', 'Sacarla de los portales y de la web', function () { edBaja(p); }, ' ghost')] : []));
+      pone([bt('Cambiar', 'Cambiar el precio, los textos, las fotos o el estado', function () { edAbrir(p.tid); })].concat(M && !(ab && +ab.est === 4) ? [bt('Reservar', 'Sale de los portales y la oficina recibe el aviso', function () { rsvForm(p); }), bt('Dar de baja', 'Sacarla de los portales y de la web', function () { edBaja(p); }, ' ghost')] : []));
     } catch (e) { console.error(e); }
     return n;
   }; })(capRow);

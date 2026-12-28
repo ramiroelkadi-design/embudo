@@ -12,7 +12,7 @@
       function mal(e) { console.error(e); showNote('No se pudieron preparar los datos de prueba. Revisá la conexión y volvé a cargar la página.', false); ok(false); }
       sc.onerror = function () { mal(new Error('prueba.js')); };
       sc.onload = function () {
-        window.JuntosPrueba({ db: db, el: el, toast: toast, openMenu: openMenu, confirmBox: confirmBox, hoy: todayStr, masDias: addDaysStr, real: window.__pruReal, va: pruVa, turnos: guaTurnos, calc: applyCalc, slim: tkSlim, carDir: carDir, carDirPub: carDirPub, tipoN: carTipoN, edLog: edLog,
+        window.JuntosPrueba({ db: db, el: el, toast: toast, openMenu: openMenu, confirmBox: confirmBox, hoy: todayStr, masDias: addDaysStr, real: window.__pruReal, va: pruVa, turnos: guaTurnos, calc: applyCalc, slim: tkSlim, carDir: carDir, carDirPub: carDirPub, tipoN: carTipoN, edLog: edLog, edMovF: edMovF,
           TIPOS: CAR_TIPOS, COND: CAR_COND, SITU: CAR_SITU, ORI: CAR_ORI, DISP: CAR_DISP, TAGS: CAR_TAGS }).then(ok, mal);
       };
       document.head.append(sc);
