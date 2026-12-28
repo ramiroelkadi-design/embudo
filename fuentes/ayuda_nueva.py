@@ -250,3 +250,9 @@ rep("var NOVEDADES = [","""var NOVEDADES = [
     ['Pantalla para la reunión', 'En ⋯: propiedades nuevas, cierres, bajas de precio y rankings para la tele.'],
     ['Portal de los asesores', 'Su Inicio muestra a quién contactar y qué tiene hoy. Suma seguimientos con el mensaje listo, visitas, informe al propietario cada 15 días, vencimiento de autorizaciones, dueños directos y su foto.']
     ] },""")
+# ingreso de asesores nuevos (49_ingreso.js)
+rep("  { id: 'adm-onb', a: 'adm', tema: 'Reclutamiento',","""  { id: 'adm-ing', a: 'adm', tema: 'Reclutamiento', t: '¿Cómo sigo lo que falta con cada asesor que ingresa?', vista: 'onb',
+    r: 'En «Onboarding», arriba, está «Ingreso de asesores nuevos»: los 22 pasos que hace la oficina, del pedido de datos a la web personal, con lo que le falta a cada uno.',
+    p: ['Aparecen solos los que están en «Coordinar ingreso» y los que pasaron a «Se incorporó» y siguen en onboarding.', 'Tocá a una persona para abrir su lista y tildá cada paso cuando lo hacés. Queda la fecha y quién lo marcó.', '«Ver solo lo que falta» esconde lo que ya está. Si un paso no va para esa persona, tocá «No aplica».', '«Ver todos los pasos» pone a todos en una sola tabla, y ahí también se tilda.', 'La misma lista se abre desde la ficha del candidato y desde su onboarding, en «Plan».'],
+    tips: ['El asesor no ve esta lista: en su portal ve solo su plan de onboarding.', 'Al completar los 22 pasos pasa a «Ingreso completo». Si marcás que no continuó, sale de la lista.'] },
+  { id: 'adm-onb', a: 'adm', tema: 'Reclutamiento',""")

@@ -49,6 +49,11 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-28zing', t: 'El ingreso de cada asesor nuevo, paso a paso', items: [
+    ['Los 22 pasos de la oficina', 'En Onboarding, arriba: datos, contrato, bienvenida, altas, piezas y web. Se tildan a mano y queda la fecha y quién lo hizo.'],
+    ['Lo que falta, a la vista', 'Cada asesor nuevo muestra cuántos pasos lleva y cuáles siguen. «Ver todos los pasos» los pone a todos en una tabla.'],
+    ['Aparecen solos', 'Los que están en «Coordinar ingreso» y los que se incorporaron y siguen en onboarding. El asesor no ve esta lista.']
+    ] },
     { id: '2026-12-28res', t: 'Reservar y dar de baja, desde la plataforma', items: [
     ['El asesor la marca reservada', 'En sus captaciones, con «Reservar». Sale de los portales, llega el aviso a la oficina y queda en Captaciones → «Reservadas», para cargar los datos.'],
     ['O sale sola al cargar la reserva', 'Al guardar una reserva sobre una captación nuestra, pasa a reservada y sale de los portales. En Tokko queda «No disponible».'],
