@@ -12,7 +12,7 @@
 }
 @media (min-width: 900px) and (max-width: 1535px) {
   #gpTabs { gap: 0; } #gpTabs > button { padding-left: 8px; padding-right: 8px; font-size: 14px; }
-  body:not(.ase-mode) .top { flex-wrap: wrap; row-gap: 8px; } body:not(.ase-mode) .top .brand { flex: 0 0 auto; max-width: 100%; } body:not(.ase-mode):not(.gv-chica) .top .tools { flex: 1 1 auto; } .hd-bus { flex: 0 1 200px; width: 200px; min-width: 150px; } .hd-bus kbd { display: none; }
+  body:not(.ase-mode) .top { flex-wrap: wrap; row-gap: 8px; } body:not(.ase-mode) .top .brand { flex: 0 0 auto; max-width: 100%; margin-right: auto; } body:not(.ase-mode):not(.gv-chica) .top .tools { flex: 1 1 auto; } .hd-bus { flex: 1 1 42px; width: 42px; min-width: 42px; max-width: 300px; overflow: hidden; } .hd-bus .ico { flex: none; } .hd-bus kbd { display: none; }
 }
 /* pantalla baja: el encabezado de la ficha en menos renglones */
 @media (min-width: 900px) and (max-height: 760px) {
