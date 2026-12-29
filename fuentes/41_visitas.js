@@ -39,6 +39,41 @@
   function visDesde(x, aid) { var v = visDeCons(x, aid)[0]; if (v && visPend(v)) { if (visCuando(v) < new Date()) visRes(v); else visForm(aid, null, v); } else visForm(aid, x); }
   function visBoton(x, aid, cls) { var v = visDeCons(x, aid)[0], p = v && visPend(v), t = p && visCuando(v) < new Date() ? 'Contar visita' : 'Visita'; return el('button', { type: 'button', class: 'btn vis-bt ' + (cls || ''), 'aria-label': (p ? 'Visita de ' : 'Agendar o anotar una visita de ') + consNombre(x), onclick: function () { visDesde(x, aid); } }, icon('calendar', 16), t); }
 
+  /* ----- el calendario para elegir un día: un mes a la vista, de lunes a domingo, y las flechas para los demás -----
+     o { v: el día elegido, min, max, pon: function (día), marca: { día: cuántas } }. En el mes de hoy no muestra las semanas que no se pueden elegir, y
+     completa con las del mes de al lado: así a fin de mes la semana que viene también está a la vista. */
+  function calMes(o) {
+    var hoy = todayStr(), CAL_MIN = 4, box = el('div', { class: 'cm' }), pag = null;
+    function mes(f) { return f.slice(0, 7); } function suma(m, n) { var x = +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1 + n; return Math.floor(x / 12) + '-' + pad(x % 12 + 1); }
+    function lunes(f) { return addDaysStr(f, -((parseDay(f).getDay() + 6) % 7)); } function nom(m) { return MESES[+m.slice(5, 7) - 1]; }
+    function vale(f) { return (!o.min || f >= o.min) && (!o.max || f <= o.max); }
+    function semanas(m) {
+      var L = [], u = addDaysStr(suma(m, 1) + '-01', -1), s; for (s = lunes(m + '-01'); s <= u; s = addDaysStr(s, 7)) L.push(s); if (m !== mes(hoy)) return L;
+      if (o.min) { L = L.filter(function (x) { return addDaysStr(x, 6) >= o.min; }); while (L.length < CAL_MIN) L.push(addDaysStr(L[L.length - 1], 7)); }
+      else if (o.max) { L = L.filter(function (x) { return x <= o.max; }); while (L.length < CAL_MIN) L.unshift(addDaysStr(L[0], -7)); }
+      return L;
+    }
+    function ve(m, f) { var L = semanas(m); return f >= L[0] && f <= addDaysStr(L[L.length - 1], 6); }
+    function elige(f, foco) { if (!vale(f)) return; o.v = f; if (!ve(pag, f)) pag = ve(mes(hoy), f) ? mes(hoy) : mes(f); pinta(); o.pon(f); if (foco) { var b = box.querySelector('.cm-d.on'); if (b) b.focus({ preventScroll: true }); } }
+    function pinta() {
+      var L = semanas(pag), a = L[0], z = addDaysStr(L[L.length - 1], 6), m2 = pag === mes(hoy) ? (o.min && L.length > 1 && mes(L[L.length - 1]) > pag ? suma(pag, 1) : o.max && mes(addDaysStr(a, 6)) < pag ? suma(pag, -1) : '') : '';
+      var t = m2 ? [pag, m2].sort() : [pag], tx = cap(nom(t[0])) + (t[1] ? ' y ' + nom(t[1]) : ' ' + pag.slice(0, 4));
+      function fle(n, l) { var m = suma(pag, n), si = n < 0 ? !o.min || m >= mes(o.min) : !o.max || m <= mes(o.max); return el('button', { type: 'button', class: 'cm-f ' + (n < 0 ? 'a' : 's'), 'aria-label': l, disabled: !si, onclick: function () { pag = m; pinta(); var b = box.querySelector(n < 0 ? '.cm-f.a' : '.cm-f.s'); if (b && b.disabled) b = box.querySelector('.cm-f:not(:disabled)'); if (b) b.focus({ preventScroll: true }); } }, icon('chev', 20)); }
+      var D = []; L.forEach(function (s) { for (var i = 0; i < 7; i++) D.push(addDaysStr(s, i)); });
+      var tab = o.v >= a && o.v <= z ? o.v : D.filter(vale)[0];
+      box.replaceChildren(el('div', { class: 'cm-h' }, fle(-1, 'Mes anterior'), el('b', { 'aria-live': 'polite', text: tx }), fle(1, 'Mes siguiente')),
+        el('div', { class: 'cm-g', role: 'group', 'aria-label': tx }, ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(function (d) { return el('span', { class: 'cm-s', 'aria-hidden': 'true', text: d }); }), D.map(function (f) {
+          var on = f === o.v, n = (o.marca || {})[f] || 0, uno = f.slice(8) === '01', fu = mes(f) !== pag && mes(f) !== m2;
+          return el('button', { type: 'button', class: 'cm-d' + (on ? ' on' : '') + (f === hoy ? ' hoy' : '') + (fu ? ' fu' : '') + (n ? ' n' : ''), disabled: !vale(f), tabindex: f === tab ? '0' : '-1', 'aria-pressed': String(on), 'data-f': f,
+            'aria-label': (f === hoy ? 'Hoy, ' : '') + calLargo(f) + (n ? ', ' + (n === 1 ? 'una visita' : n + ' visitas') : ''), onclick: function () { elige(f, true); } }, String(+f.slice(8)), uno ? el('small', { text: MES3[+f.slice(5, 7) - 1].toLowerCase() }) : null);
+        })));
+    }
+    box.addEventListener('keydown', function (ev) { var n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[ev.key], f = n && ev.target.getAttribute('data-f'); if (!f) return; ev.preventDefault(); elige(addDaysStr(f, n), true); });
+    function lleva(f) { o.v = f; pag = ve(mes(hoy), f) ? mes(hoy) : mes(f); pinta(); }
+    lleva(o.v); return { n: box, lleva: lleva };
+  }
+  function calLargo(f) { var d = parseDay(f); return DIA_L[d.getDay()].toLowerCase() + ' ' + d.getDate() + ' de ' + MESES[d.getMonth()] + (f.slice(0, 4) !== todayStr().slice(0, 4) ? ' de ' + f.slice(0, 4) : ''); }
+
   /* ----- la ventana ----- */
   function visForm(aid, x, prev, modo) {
     prev = prev || {}; var M = window.ASE_MODE, hoy = todayStr(), L = capsDe(aid), ed = !!prev.id, dada = !!prev.res && prev.res !== 'pend';
@@ -59,13 +94,17 @@
       sug.replaceChildren(el('span', { class: 'sm', text: 'Preguntaron por esta:' }), el('div', { class: 'onb-chips' }, C.map(function (c) { return el('button', { type: 'button', class: 'chip', text: consNombre(c), onclick: function () { S.x = c; q.value = consNombre(c); t.value = c.t || ''; m.value = c.m || ''; inv.checked = !!M && visMailOk(m.value); ver(); } }); })));
     }
     /* cuándo */
-    var f = campo('date', F[S.m]), dias = el('div', { class: 'vis-di', role: 'group', 'aria-label': 'Día' }), ff = el('div', { class: 'vis-of' }, f), lib = false, HS = []; for (var h = 8; h <= 20; h++) { HS.push(pad(h) + ':00'); if (h < 20) HS.push(pad(h) + ':30'); }
+    var dias = el('div', { class: 'vis-di', role: 'group', 'aria-label': 'Día' }), cald = el('div'), dsel = el('div', { class: 'vis-ds', 'aria-live': 'polite' }), CM = {}, OT = {}, HS = []; for (var h = 8; h <= 20; h++) { HS.push(pad(h) + ':00'); if (h < 20) HS.push(pad(h) + ':30'); }
     if (prev.hora && HS.indexOf(prev.hora) < 0) HS = HS.concat([prev.hora]).sort(); var hr = el('select', { 'data-nosearch': '1', 'aria-label': 'Hora' }, HS.map(function (y) { return el('option', { value: y, text: y }); })); hr.value = prev.hora || (HS.filter(function (y) { return +y.slice(0, 2) > new Date().getHours() + 1; })[0] || '11:00');
+    /* las otras visitas que ya tiene agendadas: se marcan en el calendario y se nombran al elegir ese día */
+    G.actividad.forEach(function (v) { if (v.ase === aid && v.id !== prev.id && v.fecha >= hoy && visPend(v)) (OT[v.fecha] = OT[v.fecha] || []).push(v); });
     function cuando() {
-      var va = S.m === 'va', D = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return addDaysStr(hoy, va ? i : -i); }), fu = D.indexOf(F[S.m]) < 0 || lib; f.value = F[S.m]; f.min = va ? hoy : ''; f.max = va ? '' : hoy; ff.hidden = !fu;
-      dias.replaceChildren.apply(dias, D.map(function (d, i) { var on = !fu && F[S.m] === d; return el('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: i === 0 ? 'Hoy' : i === 1 ? (va ? 'Mañana' : 'Ayer') : diaCorto(d), onclick: function () { lib = false; F[S.m] = d; cuando(); } }); }).concat([el('button', { type: 'button', class: 'chip' + (fu ? ' on' : ''), 'aria-pressed': String(fu), text: 'Otro día', onclick: function () { lib = true; cuando(); try { f.showPicker(); } catch (e) { f.focus(); } } })]));
+      var a = S.m, va = a === 'va', d = F[a], O = va ? (OT[d] || []).slice().sort(visOrd).reverse() : [], c;
+      if (!CM[a]) { c = {}; if (va) Object.keys(OT).forEach(function (k) { c[k] = OT[k].length; }); CM[a] = calMes({ v: d, min: va ? hoy : '', max: va ? '' : hoy, marca: c, pon: function (x) { F[a] = x; msg.hidden = true; cuando(); } }); }
+      if (cald.firstChild !== CM[a].n) cald.replaceChildren(CM[a].n);
+      dias.replaceChildren.apply(dias, [0, 1].map(function (i) { var x = addDaysStr(hoy, va ? i : -i), on = d === x; return el('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: i === 0 ? 'Hoy' : va ? 'Mañana' : 'Ayer', onclick: function () { F[a] = x; msg.hidden = true; CM[a].lleva(x); cuando(); } }); }));
+      dsel.replaceChildren(el('b', { text: cap(calLargo(d)) }), O.length ? el('span', { class: 'sm', text: (M ? 'Ya tenés ' : 'Ya tiene ') + (O.length === 1 ? 'una visita' : O.length + ' visitas') + ' ese día: ' + O.slice(0, 3).map(function (v) { return v.hora + (v.prop ? ' en ' + v.prop : ''); }).join(' · ') + (O.length > 3 ? ' y ' + (O.length - 3) + ' más' : '') + '.' }) : '');
     }
-    f.addEventListener('change', function () { if (f.value) { F[S.m] = f.value; lib = [0, 1, 2, 3, 4, 5, 6].every(function (i) { return addDaysStr(hoy, S.m === 'va' ? i : -i) !== f.value; }); cuando(); } });
     /* la invitación al cliente: solo la manda el asesor, y se ve antes de guardar */
     var inv = el('input', { type: 'checkbox' }); inv.checked = !!M && visMailOk(m.value) && (!ed || !!prev.inv); var mf = el('div', { class: 'vis-ma' }, m, el('span', { class: 'sm', text: 'Le llega a tu nombre, con la dirección, el día y la hora. Si responde, te responde a vos.' }));
     var iv = el('span'), cal = el('div', { class: 'vis-cal' }, el('p', {}, icon('calendar', 18), el('span', { text: M ? 'Te llega a tu calendario.' : 'Le llega al calendario de ' + aseName(aid) + '.' })), M ? el('label', { class: 'vis-inv' }, inv, iv) : null, M ? mf : null);
@@ -79,7 +118,7 @@
     var opq = el('div'); function opDe() { var p = prop() || {}; return S.op || prev.op || visOpP(p.p) || visOpT(aid, t.value) || (S.x && S.x.op ? (/alq|temp/i.test(S.x.op) ? 'alquiler' : 'venta') : ''); }
     function pideOp() { var p = prop(), si = !!p && !(prev.op || visOpP(p.p) || visOpT(aid, t.value) || (S.x && S.x.op)); opq.hidden = !si; if (si) opq.replaceChildren(preg('¿Es por una venta o por un alquiler?', relChips([['venta', 'Venta'], ['alquiler', 'Alquiler']], function () { return S.op || 'venta'; }, function (k) { S.op = k; }))); }
     function ver() {
-      var a = S.m === 'va'; modos.replaceChildren.apply(modos, [['va', 'Va a ir', 'calendar'], ['fue', 'Ya la visitó', 'check']].map(function (o) { return el('button', { type: 'button', role: 'radio', 'aria-checked': String(S.m === o[0]), class: S.m === o[0] ? 'on' : '', onclick: function () { S.m = o[0]; lib = false; msg.hidden = true; ver(); } }, icon(o[2], 17), o[1]); }));
+      var a = S.m === 'va'; modos.replaceChildren.apply(modos, [['va', 'Va a ir', 'calendar'], ['fue', 'Ya la visitó', 'check']].map(function (o) { return el('button', { type: 'button', role: 'radio', 'aria-checked': String(S.m === o[0]), class: S.m === o[0] ? 'on' : '', onclick: function () { S.m = o[0]; msg.hidden = true; ver(); } }, icon(o[2], 17), o[1]); }));
       res.hidden = !sabe || S.otro; datos.hidden = sabe && !S.otro; if (!res.hidden) resumen(); pof.hidden = ps.value !== 'otra'; va.hidden = !a; fue.hidden = a; dq.textContent = a ? '¿Qué día?' : '¿Cuándo fue?'; cuando(); invita(); opina(); pideOp(); if (!datos.hidden) sugiere(); if (acc) acciones();
     }
     ps.addEventListener('change', function () { pof.hidden = ps.value !== 'otra'; sugiere(); pideOp(); }); po.addEventListener('change', pideOp); q.addEventListener('input', sugiere); t.addEventListener('input', function () { sugiere(); acciones(); });
@@ -98,7 +137,7 @@
       acc = true; var a = S.m === 'va', wa = a && M && relTelK(t.value) ? el('a', { class: 'btn primary', href: '#', target: '_blank', rel: 'noopener', onclick: function (ev) { var v = guarda(), u = v && waLink(v.tel, visMsg(v)); if (u) ev.currentTarget.setAttribute('href', u); else ev.preventDefault(); } }, icon('chat', 17), 'Guardar y avisarle') : null;
       var B = [ed ? el('button', { type: 'button', class: 'btn danger', text: visPend(prev) ? 'Se canceló' : 'Borrar', onclick: function () { visSaca(prev); } }) : el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }), el('button', { type: 'button', class: 'btn' + (wa ? '' : ' primary'), text: wa ? 'Solo guardar' : 'Guardar', onclick: guarda }), wa].filter(Boolean), A = $('#modalActions'); if (A && $('#modal').open) A.replaceChildren.apply(A, B); return B;
     }
-    var cj = el('div', { class: 'field vis-f rel-qt', tabindex: '-1', autofocus: '' }, quien, opq, modos, el('div', { class: 'field' }, dq, dias, ff), va, fue, msg);
+    var cj = el('div', { class: 'field vis-f rel-qt', tabindex: '-1', autofocus: '' }, el('div', { class: 'vis-c' }, el('div', { class: 'vis-p' }, quien, opq), modos, el('div', { class: 'field vis-k' }, dq, dias, cald), el('div', { class: 'vis-p' }, dsel, va, fue)), msg);
     ver(); showModal(ed ? 'Visita de ' + visQuien(prev) : 'Visita', cj, acciones());
   }
   /* la que se cancela queda como «No se hizo» (y le avisa a quien estaba invitado); la que ya fue, se borra */
