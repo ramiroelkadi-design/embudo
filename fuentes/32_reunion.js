@@ -15,7 +15,7 @@
 
     pone('num', function () {
       var C = cierresDe(y), A = cierresDe(y - 1).filter(function (c) { return String(c.fecha).slice(5, 10) <= md; }), s = cStats(C), obj = 0, M = []; if (C.length < 3) return null; aseActive().forEach(function (a) { obj += a.objetivos && +a.objetivos[String(y)] || 0; });
-      if (s.volVenta) M.push(['U$S ' + pzPlata(s.volVenta), 'en propiedades vendidas']); if (s.ticket) M.push(['U$S ' + pzPlata(s.ticket), 'venta promedio']); if (obj && s.bruto) M.push([pctTxt(s.bruto / obj, 0), 'del objetivo del año', s.bruto / obj, expFrac(y)]);
+      if (s.volVenta) M.push(['U$S ' + pzPlata(s.volVenta), 'en propiedades vendidas']); if (s.ticket) M.push(['U$S ' + pzPlata(s.ticket), 'Ticket Promedio de venta']); if (obj && s.bruto) M.push([pctTxt(s.bruto / obj, 0), 'del objetivo del año', s.bruto / obj, expFrac(y)]);
       if (M.length < 3) { var V = vendidosDB().filter(function (v) { return v.fecha.slice(0, 4) === String(y) && v.dias > 0; }); if (V.length > 4) M.push([fmtN(V.reduce(function (t, v) { return t + v.dias; }, 0) / V.length) + ' días', 'de promedio hasta venderse']); }
       return { t: 'Así venimos en ' + y, ops: C.length, sub: [s.ventas ? s.ventas + (s.ventas === 1 ? ' venta' : ' ventas') : '', s.alq ? s.alq + (s.alq === 1 ? ' alquiler' : ' alquileres') : ''].filter(Boolean).join(' y '), va: A.length >= 12 ? C.length / A.length - 1 : null, vaT: 'contra ' + (y - 1) + ' a esta fecha', mes: m - 1, meses: MES3.map(function (x, i) { return i < m ? cierresDe(y, i + 1).length : null; }), M: M };
     });
@@ -59,7 +59,7 @@
     pone('don', function () {
       var O = {}, n = 0; cierresDe(y).forEach(function (c) { if (c.operacion !== 'venta') return; var l = String(c.localidad || '').trim(), k = !l ? '' : jurisDe(l) === 'CABA' || /^(caba|capital( federal)?|ciudad aut)/i.test(l) ? 'CABA' : l; n++; if (!k) return; var q = O[norm(k)] = O[norm(k)] || { n: k === 'CABA' ? k : cap(k), v: 0, s: 0, t: 0 }, u = cValorUSD(c); q.v++; if (u > 0) { q.s += u; q.t++; } });
       var L = Object.keys(O).map(function (k) { return O[k]; }).sort(function (a, b) { return b.v - a.v; }), H = L.slice(0, 14), R = L.slice(14).reduce(function (t, x) { return t + x.v; }, 0); if (R) H.push({ n: 'Otras', v: R }); if (L.length < 3) return null;
-      return { t: 'Dónde vendimos', sub: n + ' ventas en ' + y + ', con el valor promedio de cada zona.', L: H.map(function (x) { return { n: x.n, v: x.v, s: x.t > 1 ? 'U$S ' + pzPlata(x.s / x.t) : '' }; }) };
+      return { t: 'Dónde vendimos', sub: n + ' ventas en ' + y + ', con el Ticket Promedio de cada zona.', L: H.map(function (x) { return { n: x.n, v: x.v, s: x.t > 1 ? 'U$S ' + pzPlata(x.s / x.t) : '' }; }) };
     });
     pone('lvi', function () {
       var N = [], R = G.reservas.filter(rActive), T = (G.tasaciones || []).filter(function (t) { return (t.s || {}).dir && String(t.creado || '').slice(0, 7) === hoy.slice(0, 7); }).length, E = opoRows().filter(function (r) { return r.lado !== 'c' && (r.etapa === 'tasacion' || r.etapa === 'negociando'); }).length, Q = (G.cargas || []).filter(function (c) { return !c.ed && /^(revision|observada|aprobada)$/.test(c.estado || ''); }).length;
