@@ -4,7 +4,7 @@
   #gpTabs, .pst, .g-months, .onb-filter, .kpis.tira, .al-f, .ofi-p { flex-wrap: wrap; overflow-x: visible; }
   table.aj1 { min-width: 0; } table.aj1 th, table.aj1 td { padding-left: 6px; padding-right: 6px; } table.aj1 thead th { white-space: normal; vertical-align: bottom; }
   table.aj2 { font-size: 13px; } table.aj2 .aj-l { white-space: normal; } table.aj2 .aj-l > * { white-space: normal; }
-  table.aj3 { font-size: 12.5px; } table.aj3 th, table.aj3 td { padding-left: 4px; padding-right: 4px; white-space: normal; } table.aj3 .btn { white-space: normal; }
+  table.aj3 { font-size: 12.5px; } table.aj3 th, table.aj3 td { padding-left: 4px; padding-right: 4px; white-space: normal; } table.aj3 .btn { white-space: normal; } table.aj3 .tag { white-space: nowrap; }
   .mx-wrap:has(> table.aj4) { max-height: none; overflow: visible; } table.aj4, table.aj4 > tbody { display: block; min-width: 0; } table.aj4 > thead { display: none; }
   table.aj4 > tbody > tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 14px; padding: 13px 14px; } table.aj4 > tbody > tr + tr { border-top: 1px solid var(--line); }
   table.aj4 > tbody > tr > * { display: grid; align-content: start; gap: 3px; padding: 0; border: 0; text-align: left; white-space: normal; position: static; min-width: 0; } table.aj4 > tbody > tr > *::before { content: attr(data-l); font: 600 12px/1.3 var(--f-body); color: var(--ink-2); }
