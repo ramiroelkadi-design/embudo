@@ -427,6 +427,8 @@ rep("' publicadas en Tokko · ' + aseCapList(a).filter(function (p) { return Str
 rep("var cp = capOf(c.tokko); if (cp && fr) {","var cp = capOf(c.tokko); if (cp && fr && !capAntes(cp)) {")
 rep("var dias = cp ? Math.max(0,","var dias = cp && !capAntes(cp) ? Math.max(0,")
 rep("neg: p.cierre && p.cierre.neg != null ? p.cierre.neg : null, dias: capAge(p),","neg: p.cierre && p.cierre.neg != null ? p.cierre.neg : null, dias: capDiasOk(p),")
+# Mis operaciones: el porcentaje del asesor es el del día de la reserva, igual que al cargar el cierre y que en Inicio (54_inicio.js)
+rep("ase: b * (splitAt(a, r.fechaFirma) || 0)","ase: b * (splitAt(a, r.fecha || r.fechaFirma) || 0)")
 # el ícono navideño vuelve al normal el 2 de enero (lo hace una tarea programada, sobre la página ya publicada): si se arma después, que no lo pise
 import datetime
 if datetime.date.today()>=datetime.date(2027,1,2): s=s.replace('href="apple-touch-icon-xmas.png"','href="apple-touch-icon.png"')

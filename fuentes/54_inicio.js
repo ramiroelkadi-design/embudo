@@ -14,6 +14,7 @@
     G.reservas.forEach(function (r) {
       if ((r.asesorIds || []).indexOf(a.id) < 0 || !(r.estado === 'aceptada' || r.estado === 'pendiente')) return;
       var k = rCom(r), me = k.total == null ? null : k.parts.filter(function (p) { return p.id === a.id; })[0], al = ngAl(r.operacion), x = { r: r, al: al, f: String(r.fechaFirma || '').slice(0, 10), n: me ? Math.round(me.neto) : null };
+      if (x.n === 0) return; /* un depósito u otra reserva sin comisión */
       if (r.estado === 'pendiente') { R.esp.push(x); R.esT += x.n || 0; return; }
       R.si.push(x); if (x.n == null) R.sinN++; else { R.tot += x.n; R[al ? 'al' : 'v'] += x.n; }
     });
@@ -48,7 +49,7 @@
   }
   /* cuánto le quedaría de una captación: solo con un valor tasado de verdad y su propio porcentaje */
   function iniDeja(aid, x) {
-    var o, v = 0, a = gGet('asesores', aid), sp = splitAt(a), pv = +gConf.pctVend || 0;
+    var o, v = 0, a = gGet('asesores', aid), sp = splitAt(a, addDaysStr(todayStr(), 90)), /* se vendería más adelante: con el porcentaje que ya tiene programado */ pv = +gConf.pctVend || 0;
     if (x.rs) { var r = gGet('reservas', x.rs), k = r && rCom(r), me = k && k.total != null && k.parts.filter(function (p) { return p.id === aid; })[0]; return me && sp != null ? 'Cuando se firme, te quedan unos ' + iniU(me.neto) : ''; }
     if (!x.it || !(sp > 0) || !pv) return ''; o = x.it.x; if (x.it.k === 'tas') o = { op: 'venta', T: [o] }; else { if (o.op === 'alquiler') return ''; o = { T: opoTass(o.r) }; }
     o.T.forEach(function (t) { if (v || ngAl(t.op || t.operacion || (t.s || {}).op)) return; try { v = +(tasCalc(t) || {}).valorF || 0; } catch (e) {} });
