@@ -1,6 +1,6 @@
   /* ===================== Lo nuevo, contado una sola vez a cada asesor ===================== */
   var NOV_ASE = { id: '2026-12-22', t: 'Lo nuevo en tu portal', items: [
-    ['sun', 'Inicio', 'Muestra a quién contactar y qué tenés hoy. Cada línea tiene su botón.'],
+    ['sun', 'Inicio', 'Muestra tu comisión en camino y tres pasos para hoy. Cada uno tiene su botón.'],
     ['chat', 'Consultas', 'Le escribís por WhatsApp con un toque: el mensaje ya está armado. Si no avanza, te lo recuerda a los días.'],
     ['bell', 'Avisos en el celular', 'Activalos en Inicio, desde el teléfono, y te suena con cada consulta.'],
     ['calendar', 'Visitas', 'Las agendás desde la consulta y te quedan en el calendario de Google.'],
