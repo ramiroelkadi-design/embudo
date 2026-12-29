@@ -1,6 +1,6 @@
 /* Lo escribe armar.py a partir de fuentes/1_consultas.js: no cambiar acá. Qué hizo quien consultó, para el aviso al celular */
   function consLee(m) {
-    var o = { t: '', std: '', v: 0, b: '', corte: 0 }, fin = '¡Luego de contactarlo, pide que te califiquen', c, n;
+    var o = { t: '', std: '', v: 0, w: 0, b: '', corte: 0 }, fin = '¡Luego de contactarlo, pide que te califiquen', c, n;
     m = String(m || '').replace(/\s+/g, ' ').trim().replace(/\s*¡?\s*Luego de contactarlo,? pid[ea] que te califiquen.*$/i, '');
     for (n = fin.length; n > 5; n--) if (m.slice(-n) === fin.slice(0, n)) { m = m.slice(0, -n).trim(); break; }
     /* Proppit agrega el perfil de la persona; lo que escribió va después de «[Mensaje del cliente]» */
@@ -11,8 +11,10 @@
     }
     m = m.replace(/^Pregunta:\s*/i, '').replace(/\?,\s*¿/g, '? ¿').trim();
     if (/^vio (el )?tel[eé]fono\W*$/i.test(m)) { o.v = 1; return o; } if (/^el interesado no dej[oó] (un |ning[uú]n )?mensaje\W*$/i.test(m)) return o;
+    /* así avisan Argenprop y Proppit que la persona tocó el teléfono o el WhatsApp */
+    if (c = /^el usuario (?:seleccionado )?ha consultado su (tel[eé]fono|whats\s?app)\W*$/i.exec(m)) { o[/^t/i.test(c[1]) ? 'v' : 'w'] = 1; return o; } if (/^el usuario ha pedido abrir una conversaci[oó]n de whats\s?app con usted\W*$/i.test(m)) { o.w = 1; return o; }
     [['c', /¡?\s*hola[\s!¡,.]*quiero que se comuniquen conmigo por est[ea] (?:.{0,60}? que vi en zonaprop\W*|\S+(?: en)?\s*$)/i], ['w', /¡?\s*hola[\s!¡,.]*vi en .{2,40}? est[ea] .{2,120}? y quiero m[aá]s informaci[oó]n por whatsapp\W*/i],
-      ['c', /¡?\s*hola[\s!¡,.]*vi est[ea] .{2,40}? en .{2,40}? y quiero que me contacten\W*(?:gracias\W*)?/i], ['i', /me gustar[ií]a recibir m[aá]s informaci[oó]n (?:acerca de|sobre) (?:est[ae]|la) propiedad(?: con referencia \S+)?\W*/i]].forEach(function (s) {
+      ['c', /¡?\s*hola[\s!¡,.]*vi est[ea] .{2,40}? en .{2,40}? y quiero que me contacten\W*(?:gracias\W*)?/i], ['i', /me gustar[ií]a recibir m[aá]s informaci[oó]n (?:acerca de|sobre) (?:est[ae]|la) propiedad(?: con referencia \S+)?\W*/i], ['i', /^\W*hola[\s!¡,.]*quiero (?:saber m[aá]s|recibir m[aá]s informaci[oó]n) sobre esta propiedad\W*/i]].forEach(function (s) {
       if (!o.std && s[1].test(m)) { o.std = s[0]; m = m.replace(s[1], ' ').trim(); }
     });
     if (o.std && /^(hola|buen[oa]s?( d[ií]as?| tardes| noches)?|(muchas )?gracias|\W)*$/i.test(m)) m = '';
@@ -24,6 +26,7 @@
     if (o.t) return es('txt', 'Dejó una consulta');
     if (o.std) return es('std', { c: 'Pidió que se comuniquen', w: 'Pidió información por WhatsApp', i: 'Pidió más información' }[o.std], 'Es el texto automático del portal: no escribió una pregunta.');
     if (o.corte) return es('nd', 'El mensaje no llegó completo', 'Miralo en Tokko.');
+    if (o.w) x = { w: 1, v: x.v };
     if (x.w && x.v && !o.v) return es('wa', 'Vio el teléfono y tocó WhatsApp', 'No figura ninguna consulta escrita.');
     if (x.w && !o.v) return es('wa', 'Tocó el botón de WhatsApp', 'No dejó ninguna consulta escrita en el portal.');
     if (x.v || o.v) return es('tel', 'Solo vio el teléfono', 'No dejó ninguna consulta escrita.');
