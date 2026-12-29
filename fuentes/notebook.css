@@ -1,7 +1,7 @@
 /* ===== pantallas chicas de notebook: que no quede nada fuera de la vista (57_ajusta.js achica las tablas) ===== */
 @media (min-width: 900px) {
   /* lo que en el celular se corre con el dedo, acá baja de renglón: con el mouse no hay cómo correrlo ni se nota que sigue */
-  #gpTabs, .pst, .g-months, .onb-filter, .kpis.tira, .al-f, .ofi-p { flex-wrap: wrap; overflow-x: visible; }
+  #gpTabs, .pst, .g-months, .onb-filter, .kpis.tira, .al-f, .ofi-p, .rd-ft { flex-wrap: wrap; overflow-x: visible; }
   table.aj1 { min-width: 0; } table.aj1 th, table.aj1 td { padding-left: 6px; padding-right: 6px; } table.aj1 thead th { white-space: normal; vertical-align: bottom; }
   table.aj2 { font-size: 13px; } table.aj2 .aj-l { white-space: normal; } table.aj2 .aj-l > * { white-space: normal; }
   table.aj3 { font-size: 12.5px; } table.aj3 th, table.aj3 td { padding-left: 4px; padding-right: 4px; white-space: normal; } table.aj3 .btn { white-space: normal; } table.aj3 .tag { white-space: nowrap; }
