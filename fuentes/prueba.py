@@ -49,6 +49,10 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-29inicio', t: 'El Inicio nuevo de los asesores', items: [
+    ['Su comisión en camino', 'Lo que le queda de cada reserva aceptada y cuándo se firma, también las del año que viene, que antes no sumaban. Ventas y alquileres por separado. Las que falta que acepten van aparte.'],
+    ['Tres pasos para hoy', 'Lo más urgente, la última consulta y un propietario para captar. Todo lo demás sigue abajo, plegado.'],
+    ['Cuánto le quedaría', 'En los propietarios que ya tasó, según esa tasación, el honorario de la oficina y su porcentaje. Si falta alguno de esos datos, no aparece.']] },
     { id: '2026-12-29bajas', t: 'Porcentajes con datos completos', items: [
     ['Captaciones que se venden y reservas que se cierran', 'Daban más de lo real, porque faltaba registro de lo que se dio de baja o se cayó antes. Ahora se cuentan solo desde que está todo, y venta y alquiler por separado. Hasta que alcance se usa lo habitual, y dice desde cuándo aparece el número propio.'],
     ['Las no disponibles de Tokko, en el historial', 'Entran solas, con la etiqueta «Traída de Tokko». La fecha de baja es aproximada. De la época anterior a Tokko no hay registro.'],
