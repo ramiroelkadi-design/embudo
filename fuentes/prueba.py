@@ -49,6 +49,9 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-29zzcal', t: 'La visita se agenda en un calendario', items: [
+    ['El mes a la vista', 'Al tocar «Visita» en una consulta, el día se elige en un calendario. «Hoy» y «Mañana» siguen a un toque.'],
+    ['Las otras visitas', 'Los días que el asesor ya tiene una visita llevan un punto. Al elegirlos dice a qué hora y dónde.']] },
     { id: '2026-12-29zdolar', t: 'El dólar de los asesores se actualiza solo', items: [
     ['Gastos y objetivo', 'En «Mi plan», «Tu hora» y lo que invierten en cada propiedad, los pesos se pasan a dólares con el oficial de cada día, con su fecha a la vista. Los objetivos ya puestos no cambian.'],
     ['Las operaciones siguen igual', 'Reservas y cierres usan su propia cotización o la de Ajustes, que se cambia a mano.']] },
