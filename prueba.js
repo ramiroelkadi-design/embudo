@@ -4,7 +4,7 @@
    los números de la oficina, ni sale por mail, ni llega a Tokko. Personas, teléfonos y operaciones son inventados. */
 window.JuntosPrueba = async function (X) {
   'use strict';
-  var VER = 13, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
+  var VER = 14, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
   var hoy = X.hoy(), anio = +hoy.slice(0, 4);
   var COLS = ['asesores', 'candidatos', 'reservas', 'cierres', 'movimientos', 'captaciones', 'guardias', 'tasaciones', 'prelistings', 'actividad', 'consultas', 'llamados', 'cargas', 'cararch', 'legajos', 'destacados', 'papeles', 'retiros', 'resseg', 'dia', 'propis', 'negocio', 'tkfichas', 'tkdatos', 'planes', 'equipo', 'portal', 'duenos', 'dispositivos', 'cola', 'adjuntos', 'tasfotos', 'ajustes', 'honorarios', 'uso', 'accesos', 'opiniones', 'tarjetas', 'relaciones', 'relaciones/prueba/contactos', 'relaciones/prueba/campanas'];
 
@@ -76,6 +76,11 @@ window.JuntosPrueba = async function (X) {
     /* asesores y candidatos */
     p('asesores/prueba', { nombre: ASE.prueba, ingreso: ini, split: SPL.prueba, activo: true, acceso: true, mail: 'prueba@example.com', tel: '11 5555 0100', iva: 'mono', candidatoId: 'prueba', dni: '30111222', nacimiento: '1990-' + D(12).slice(5), objetivos: (function (o) { o[anio] = 30000; o[anio + 1] = 45000; return o; })({}) });
     [['a1', D(-400)], ['a2', D(-900)], ['a3', D(-210)], ['a4', D(-32)], ['a5', D(-620)]].forEach(function (x, i) { p('asesores/' + x[0], { nombre: ASE[x[0]], ingreso: x[1], split: SPL[x[0]], activo: true, mail: x[0] + '@example.com', tel: '11 5555 02' + (10 + i), iva: i % 2 ? 'ri' : 'mono', candidatoId: x[0] === 'a4' ? 'a4' : '', nacimiento: '198' + i + '-' + D(20 + i * 40).slice(5), objetivos: (function (o) { o[anio] = [42000, 60000, 36000, 25000, 48000][i]; return o; })({}) }); });
+    /* seguimiento de la oficina (55_seguimiento.js): una charla con tema resuelto, un mensaje, uno que no contestó y otro con fecha para hoy */
+    Object.assign(S['asesores/a2'], { seg: [{ t: I(-3), h: 'ok', k: ['cap'], q: 'Sin captaciones nuevas hace 66 días', n: 'Va a llamar a dos propietarios de su base.', por: 'Vero' }] });
+    Object.assign(S['asesores/a1'], { seg: [{ t: I(-19), h: 'ok', k: ['fir'], q: 'Faltan 2 papeles para firmar', n: '', por: 'Vero' }, { t: I(-9), h: 'wa', k: ['pre'], q: '2 propiedades para hablar de precio', n: '', por: 'Erica' }] });
+    Object.assign(S['asesores/a3'], { seg: [{ t: I(-14), h: 'ok', k: [], q: 'Sus primeras captaciones', n: 'Tiene un propietario en Florida que lo está pensando.', por: 'Erica' }], segP: { f: hoy, q: 'Cómo le fue con el propietario de Florida', t: I(-14), por: 'Erica' } });
+    Object.assign(S['asesores/a4'], { seg: [{ t: I(-1), h: 'nc', k: ['ind'], q: 'Tareas de la inducción', n: '', por: 'Vero' }] });
     var F = [], FE = [], q; for (q = -45; q < 80; q++) if ([2, 4].indexOf(new Date(D(q) + 'T12:00:00').getDay()) >= 0 && X.turnos(D(q)).indexOf('t') >= 0) F.push(D(q));
     q = F.filter(function (f) { return f < hoy; }).length; FE = F.slice(Math.max(0, q - 5)).slice(0, 12);
     function hechas(L) { var o = {}; L.forEach(function (x) { var i = x.indexOf(':'); o['ob_' + x.slice(i + 1)] = FE[+x.slice(0, i) - 1]; }); return o; }

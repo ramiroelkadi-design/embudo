@@ -49,6 +49,11 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-29seg', t: 'Seguimiento de cada asesor', items: [
+    ['A quién darle una mano, y con qué', 'En Inicio, «Asesores para acompañar». En Asesores, la vista «Seguimiento» con todos. Sale sola de los datos.'],
+    ['Escribirle', 'Abre WhatsApp con el mensaje ya escrito según lo que necesita. Lo revisás y lo mandás vos; queda anotado.'],
+    ['Ya hablé', 'Dos toques para dejar la charla anotada y, si querés, cuándo volver a hablar. Todos en la oficina ven quién habló, cuándo y de qué. El asesor no lo ve.'],
+    ['Qué cambió desde entonces', 'Reservas, captaciones, reuniones y visitas desde la última charla.']] },
     { id: '2026-12-29inicio', t: 'El Inicio nuevo de los asesores', items: [
     ['Su comisión en camino', 'Lo que le queda de cada reserva aceptada y cuándo se firma, también las del año que viene, que antes no sumaban. Ventas y alquileres por separado. Las que falta que acepten van aparte.'],
     ['Tres pasos para hoy', 'Lo más urgente, la última consulta y un propietario para captar. Todo lo demás sigue abajo, plegado.'],
