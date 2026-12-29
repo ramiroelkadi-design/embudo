@@ -131,8 +131,8 @@
       tl.querySelector('.onb-chips').replaceChildren.apply(tl.querySelector('.onb-chips'), F.map(function (x) { var s = x === fi; return el('button', { type: 'button', class: 'chip' + (s ? ' on' : ''), 'aria-pressed': String(s), onclick: function () { gF.segF = x[0]; gRenderView(); } }, x[1], el('span', { class: 'n', text: String(x[3]) })); }));
       var bu = tl.querySelector('input[type=search]'); if (bu) { bu.value = gF.aseQ || ''; } tl.querySelectorAll('select').forEach(function (s) { s.remove(); }); var hs = box.querySelector(':scope > .g-head select'); if (hs) hs.remove();
       var ps = box.querySelector(':scope > .g-head .g-title .sm'); if (ps) ps.textContent = segN(T.length, 'asesor', 'asesores') + (pa ? ' · ' + pa + ' en pausa' : '');
-      while (tl.nextSibling) tl.nextSibling.remove();
-      box.append(el('section', { class: 'g-card ofi-r seg-t' }, el('div', { class: 'ofi-h' }, el('p', { class: 'sm', text: 'Sale solo de los datos: anotá una charla y el tema se corre una semana.' }), segBarra(T)), L.length ? L.map(function (x) { return segFila(x); }) : el('div', { class: 'dia-vac' }, icon('check', 18), el('span', { class: 'sm', text: q ? 'No hay asesores con ese nombre.' : 'No hay nadie acá por ahora.' }))));
+      var sa = hijo(box, '.sal-box') || Array.prototype.slice.call(box.children).filter(function (x) { return /^Saludos/.test(x.textContent); })[0]; while (tl.nextSibling) tl.nextSibling.remove();
+      box.append(el('section', { class: 'g-card ofi-r seg-t' }, el('div', { class: 'ofi-h' }, el('p', { class: 'sm', text: 'Sale solo de los datos: anotá una charla y el tema se corre una semana.' }), segBarra(T)), L.length ? L.map(function (x) { return segFila(x); }) : el('div', { class: 'dia-vac' }, icon('check', 18), el('span', { class: 'sm', text: q ? 'No hay asesores con ese nombre.' : 'No hay nadie acá por ahora.' })))); if (sa) box.append(sa);
     } catch (e) { console.error(e); }
     return r;
   }; })(renderAse);
