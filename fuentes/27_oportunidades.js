@@ -79,7 +79,7 @@
     (r.arch || []).forEach(function (y) { L.push({ t: opoHora(y.f), f: opoHora(y.f).slice(0, 10), k: 'a', b: (y.u ? 'Link' : 'Archivo') + ': ' + (y.nom || 'sin nombre'), s: y.val ? 'Valor: ' + money(y.val, y.mon) : '', por: y.por || '', btn: 'Ver', fn: function () { opoArchVer(y); } }); });
     if (x.lado === 'v' && !preSin(r) && r.fecha && r.fecha <= todayStr() && !reu[r.fecha] && x.etapa !== 'agendado' && !r.auto) L.push({ t: r.fecha + 'T09:00', f: r.fecha, k: 'r', b: 'Primera reunión', s: '' });
     var co = r.cons && consAll().filter(function (c) { return c.id === r.cons && (!r.consDoc || c.doc === r.consDoc); })[0];
-    if (co) { L.push({ t: opoHora(co.f), f: String(co.f).slice(0, 10), k: 'c', b: 'Consultó' + (co.d ? ' por ' + dirPub(co.d) : '') + ((co.p || [])[0] ? ' en ' + cpNom(co.p[0]) : ''), s: co.msg ? '«' + co.msg + '»' : '' }); if ((co.mi || {}).n) L.push({ t: opoHora(co.f), f: String(co.f).slice(0, 10), k: 'n', b: 'Nota de la consulta', s: co.mi.n }); }
+    if (co) { L.push({ t: opoHora(co.f), f: String(co.f).slice(0, 10), k: 'c', b: 'Consultó' + (co.d ? ' por ' + dirPub(co.d) : '') + ((co.p || [])[0] ? ' en ' + cpNom(co.p[0]) : ''), s: consQueTx(co) }); if ((co.mi || {}).n) L.push({ t: opoHora(co.f), f: String(co.f).slice(0, 10), k: 'n', b: 'Nota de la consulta', s: co.mi.n }); }
     if (!ori && r.creado) L.push({ t: opoHora(r.creado), f: opoHora(r.creado).slice(0, 10), k: 'o', b: r.src === 'dueno' ? 'Dueño directo guardado de un aviso' : r.auto ? 'Entró desde su tasación' : co ? 'Entró desde su consulta' : 'Cargada en Oportunidades', s: '', por: r.creadoPor || '' });
     return L.sort(opoOrd);
   }

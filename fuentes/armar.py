@@ -430,6 +430,9 @@ rep("neg: p.cierre && p.cierre.neg != null ? p.cierre.neg : null, dias: capAge(p
 # Mis operaciones: el porcentaje del asesor es el del día de la reserva, igual que al cargar el cierre y que en Inicio (54_inicio.js)
 rep("ase: b * (splitAt(a, r.fechaFirma) || 0)","ase: b * (splitAt(a, r.fecha || r.fechaFirma) || 0)")
 # el ícono navideño vuelve al normal el 2 de enero (lo hace una tarea programada, sobre la página ya publicada): si se arma después, que no lo pise
+# el aviso al celular cuenta la consulta con las mismas palabras que la pantalla (1_consultas.js)
+_q=open(S+'1_consultas.js',encoding='utf-8').read(); _q=_q[_q.index('  function consLee('):_q.index('  /* <<< */')]
+open(R+'/apps-script/Consulta.gs','w',encoding='utf-8').write("/* Lo escribe armar.py a partir de fuentes/1_consultas.js: no cambiar acá. Qué hizo quien consultó, para el aviso al celular */\n"+_q)
 import datetime
 if datetime.date.today()>=datetime.date(2027,1,2): s=s.replace('href="apple-touch-icon-xmas.png"','href="apple-touch-icon.png"')
 # dos funciones con el mismo nombre en los módulos: la última tapa a la otra sin avisar

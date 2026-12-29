@@ -45,7 +45,7 @@ function rbConsulta_(n) {
   var nm = uno('webcontact_name'); if (nm) { o.c = (/^\d+$/.exec(nm.a.title || '') || [''])[0]; o.n = txLimpio_(nm); }
   nodos_(n, function (x) { return Object.keys(x.a).some(function (k) { var m = /open_property_display\((\d+)\)/.exec(x.a[k]); if (m && !o.p) o.p = +m[1]; return !!m; }); }); var ad = uno('web_contact_lead_address'); if (ad) o.d = txLimpio_(ad);
   var tl = uno('webcontact_tag_list'); if (tl) nodos_(tl, function (x) { return x.t === 'div'; }).forEach(function (d) { var t = txLimpio_(d); if (!o.o && PORT_[t.toLowerCase()]) o.o = t; if (/whatsapp/i.test(t)) o.wa = 1; if (/tel[eé]fono/i.test(t)) o.v = 1; });
-  var ms = uno('webcontact_msg'); if (ms) { var sinA = function (x) { return x.t ? x.t === 'a' ? '' : x.t === 'br' ? ' ' : x.h.map(sinA).join('') : x.x; }, t = sinA(ms).replace(/\s+/g, ' ').replace(/^\s*\[[^\]]*\]\s*/, '').replace(/El interesado no dej[oó] un mensaje/i, '').trim(); if (t.length > 2) o.m = t.slice(0, 400); }
+  var ms = uno('webcontact_msg'); if (ms) { var sinA = function (x) { return x.t ? x.t === 'a' ? '' : x.t === 'br' ? ' ' : x.h.map(sinA).join('') : x.x; }, t = sinA(ms).replace(/\s+/g, ' ').replace(/^\s*\[[^\]]*\]\s*/, '').replace(/El interesado no dej[oó] un mensaje/i, '').trim(); /* primero lo que escribió: lo que agregan los portales es largo y lo dejaba afuera */ t = t.replace(/\s*¡?\s*Luego de contactarlo,? pid[ea] que te califiquen.*$/i, '').replace(/^(.*?)\[Mensaje del cliente\]\s*(.*)$/i, function (_, p, c) { return '[Mensaje del cliente] ' + c + ' [Lead Plus] ' + p; }); if (t.length > 2) o.m = t.slice(0, 400); }
   var ag = nodos_(n, clase_('li_agent_webcontact'))[0]; ag = ag && nodos_(ag, clase_('class_user_tooltip'))[0]; if (ag) o.ag = txLimpio_(ag); return o;
 }
 /* de la más nueva a la más vieja, hasta la última que ya se había leído */
@@ -69,7 +69,7 @@ function rbExactas_(V, ix) {
 function rbSesion_(ms) { if (!rbPr_().getProperty('rbCred') || rbPr_().getProperty('rbMal')) return false; RB.ini = Date.now(); RB.fin = RB.ini + ms; RB.entro = 0; RB.leve = 1; return true; }
 /* con cada tanda de consultas nuevas: por qué propiedad es cada una y qué dice el mensaje (sale en el aviso al celular) */
 function rbDetalle_(L, V, ix) {
-  if (!L || !L.length || !rbSesion_(40000)) return; try { var X = rbExactas_(V, ix), P = {}; Object.keys(X).forEach(function (w) { var x = X[w]; if (x.c) P[x.c] = x; }); L.forEach(function (o) { var x = P[String(o.id)]; if (!x) return; if (x.d) o.x.d = x.d; if (x.m) o.m = x.m; if (!o.x.t && x.v) o.x.v = 1; }); } catch (e) { if (e.cod !== 'uso') console.warn('Consultas exactas: ' + e.message); } finally { rbGuardaCk_(); }
+  if (!L || !L.length || !rbSesion_(40000)) return; try { var X = rbExactas_(V, ix), P = {}; Object.keys(X).forEach(function (w) { var x = X[w]; if (x.c) P[x.c] = x; }); L.forEach(function (o) { var x = P[String(o.id)]; if (!x) return; o.e = x; if (x.d) o.x.d = x.d; if (x.m) o.m = x.m; if (!o.x.t && x.v) o.x.v = 1; }); } catch (e) { if (e.cod !== 'uso') console.warn('Consultas exactas: ' + e.message); } finally { rbGuardaCk_(); }
 }
 /* una pasada por día (a partir de las 5, cuando se renueva el cupo de la base) */
 function rbDatos_() {

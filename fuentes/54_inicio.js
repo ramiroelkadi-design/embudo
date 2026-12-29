@@ -72,7 +72,7 @@
     acc.addEventListener('click', function (e) { if (e.target.closest('a, button')) iniPon(aid, 't', c.k, nom); }, true);
     var m = q ? Math.round((Date.now() - new Date(q.f)) / 6e4) : 0;
     return el('article', { class: 'g-card ini-c1' }, el('div', { class: 'ini-ct' }, el('span', { class: 'ini-t', text: q ? 'Consulta de ' + (m < 60 ? 'hace ' + Math.max(1, m) + ' min' : consFecha(q.f).replace(/^(Hoy|Ayer)/, function (w) { return w.toLowerCase(); })) : iniTit(x) }), el('button', { type: 'button', class: 'linkbtn', text: 'Hoy no', 'aria-label': 'Hoy no: ' + (q ? consNombre(q) : x.t), onclick: function () { iniPon(aid, 'no', c.k, 1); diaRepinta(); } })),
-      el('b', { class: 'ini-n', text: q ? consNombre(q) : x.t }), el('p', { text: q ? [q.d ? dirPub(q.d) : [q.ty, q.z].filter(Boolean).join(' en '), q.msg ? '«' + q.msg + '»' : ''].filter(Boolean).join('. ') : x.s || '' }), dj ? el('span', { class: 'ini-g', text: dj }) : null, acc);
+      el('b', { class: 'ini-n', text: q ? consNombre(q) : x.t }), el('p', { text: q ? (q.d ? dirPub(q.d) : [q.ty, q.z].filter(Boolean).join(' en ')) : x.s || '' }), q ? consQueEl(q) : null, dj ? el('span', { class: 'ini-g', text: dj }) : null, acc);
   }
   function iniPasos(a, N, T) {
     var aid = a.id, S = iniDia(aid), C = iniCands(aid, N, T), hay = {}; C.forEach(function (c) { hay[c.k] = 1; });

@@ -4,7 +4,7 @@
    los números de la oficina, ni sale por mail, ni llega a Tokko. Personas, teléfonos y operaciones son inventados. */
 window.JuntosPrueba = async function (X) {
   'use strict';
-  var VER = 14, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
+  var VER = 15, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
   var hoy = X.hoy(), anio = +hoy.slice(0, 4);
   var COLS = ['asesores', 'candidatos', 'reservas', 'cierres', 'movimientos', 'captaciones', 'guardias', 'tasaciones', 'prelistings', 'actividad', 'consultas', 'llamados', 'cargas', 'cararch', 'legajos', 'destacados', 'papeles', 'retiros', 'resseg', 'dia', 'propis', 'negocio', 'tkfichas', 'tkdatos', 'planes', 'equipo', 'portal', 'duenos', 'dispositivos', 'cola', 'adjuntos', 'tasfotos', 'ajustes', 'honorarios', 'uso', 'accesos', 'opiniones', 'tarjetas', 'relaciones', 'relaciones/prueba/contactos', 'relaciones/prueba/campanas'];
 
@@ -114,13 +114,22 @@ window.JuntosPrueba = async function (X) {
     /* consultas */
     var NOM = ['Virginia Robles', 'Damián Ibarra', 'Alejandra Núñez', 'Sofía Peralta', 'Lucas Bustos', 'Fernando Lago', 'Mercedes Quiroga', 'Laura Benítez', 'Iván Barrios', 'Juan Manuel Vera', 'Paula Godoy', 'Esteban Luna'], POR = ['Zonaprop', 'Mercadolibre', 'Argenprop', 'Zonaprop', 'Proppit'], C = {};
     var MEN = ['Hola, ¿sigue disponible? Me gustaría coordinar una visita.', '¿Es apta crédito? Gracias.', 'Buenas tardes, quisiera saber las expensas.', '¿Aceptan permuta por un departamento más chico?', 'Me interesa. ¿Puedo verla el sábado?'];
-    function cons(x, f, msg, quien) {
-      N++; var id = String(88000000 + N), k = f.slice(0, 7) + '_' + x[7], pt = POR[Math.floor(azar() * POR.length)], c = C[k] = C[k] || { ase: x[7], mes: f.slice(0, 7), t: new Date().toISOString(), i: {}, ex: {} }, dir = X.carDir(carDePro(x));
+    /* los textos que agregan los portales, tal como llegan de Tokko */
+    var COLA = ' ¡Luego de contactarlo, pide que te califiquen! ¡Envía el siguiente link y tu buena atención se reflejará en tus avisos!', AUT = {
+      Zonaprop: function (x) { return '¡Hola! Quiero que se comuniquen conmigo por esta propiedad en ' + (x[8] === 'a' ? 'alquiler' : 'venta') + ' que vi en Zonaprop.' + COLA; },
+      Argenprop: function (x) { return 'Hola, vi en Argenprop este ' + nomDe(X.TIPOS, x[6]) + ' en ' + (x[8] === 'a' ? 'Alquiler' : 'Venta') + ' en ' + x[5] + ' y quiero más información por WhatsApp.'; },
+      Proppit: function () { return '- Tipo de operación: Venta - Departamento - Presupuesto: US$ 120.000 - US$ 160.000 - Info relevante: 2 dormitorios - Ubicaciones: Olivos (Vicente López) / Florida (Vicente López) [Mensaje del cliente] Me gustaría recibir más información acerca de esta propiedad'; } };
+    /* q: qué hizo (a, el texto automático; w, tocó WhatsApp; v, solo vio el teléfono; vacío, no se sabe) */
+    function cons(x, f, msg, quien, q, por) {
+      N++; var id = String(88000000 + N), k = f.slice(0, 7) + '_' + x[7], pt = por || POR[Math.floor(azar() * POR.length)], c = C[k] = C[k] || { ase: x[7], mes: f.slice(0, 7), t: new Date().toISOString(), i: {}, ex: {} }, dir = X.carDir(carDePro(x));
       c.i[id] = JSON.stringify({ n: quien || NOM[Math.floor(azar() * NOM.length)], t: '+549115555' + String(1000 + N), m: azar() < 0.6 ? 'persona' + N + '@example.com' : '', f: f, p: [pt], st: 'Pendiente contactar', ag: ASE[x[7]], op: x[8] === 'a' ? 'Alquiler' : 'Venta', ty: nomDe(X.TIPOS, x[6]), z: x[5], tid: x[0], d: dir });
-      if (msg) c.ex[String(77000000 + N)] = JSON.stringify({ c: id, p: x[0], d: dir, f: f, m: msg, o: pt });
+      if (q === 'a' && !AUT[pt]) q = 'w'; if (q === 'v' && pt !== 'Zonaprop') q = 'w'; if (q === 'w' && (pt === 'Argenprop' || pt === 'Proppit')) q = 'a';
+      var mm = msg ? msg + (pt === 'Zonaprop' ? COLA : '') : q === 'a' ? AUT[pt](x) : q === 'v' ? 'Vio telefono' : '';
+      if (mm || q) c.ex[String(77000000 + N)] = JSON.stringify(Object.assign({ c: id, p: x[0], d: dir, f: f, o: pt }, mm ? { m: mm } : {}, q === 'w' ? { wa: 1 } : q === 'v' ? { v: 1 } : {}));
     }
-    for (var d = 84; d >= 1; d--) PRO.forEach(function (x) { if (x[13] < d) return; var q = x[14] / 10, n = Math.floor(q) + (azar() < q % 1 ? 1 : 0); while (n--) cons(x, D(-d) + 'T' + String(9 + Math.floor(azar() * 12)).padStart(2, '0') + ':' + String(10 + Math.floor(azar() * 49)), azar() < 0.3 ? MEN[Math.floor(azar() * MEN.length)] : ''); });
-    cons(PRO[3], loc(35 * 6e4), MEN[0], 'Paula Godoy'); cons(PRO[0], loc(140 * 6e4), MEN[1], 'Damián Ibarra'); cons(PRO[1], loc(19 * 36e5), '', 'Mercedes Quiroga');
+    for (var d = 84; d >= 1; d--) PRO.forEach(function (x) { if (x[13] < d) return; var q = x[14] / 10, n = Math.floor(q) + (azar() < q % 1 ? 1 : 0); while (n--) cons(x, D(-d) + 'T' + String(9 + Math.floor(azar() * 12)).padStart(2, '0') + ':' + String(10 + Math.floor(azar() * 49)), azar() < 0.3 ? MEN[Math.floor(azar() * MEN.length)] : '', '', 'aawwwvvv '.charAt(Math.floor(azar() * 9)).trim()); });
+    cons(PRO[3], loc(35 * 6e4), MEN[0], 'Paula Godoy'); cons(PRO[0], loc(140 * 6e4), MEN[1], 'Damián Ibarra'); cons(PRO[1], loc(19 * 36e5), '', 'Mercedes Quiroga', 'v', 'Zonaprop');
+    cons(PRO[0], loc(23 * 36e5), '', 'Lucas Bustos', 'w', 'Mercadolibre'); cons(PRO[3], loc(27 * 36e5), '', 'Sofía Peralta', 'a', 'Argenprop'); cons(PRO[1], loc(31 * 36e5), '', 'Esteban Luna', 'a', 'Proppit');
     Object.keys(C).forEach(function (k) { p('consultas/' + k, C[k]); });
     p('llamados/l1', { f: T(-1, '11:40'), tipo: 'llamo', q: 'prop', n: 'Graciela Montes', tel: '11 5555 0401', d: 'Rawson 2100 · Piso 3 B', tid: 99000001, msg: 'Quiere verla el fin de semana.', ase: YO, gua: '', por: 'Conie', s: '' });
     p('llamados/l2', { f: T(-3, '16:05'), tipo: 'vino', q: 'vende', n: 'Alberto Sosa', tel: '11 5555 0402', d: 'Paraná 1800', tid: 0, msg: 'Quiere tasar su casa.', ase: 'a3', gua: '', por: 'Conie', s: '' });
@@ -259,7 +268,7 @@ window.JuntosPrueba = async function (X) {
     var s = await db.collection('captaciones').where('ase', '==', YO).get(), L = s.docs.map(function (d) { return d.data() || {}; }).filter(function (c) { return c.estado !== 'baja'; }); if (!L.length) { X.toast('El usuario de prueba no tiene propiedades publicadas.'); return; }
     var c = L[Math.floor(Math.random() * L.length)], N = ['Romina Salas', 'Gustavo Peña', 'Micaela Torres', 'Hernán Oliva', 'Cecilia Funes'], P = ['Zonaprop', 'Mercadolibre', 'Argenprop'], f = loc(0), mes = f.slice(0, 7), id = String(89000000 + Math.floor(Math.random() * 900000)), w = String(78000000 + Math.floor(Date.now() / 1000) % 900000), po = P[Math.floor(Math.random() * 3)], i = {}, x = {};
     i[id] = JSON.stringify({ n: N[Math.floor(Math.random() * N.length)], t: '+549115555' + String(2000 + Math.floor(Math.random() * 7000)), m: '', f: f, p: [po], st: 'Pendiente contactar', ag: ASE.prueba, op: ((c.ops || [])[0] || {}).op || 'Venta', ty: c.tipo || '', z: c.loc || '', tid: c.tid, d: c.dir || '' });
-    x[w] = JSON.stringify({ c: id, p: c.tid, d: c.dir || '', f: f, m: 'Hola, ¿sigue disponible? Me gustaría coordinar una visita.', o: po });
+    x[w] = JSON.stringify(Object.assign({ c: id, p: c.tid, d: c.dir || '', f: f, o: po }, [{ m: 'Hola, ¿sigue disponible? Me gustaría coordinar una visita.' }, { wa: 1 }, po === 'Zonaprop' ? { m: 'Vio telefono', v: 1 } : { m: '¿Es apta crédito? Gracias.' }][Math.floor(Math.random() * 3)]));
     await ref('consultas', mes + '_' + YO).set({ ase: YO, mes: mes, t: new Date().toISOString(), i: i, ex: x }, { merge: true }); if (!M) X.toast('Le entró una consulta al usuario de prueba.');
   }
 

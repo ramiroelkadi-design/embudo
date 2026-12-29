@@ -54,6 +54,9 @@ rep("var NOVEDADES = [","""var NOVEDADES = [
     ['Escribirle', 'Abre WhatsApp con el mensaje ya escrito según lo que necesita. Lo revisás y lo mandás vos; queda anotado.'],
     ['Ya hablé', 'Dos toques para dejar la charla anotada y, si querés, cuándo volver a hablar. Todos en la oficina ven quién habló, cuándo y de qué. El asesor no lo ve.'],
     ['Qué cambió desde entonces', 'Reservas, captaciones, reuniones y visitas desde la última charla.']] },
+    { id: '2026-12-29quehizo', t: 'Qué hizo cada persona que consultó', items: [
+    ['Se ve de un vistazo', 'Cada consulta dice si dejó una consulta escrita, si mandó el texto automático del portal, si tocó el botón de WhatsApp o si solo vio el teléfono. Está en Consultas, en Inicio, en los seguimientos y en el aviso al celular.'],
+    ['Entre comillas, solo sus palabras', 'Lo que agregan los portales ya no aparece como si lo hubiera escrito la persona. Si Tokko no pasó el detalle, lo dice.']] },
     { id: '2026-12-29inicio', t: 'El Inicio nuevo de los asesores', items: [
     ['Su comisión en camino', 'Lo que le queda de cada reserva aceptada y cuándo se firma, también las del año que viene, que antes no sumaban. Ventas y alquileres por separado. Las que falta que acepten van aparte.'],
     ['Tres pasos para hoy', 'Lo más urgente, la última consulta y un propietario para captar. Todo lo demás sigue abajo, plegado.'],

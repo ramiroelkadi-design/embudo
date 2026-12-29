@@ -62,6 +62,50 @@
     return r;
   }; })(aseModeStart);
 
+  /* >>> qué hizo quien consultó. armar.py copia estas dos funciones a apps-script/Consulta.gs, para que el aviso al celular diga lo mismo */
+  /* separa lo que escribió la persona de lo que agrega el portal. t: su texto · std: el texto automático (c, que se comuniquen; w, por WhatsApp; i, más información)
+     v: solo vio el teléfono · b: lo que busca, según Proppit · corte: el mensaje llegó cortado */
+  function consLee(m) {
+    var o = { t: '', std: '', v: 0, b: '', corte: 0 }, fin = '¡Luego de contactarlo, pide que te califiquen', c, n;
+    m = String(m || '').replace(/\s+/g, ' ').trim().replace(/\s*¡?\s*Luego de contactarlo,? pid[ea] que te califiquen.*$/i, '');
+    for (n = fin.length; n > 5; n--) if (m.slice(-n) === fin.slice(0, n)) { m = m.slice(0, -n).trim(); break; }
+    /* Proppit agrega el perfil de la persona; lo que escribió va después de «[Mensaje del cliente]» */
+    if (/\[(Lead Plus|Datos verificados|Mensaje del cliente)\]|^- (Email verificado|Tel[eé]fono verificado|Tipo de operaci[oó]n)/i.test(m)) {
+      c = /^(.*?)\[Mensaje del cliente\]\s*(.*?)(?:\s*\[Lead Plus\](.*))?$/i.exec(m); var pf = c ? c[1] + ' ' + (c[3] || '') : m, pr = /Presupuesto: (.*?)(?= - (?:Info|Ubicaciones)|$)/i.exec(pf), ub = /Ubicaciones: (.*)$/i.exec(pf), z = [];
+      if (ub) ub[1].split(' / ').forEach(function (q) { q = q.replace(/\s*\(.*$/, '').replace(/[\s.\-]+$/, ''); if (q && z.indexOf(q) < 0) z.push(q); });
+      o.b = [pr && pr[1].trim() ? 'presupuesto ' + pr[1].trim() : '', z.length ? 'zonas ' + z.slice(0, 4).join(', ') : ''].filter(Boolean).join('; '); if (!c) { o.corte = 1; m = ''; } else m = c[2];
+    }
+    m = m.replace(/^Pregunta:\s*/i, '').replace(/\?,\s*¿/g, '? ¿').trim();
+    if (/^vio (el )?tel[eé]fono\W*$/i.test(m)) { o.v = 1; return o; } if (/^el interesado no dej[oó] (un |ning[uú]n )?mensaje\W*$/i.test(m)) return o;
+    [['c', /¡?\s*hola[\s!¡,.]*quiero que se comuniquen conmigo por est[ea] (?:.{0,60}? que vi en zonaprop\W*|\S+(?: en)?\s*$)/i], ['w', /¡?\s*hola[\s!¡,.]*vi en .{2,40}? est[ea] .{2,120}? y quiero m[aá]s informaci[oó]n por whatsapp\W*/i],
+      ['c', /¡?\s*hola[\s!¡,.]*vi est[ea] .{2,40}? en .{2,40}? y quiero que me contacten\W*(?:gracias\W*)?/i], ['i', /me gustar[ií]a recibir m[aá]s informaci[oó]n (?:acerca de|sobre) (?:est[ae]|la) propiedad(?: con referencia \S+)?\W*/i]].forEach(function (s) {
+      if (!o.std && s[1].test(m)) { o.std = s[0]; m = m.replace(s[1], ' ').trim(); }
+    });
+    if (o.std && /^(hola|buen[oa]s?( d[ií]as?| tardes| noches)?|(muchas )?gracias|\W)*$/i.test(m)) m = '';
+    if (m.replace(/\W/g, '').length > 1) o.t = m; return o;
+  }
+  /* cómo se cuenta. x: { m: mensaje, w: tocó WhatsApp, v: vio el teléfono } · sabe: si se pudo leer el mensaje en Tokko. Cuando no se sabe, lo dice: nunca se supone */
+  function consQue(x, sabe) {
+    var o = consLee(x.m), r = { k: '', l: '', s: '', t: o.t, b: o.b }; function es(k, l, s) { r.k = k; r.l = l; r.s = s || ''; return r; }
+    if (o.t) return es('txt', 'Dejó una consulta');
+    if (o.std) return es('std', { c: 'Pidió que se comuniquen', w: 'Pidió información por WhatsApp', i: 'Pidió más información' }[o.std], 'Es el texto automático del portal: no escribió una pregunta.');
+    if (o.corte) return es('nd', 'El mensaje no llegó completo', 'Miralo en Tokko.');
+    if (x.w && x.v && !o.v) return es('wa', 'Vio el teléfono y tocó WhatsApp', 'No figura ninguna consulta escrita.');
+    if (x.w && !o.v) return es('wa', 'Tocó el botón de WhatsApp', 'No dejó ninguna consulta escrita en el portal.');
+    if (x.v || o.v) return es('tel', 'Solo vio el teléfono', 'No dejó ninguna consulta escrita.');
+    return sabe ? es('no', 'No dejó ningún mensaje') : es('nd', 'No sabemos qué consultó', 'Acá no figura si dejó un mensaje. Fijate en Tokko.');
+  }
+  /* <<< */
+  /* en la pantalla: qué hizo y, si escribió, sus palabras. Los llamados de la oficina tienen lo suyo (10_mas.js) */
+  var CONS_QI = { txt: 'chat', std: 'mail', wa: 'chat', tel: 'phone', no: 'mail', nd: 'alert' };
+  function consQueEl(x) {
+    var q = x.que; if (!q) return x.msg ? el('span', { class: 'cs-msg', text: '«' + x.msg + '»' }) : null;
+    return el('span', { class: 'cs-que q-' + q.k }, el('span', { class: 'cs-ql' }, icon(CONS_QI[q.k], 14), q.l + (q.k === 'txt' && x.w ? ' y tocó WhatsApp' : '')), x.msg ? el('span', { class: 'cs-msg', text: '«' + x.msg + '»' }) : q.s ? el('span', { class: 'cs-qs', text: q.s }) : null,
+      x.msgA ? el('span', { class: 'cs-qs', text: 'Antes había escrito: «' + x.msgA + '»' }) : null, q.b ? el('span', { class: 'cs-qs', text: 'Lo que busca, según el portal: ' + q.b + '.' }) : null);
+  }
+  /* en una línea, para la historia de la persona */
+  function consQueTx(x) { return x.msg ? '«' + x.msg + '»' : x.que ? x.que.l + (x.que.s ? '. ' + x.que.s : '') : ''; }
+
   /* ----- consultas: una fila por persona y propiedad ----- */
   var CP_NOM = { zonaprop: 'Zonaprop', argenprop: 'Argenprop', mercadolibre: 'Mercado Libre', 'mercado libre': 'Mercado Libre', proppit: 'Proppit', 'red tokko broker': 'Red Tokko', web: 'Web' };
   var CP_COL = { 'Zonaprop': '#ff6a00', 'Mercado Libre': '#e5b800', 'Argenprop': '#1b6ec2', 'Proppit': '#7a4fd0', 'Red Tokko': '#c8232c' };
@@ -80,7 +124,7 @@
     exs.forEach(function (e) {
       var it = its[e.c], k = (e.c || 'w' + e.w) + '|' + e.p, r = g[k];
       if (!r) { r = g[k] = Object.assign({ p: [], w: e.wa ? 1 : 0, v: e.v ? 1 : 0 }, it || { n: e.n, ag: e.ag, doc: e.doc }, { id: e.c || '', tid: +e.p || 0, d: e.d || (it && it.tid === +e.p && it.d) || '', f: e.f, fs: [], msg: '', exacta: true, ase: (it && it.ase) || e.ase }); r.p = e.o ? [e.o] : (r.p || []).slice(); delete r.c; rows.push(r); }
-      r.fs.push(e.f); if (e.f >= r.f) { r.f = e.f; if (e.m) r.msg = e.m; } else if (e.m && !r.msg) r.msg = e.m;
+      r.fs.push(e.f); (r.evs = r.evs || []).push(e); if (e.f >= r.f) r.f = e.f;
       if (e.o && r.p.map(cpNom).indexOf(cpNom(e.o)) < 0) r.p.push(e.o);
       if (it) { it.usado = 1; if (!uE[e.c] || e.f > uE[e.c].f) uE[e.c] = r; }
     });
@@ -88,9 +132,16 @@
       var x = its[id], R = x.r || []; x.p = x.p || [];
       if (!x.usado) { x.fs = [x.f].concat(R); x.f = x.fs[x.fs.length - 1]; x.volvio = R.length ? 1 : 0; rows.push(x); return; }
       /* volvió a consultar después de la última vez que se trajo el dato exacto: casi siempre es por la misma propiedad */
-      var r = uE[id], N = R.filter(function (f) { return new Date(f) - new Date(r.f) > 6e5; }); if (N.length) { r.fs = r.fs.concat(N); r.f = N[N.length - 1]; r.volvio = 1; r.msg = ''; }
+      var r = uE[id], N = R.filter(function (f) { return new Date(f) - new Date(r.f) > 6e5; }); if (N.length) { r.fs = r.fs.concat(N); r.f = N[N.length - 1]; r.volvio = 1; r.sinD = 1; }
     });
-    rows.forEach(function (r) { var m = r.id && MI[r.id]; if (m) r.mi = m; });
+    rows.forEach(function (r) {
+      var m = r.id && MI[r.id], E = r.evs; if (m) r.mi = m;
+      /* sin el detalle, si volvió a consultar no se sabe qué hizo esta última vez: las marcas de Tokko son de todas juntas */
+      if (!E) { r.que = consQue(r.volvio ? {} : r, false); return; }
+      delete r.evs; E.sort(function (a, b) { return a.f < b.f ? 1 : a.f > b.f ? -1 : 0; }); var u = r.sinD ? null : E[0], vo = u && consLee(u.m).v;
+      r.que = u ? consQue({ m: u.m, w: u.wa, v: u.v }, true) : consQue({}, false); r.msg = r.que.t; r.w = u && u.wa ? 1 : 0; r.v = u && (u.v || vo) ? 1 : 0;
+      if (!r.msg) E.some(function (e) { return (r.msgA = consLee(e.m).t); });
+    });
     rows.sort(function (a, b) { return a.f < b.f ? 1 : a.f > b.f ? -1 : 0; });
     var by = {}; rows.forEach(function (r) { if (r.tid) (by[r.tid] = by[r.tid] || []).push(r); });
     CONS.c = { v: CONS.v, rows: rows, by: by }; return rows;
@@ -154,8 +205,8 @@
     return el('div', { class: 'cs-row' + (nv ? ' nv' : '') },
       el('span', { class: 'cs-f', title: x.f.replace('T', ' ') }, consFecha(x.f)),
       el('div', { class: 'cs-main' }, el('b', {}, consNombre(x), nv ? el('span', { class: 'cs-nv', text: 'Nueva' }) : null), prop,
-        x.msg ? el('span', { class: 'cs-msg', text: '«' + x.msg + '»' }) : null, (x.mi || {}).n ? el('span', { class: 'cs-nota' }, el('b', { text: 'Nota: ' }), x.mi.n) : null,
-        el('span', { class: 'cs-tags' }, (x.p.length ? x.p : ['']).slice(0, 3).map(function (p) { return p ? cpTag(p) : null; }), x.w ? el('span', { class: 'sm', text: 'por WhatsApp' }) : x.v ? el('span', { class: 'sm', text: 'vio el teléfono' }) : null, x.fs.length > 1 ? el('span', { class: 'sm', text: (x.volvio ? 'volvió a consultar · ' : '') + x.fs.length + ' veces' }) : null, conAse ? el('span', { class: 'sm cs-ase', text: consKN(consK(x)) }) : null)),
+        consQueEl(x), (x.mi || {}).n ? el('span', { class: 'cs-nota' }, el('b', { text: 'Nota: ' }), x.mi.n) : null,
+        el('span', { class: 'cs-tags' }, (x.p.length ? x.p : ['']).slice(0, 3).map(function (p) { return p ? cpTag(p) : null; }), x.fs.length > 1 ? el('span', { class: 'sm', text: (x.volvio ? 'volvió a consultar · ' : '') + x.fs.length + ' veces' }) : null, conAse ? el('span', { class: 'sm cs-ase', text: consKN(consK(x)) }) : null)),
       el('div', { class: 'cs-acts' },
         wa ? el('a', { class: 'btn icon sm-btn', href: wa, target: '_blank', rel: 'noopener', title: 'WhatsApp', 'aria-label': 'WhatsApp a ' + consNombre(x) }, icon('chat', 17)) : null,
         tel ? el('a', { class: 'btn icon sm-btn', href: 'tel:' + tel, title: 'Llamar ' + x.t, 'aria-label': 'Llamar a ' + consNombre(x) }, icon('phone', 16)) : null,
@@ -204,7 +255,7 @@
       if (ofi && gC.ase && (consK(x) || '_sin') !== gC.ase) return false;
       if (gC.por && (x.p.length ? x.p.map(cpNom) : ['Otro']).indexOf(gC.por) < 0) return false;
       if (gC.prop && String(x.tid) !== String(gC.prop) && !(x.c || []).some(function (t) { return String(t) === String(gC.prop); })) return false;
-      return !q || norm([x.n, x.d, x.t, x.m, x.z, x.msg].join(' ')).indexOf(q) >= 0;
+      return !q || norm([x.n, x.d, x.t, x.m, x.z, x.msg, x.msgA].join(' ')).indexOf(q) >= 0;
     });
     var cp0 = gC.prop ? capPorTid(gC.prop) : null;
     var tools = el('div', { class: 'onb-tools' },
