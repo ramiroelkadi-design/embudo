@@ -24,7 +24,7 @@
       va: function (x, fn, d) { Promise.resolve(fn()).then(function () { setTimeout(function () { var L = o.L(), sigue = L.some(function (y) { return y.k === x.k; }); if (!sigue) H[x.k] = { t: x.t, d: d }; rslFin(); if (L.length && !$('#modal').open) rslLista(o, H); }, 60); }); },
       pinta: pinta
     };
-    pinta(); return showModal(o.tit, box, [o.ir ? el('button', { type: 'button', class: 'btn ghost', text: o.ir[0], onclick: function () { closeModal(null); o.ir[1](); } }) : null, el('button', { type: 'button', class: 'btn primary', text: 'Listo', onclick: function () { closeModal(true); } })].filter(Boolean));
+    pinta(); var P = showModal(o.tit, box, [o.ir ? el('button', { type: 'button', class: 'btn ghost', text: o.ir[0], onclick: function () { closeModal(null); o.ir[1](); } }) : null, el('button', { type: 'button', class: 'btn primary', text: 'Listo', onclick: function () { closeModal(true); } })].filter(Boolean)), mt = $('#modalTitle'); mt.tabIndex = -1; mt.style.outline = 'none'; mt.focus({ preventScroll: true }); return P;
   }
   function rslBt(t, fn, pri) { return el('button', { type: 'button', class: 'btn sm-btn' + (pri ? ' primary' : ''), text: t, onclick: fn }); }
   function rslRes(r) { return function () { setView('res'); openRes(r.id); }; }
