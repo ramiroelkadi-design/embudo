@@ -26,14 +26,14 @@
 
   /* ----- unirlo a nuestra captación ----- */
   function hisMatch(d) {
-    if (hisEsRes(d) || hisOtra(d) || (d.tokko && d.tokko.id != null) || !fotoK(d.direccion)) return null; var p = cieCap(d); if (!p || String(d.capNo || '') === String(p.tid)) return null;
+    if (hisEsRes(d) || hisOtra(d) || (d.tokko && d.tokko.id != null) || !fotoK(d.direccion)) return null; var p = cieCap(d); if (!p || String(d.capNo || '') === String(p.tid) || (d.capNos || []).indexOf(String(p.tid)) >= 0) return null;
     return p.cierre && p.cierre.id && p.cierre.id !== d.id && gGet('cierres', p.cierre.id) ? null : p;
   }
   function hisUne(d, p) {
     var f = capFill({ precio: d.valor, prop: d.prop }, p, capAse(p)), g = { tokko: f.tokko, prop: f.prop, capAse: capAse(p) || d.capAse || '' }; if (!str(d.localidad) && f.localidad) { g.localidad = f.localidad; g.juris = f.juris; }
     gSetter('cierres', function () { gFill(); })(g);
   }
-  function hisCapTx(p) { return dirCorta(p.dir || p.titulo) + (p.loc ? ', ' + p.loc : '') + ' (' + [capAse(p) ? aseName(capAse(p)) : 'sin asesor', p.estado === 'baja' && p.baja ? 'dada de baja el ' + dmy(p.baja) : capPrecioTxt(p)].filter(Boolean).join(', ') + ')'; }
+  function hisCapTx(p) { return dirCorta(p.dir || p.titulo) + (p.loc ? ', ' + p.loc : '') + ' (' + [capAse(p) ? aseName(capAse(p)) : 'sin asesor', p.estado === 'baja' && p.baja ? 'dada de baja ' + (capAprox(p) ? 'hacia el ' : 'el ') + dmy(p.baja) : capPrecioTxt(p)].filter(Boolean).join(', ') + ')'; }
 
   /* ----- los controles, al guardar y al confirmar. Devuelven true si puede seguir ----- */
   function hisPasa(d, err) {

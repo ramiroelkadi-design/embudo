@@ -4,7 +4,7 @@
    los números de la oficina, ni sale por mail, ni llega a Tokko. Personas, teléfonos y operaciones son inventados. */
 window.JuntosPrueba = async function (X) {
   'use strict';
-  var VER = 12, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
+  var VER = 13, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
   var hoy = X.hoy(), anio = +hoy.slice(0, 4);
   var COLS = ['asesores', 'candidatos', 'reservas', 'cierres', 'movimientos', 'captaciones', 'guardias', 'tasaciones', 'prelistings', 'actividad', 'consultas', 'llamados', 'cargas', 'cararch', 'legajos', 'destacados', 'papeles', 'retiros', 'resseg', 'dia', 'propis', 'negocio', 'tkfichas', 'tkdatos', 'planes', 'equipo', 'portal', 'duenos', 'dispositivos', 'cola', 'adjuntos', 'tasfotos', 'ajustes', 'honorarios', 'uso', 'accesos', 'opiniones', 'tarjetas', 'relaciones', 'relaciones/prueba/contactos', 'relaciones/prueba/campanas'];
 
@@ -94,6 +94,10 @@ window.JuntosPrueba = async function (X) {
     /* una que ya vendió, para ver lo que le dejó */
     (function () { var x = [99000031, 'Zapiola', '2100', '1', '', 'Belgrano', '2', YO, 'v', 99000, 40, 2, 1, 170, 0], j = ficha(carDePro(x), x[0], { created_at: T(-170) + ':00' }); j.status = 4; p('captaciones/tk' + x[0], Object.assign(capta(j, YO, { precios: [{ f: D(-170), ops: [{ op: 'Venta', mon: 'U$S', precio: 99000 }] }] }), { alta: D(-170), primeraVez: D(-170), estado: 'baja', baja: D(-49) }));
       [[[99000032, 'Corrientes', '510', '', '', 'Olivos', '2', 'a2', 'v', 154000, 64, 3, 1, 66, 0], -66, -1], [[99000033, 'Juan B. Alberdi', '1350', '', '', 'Olivos', '2', YO, 'v', 132000, 58, 3, 1, 98, 0], -98, -18]].forEach(function (V) { var y = V[0], k = ficha(carDePro(y), y[0], { created_at: T(V[1]) + ':00' }); k.status = 4; p('captaciones/tk' + y[0], Object.assign(capta(k, y[7], { precios: [{ f: D(V[1]), ops: [{ op: 'Venta', mon: 'U$S', precio: y[9] }] }] }), { alta: D(V[1]), primeraVez: D(V[1]), estado: 'baja', baja: D(V[2]) })); }); })();
+    /* las que vinieron de Tokko ya dadas de baja (53_traidas.js): una que se une sola a su cierre, una para elegir y una que no se vendió */
+    [[99000034, 'Roca', '1100', '', '', 'Florida', '3', 'a3', 'v', 149000, 60, 3, 1, 190, 0, -108], [99000035, 'H. Yrigoyen', '900', '', '', 'Florida', '3', 'a5', 'v', 124000, 55, 3, 1, 182, 0, -150], [99000036, 'Pelliza', '1480', '', '', 'Olivos', '2', YO, 'v', 118000, 48, 2, 1, 178, 0, -115]].forEach(function (y) {
+      var k = ficha(carDePro(y), y[0], { created_at: T(-y[13]) + ':00' }), b = D(y[15]); k.status = 4; p('captaciones/tk' + y[0], Object.assign(capta(k, y[7], { precios: [{ f: D(-y[13]), ops: [{ op: 'Venta', mon: 'U$S', precio: y[9] }] }] }), { alta: D(-y[13]), primeraVez: D(-y[13]), estado: 'baja', baja: b, tkB: b }));
+    });
     /* una reservada: la oficina cargó la reserva y salió de los portales */
     Object.assign(S['captaciones/tk99000010'], { estado: 'baja', baja: D(-2), hist: [{ t: I(-2), k: 'res', por: 'Vero', c: 'h1', rs: 'r5' }] });
     (function (f) { var j = jota(f.j); j.status = 4; f.st = 4; f.j = JSON.stringify(j); })(S['tkfichas/99000010']);
@@ -207,7 +211,7 @@ window.JuntosPrueba = async function (X) {
     ['Eri', 'Vero', 'Rami'].forEach(function (n) { p('equipo/' + n, { email: n.toLowerCase() + '@example.com' }); });
     var G = { inmobiliarias: [{ n: 'Inmobiliaria del Norte', comp: 2 }, { n: 'Propiedades del Río', comp: 2 }, { n: 'Casa Central', comp: 0 }] }; if (real) Object.keys(real).forEach(function (k) { if (/^(inmobiliarias|estac|razon|domicilio|pie|legal|cot|pctVend|pctComp|costos|feriados|resena)$/.test(k)) G[k] = real[k]; }); G.costos = Object.assign({ destacado: { monto: 32000, moneda: '$' }, superdestacado: { monto: 58000, moneda: '$' } }, G.costos || {});
     p('ajustes/inmob', { lista: G.inmobiliarias, t: new Date().toISOString() });
-    p('ajustes/gestion', Object.assign(G, { iibbMig: true, fixIrigoyen: 1, tokkoKey: 'prueba', tokkoT: new Date().toISOString(), tokkoN: PRO.length, cargaAse: true, docAse: true, desAse: true, relAse: true, invAse: true, relK: [{ id: 'ofe1', n: 'Tasaciones de verano', tx: 'Hola {nombre}, ¿cómo estás? En enero la oficina hace tasaciones sin cargo. {dato} Si querés saber cuánto vale la tuya, te reservo un turno.', c: ['ce', 'co'], g: [], h: D(20), f: I(-3), por: 'Vero' }], tkRob: { on: 1, modo: 'todo', u: 'usuario de prueba', t: new Date().toISOString() }, ultimoRespaldo: hoy, pruV: VER, pruF: hoy }));
+    p('ajustes/gestion', Object.assign(G, { iibbMig: true, fixIrigoyen: 1, tokkoKey: 'prueba', tokkoT: new Date().toISOString(), tokkoN: PRO.length, capDesde: D(-200), cargaAse: true, docAse: true, desAse: true, relAse: true, invAse: true, relK: [{ id: 'ofe1', n: 'Tasaciones de verano', tx: 'Hola {nombre}, ¿cómo estás? En enero la oficina hace tasaciones sin cargo. {dato} Si querés saber cuánto vale la tuya, te reservo un turno.', c: ['ce', 'co'], g: [], h: D(20), f: I(-3), por: 'Vero' }], tkRob: { on: 1, modo: 'todo', u: 'usuario de prueba', t: new Date().toISOString() }, ultimoRespaldo: hoy, pruV: VER, pruF: hoy }));
     return S;
   }
   async function enTandas(L, n, f) { for (var i = 0; i < L.length; i += n) await Promise.all(L.slice(i, i + n).map(f)); }

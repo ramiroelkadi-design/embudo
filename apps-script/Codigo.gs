@@ -608,6 +608,7 @@ function tkIndice_(key, conf) {
   asesLista_().forEach(function (a) { if (a.mail) ase.mail[String(a.mail).toLowerCase()] = a.id; [a.nombre, a.apodo].forEach(function (n) { var k = normTxt_(n || ''); if (k && !ase.nom[k]) ase.nom[k] = a.id; }); });
   tkDeQuien_(P, props, ase);
   try { propis_(P, ase); } catch (e) { console.warn('Propietarios: ' + e.message); }
+  try { bajasTk_(P, ase, conf); } catch (e) { console.warn('Bajas de Tokko: ' + e.message); }
   var ix = { p: props, a: ase, v: conf.tkIxT || '' };
   try { c.put('tkIndice', JSON.stringify(ix), 3600); } catch (e) { console.warn('Índice sin caché: ' + e.message); }
   // estado de cada propiedad en Tokko (1 tasación, 2 disponible, 3 reservada, 4 no disponible): lo usa la carga de propiedades
@@ -616,6 +617,36 @@ function tkIndice_(key, conf) {
   var cambio = pr.getProperty('tkEstados') !== h, campos = { t: { stringValue: new Date().toISOString() } }; if (cambio) campos.j = { stringValue: js };
   pedir_(base_() + 'tkdatos/estados?' + Object.keys(campos).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&'), { method: 'patch', payload: JSON.stringify({ fields: campos }) }); if (cambio) pr.setProperty('tkEstados', h);
   return ix;
+}
+/* Las no disponibles que salieron de los portales antes de que existiera la plataforma: entran al histórico de captaciones, una sola vez. Nunca pisa ni
+   revive una que ya está: solo crea las que faltan. Tokko no dice cuándo se dio de baja cada una, solo la última vez que se tocó la ficha (deleted_at): por
+   eso la fecha queda marcada como aproximada (tkB, igual a «baja»). Si no hay ninguna nueva no toca la base. Las que ya se miraron quedan en tkdatos/bajas:
+   si alguien borra una del histórico, no vuelve. Al terminar deja en los ajustes desde cuándo hay registro completo (capDesde). */
+function bajasTk_(P, A, conf) {
+  var L = P.filter(function (p) { return +p.status === 4 && (p.operations || []).length; }), desde = tkDesde_(P), pr = PropertiesService.getScriptProperties(), h = huella_(L.map(function (p) { return p.id; }).sort().join());
+  if (!P.length || (pr.getProperty('tkBajas') === h && conf.capDesde)) return;
+  function lee(d) { try { return JSON.parse(doc_(pedir_(base_() + 'tkdatos/' + d)).j || '{}'); } catch (e) { if (/NOT_FOUND|not found/i.test(e.message)) return {}; throw e; } }
+  var vistas = lee('bajas').v || {}, V = lee('caps').v || {}, raiz = 'projects/' + PROJECT_ID + '/databases/(default)/documents/captaciones/tk', url = base_().replace(/\/documents\/$/, '/documents:'), hoy = Utilities.formatDate(new Date(), ZONA_AR_, 'yyyy-MM-dd'), n = 0;
+  var F = L.filter(function (p) { return !vistas[p.id] && !V['tk' + p.id]; });
+  for (var i = 0; i < F.length; i += 100) {
+    var T = F.slice(i, i + 100), hay = {}, W = [];
+    (pedir_(url + 'batchGet', { method: 'post', payload: JSON.stringify({ documents: T.map(function (p) { return raiz + p.id; }), mask: { fieldPaths: ['estado'] } }) }) || []).forEach(function (x) { if (x.found) hay[x.found.name.split('/tk').pop()] = 1; });
+    T.forEach(function (p) {
+      if (hay[p.id]) return; var c = tkSlim_(p), al = c.alta || hoy, b = String(p.deleted_at || '').slice(0, 10) || al, f = {}; if (b < al) b = al; if (b > hoy) b = hoy;
+      Object.assign(c, { estado: 'baja', baja: b, tkB: b, primeraVez: al, ultimaVez: hoy, ase: tkAse_(p.producer, A), precios: [{ f: al, ops: c.ops }] });
+      Object.keys(c).forEach(function (k) { f[k] = enc_(c[k]); }); W.push({ update: { name: raiz + p.id, fields: f }, currentDocument: { exists: false } });
+    });
+    if (W.length) pedir_(url + 'commit', { method: 'post', payload: JSON.stringify({ writes: W }) }); n += W.length;
+  }
+  L.forEach(function (p) { vistas[p.id] = 1; });
+  pedir_(base_() + 'tkdatos/bajas', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify({ v: vistas }) }, t: { stringValue: new Date().toISOString() } } }) });
+  if (!conf.capDesde && desde) { pedir_(base_() + 'ajustes/gestion?updateMask.fieldPaths=capDesde', { method: 'patch', payload: JSON.stringify({ fields: { capDesde: { stringValue: desde } } }) }); conf.capDesde = desde; }
+  pr.setProperty('tkBajas', h); if (n) console.log('Histórico: ' + n + ' no disponibles traídas de Tokko');
+}
+/* cuándo empezó la oficina con Tokko: el primer día desde el que se cargaron varias en un mes. Así una ficha suelta de prueba, muy anterior, no corre la fecha */
+function tkDesde_(P) {
+  var D = P.filter(function (p) { return +p.status !== 1; }).map(function (p) { return String(p.created_at || '').slice(0, 10); }).filter(function (d) { return /^20\d\d-\d\d-\d\d$/.test(d); }).sort(), min = Math.max(2, Math.min(5, Math.ceil(D.length * 0.05)));
+  for (var i = 0; i < D.length; i++) { var h = new Date(new Date(D[i] + 'T12:00:00Z').getTime() + 30 * 864e5).toISOString().slice(0, 10); if (D[i + min - 1] && D[i + min - 1] < h) return D[i]; } return D[0] || '';
 }
 /* De quién es cada propiedad (q): del asesor que figura en Tokko, si sigue en la oficina. Cuando un asesor se va, Tokko la deja a nombre de
    otra persona: ahí vale a quién se la pasó la oficina desde la plataforma, o quién la tenía si sigue activo. */

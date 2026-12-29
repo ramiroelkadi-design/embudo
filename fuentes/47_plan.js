@@ -39,9 +39,9 @@
     return mientras('plnofi', function () {
       var o = plnProm(plnVentas('', 12)), d = addDaysStr(todayStr(), -365), r3 = function (v) { return Math.round(v * 1000) / 1000; }; if (!o || o.n < 6) return null;
       var X = { n: o.n, p: Math.round(o.p / 1000) * 1000, k: r3(o.k), pv: r3(o.pv), pc: r3(o.pc), d: Math.round(o.d * 20) / 20, s: Math.round(o.s * 20) / 20 };
-    /* la efectividad. Reservas y captaciones salen de lo firmado, que está completo; visitas y reuniones, solo de quienes las anotan */
+    /* la efectividad. Captaciones y reservas, solo desde que hay registro completo y pasó el tiempo que hace falta (cOk y rOk, en ngOp); visitas y reuniones, solo de quienes las anotan */
       [false, true].forEach(function (al) {
-        var t = { ok: 0, r: 0, vi: 0, rv: 0, re: 0, ca: 0, v: 0, c: 0 }, y = {}, r1 = function (v) { return Math.round(v * 10) / 10; }; G.asesores.forEach(function (a) { var o = ngOp(a, d, al); t.ok += o.ok; t.r += o.ok + o.cae; t.v += o.due; t.c += o.cap; if (o.vis && o.vis >= o.resV) { t.vi += o.vis; t.rv += o.resV; } if (o.reu && o.reu >= o.capR) { t.re += o.reu; t.ca += o.capR; } });
+        var t = { ok: 0, r: 0, vi: 0, rv: 0, re: 0, ca: 0, v: 0, c: 0 }, y = {}, r1 = function (v) { return Math.round(v * 10) / 10; }; G.asesores.forEach(function (a) { var o = ngOp(a, d, al); if (o.rOk) { t.ok += o.ok; t.r += o.ok + o.cae; } if (o.cOk) { t.v += o.capS; t.c += o.cap; } if (o.vis && o.vis >= o.resV) { t.vi += o.vis; t.rv += o.resV; } if (o.reuR && o.reuR >= o.capR) { t.re += o.reuR; t.ca += o.capR; } });
         if (t.r >= 10) y.rc = Math.round(plnTope(t.ok / t.r, 0.4, 0.95) * 20) / 20; if (t.c >= 20) y.cv = Math.round(plnTope(t.v / t.c, 0.1, 0.9) * 20) / 20; if (t.rv >= 6) y.vr = r1(plnTope(t.vi / t.rv, 2, 20)); if (t.ca >= 6) y.pr = r1(plnTope(t.re / t.ca, 1, 8)); X[al ? 'A' : 'V'] = y;
       }); return X;
     });
@@ -81,11 +81,11 @@
       var rf = f[k] || (al ? 0 : PLN_REF[k]), v = rf, de = f[k] ? 'ofi' : rf ? 'ref' : '', M1 = +M[k] > 0;
       /* sin ningún resultado todavía, se cuenta como si el próximo estuviera por llegar: no empeora hasta pasar lo habitual */
       if (si && rf && (tasa ? n : x)) { v = tasa || n ? (x + rf * pe) / (n + pe) : Math.max(rf, (x + rf * pe) / (pe + 1)); de = n >= pe * 2 ? 'tuya' : n || v > rf ? 'mix' : de; } else if (si && !rf && n && x) { v = x / n; de = n >= pe * 2 ? 'tuya' : 'poco'; }
-      v = v ? Math.round(plnTope(v, lo, hi) * 100) / 100 : 0; T[k] = { au: v, de: M1 ? 'mano' : de, deAu: de, q: tx, rf: rf, rfDe: f[k] ? 'ofi' : 'ref', x: x, n: n, jo: h.sem < 26 && (k === 'cv' || k === 'bo'), v: M1 ? +M[k] : v };
+      v = v ? Math.round(plnTope(v, lo, hi) * 100) / 100 : 0; T[k] = { au: v, de: M1 ? 'mano' : de, deAu: de, q: tx, rf: rf, rfDe: f[k] ? 'ofi' : 'ref', x: x, n: n, jo: h.sem < 26 && k === 'bo', fa: (k === 'cv' && !o.cOk && o.cp) || (k === 'rc' && !o.rOk && o.rp) || null, v: M1 ? +M[k] : v };
     }
     var r = o.ok + o.cae, s = function (n, u, v) { return ngN(Math.round(n), u, v); };
-    pon('vr', 0, o.vis, o.resV, o.vis >= o.resV, 2, 1.5, 30, s(o.vis, 'visita', 'visitas') + ' y ' + s(o.resV, 'reserva', 'reservas')); pon('rc', 1, o.ok, r, r > 0, 4, 0.2, 0.95, o.ok ? s(o.ok, 'reserva firmada', 'reservas firmadas') + ' y ' + (o.cae ? s(o.cae, 'caída', 'caídas') : 'ninguna caída') : s(o.cae, 'reserva caída', 'reservas caídas') + ' y ninguna firmada');
-    pon('pr', 0, o.reu, o.capR, o.reu >= o.capR, 3, 1, 12, s(o.reu, 'reunión', 'reuniones') + ' y ' + s(o.capR, 'captación', 'captaciones')); pon('cv', 1, o.due, o.cap, h.sem >= 26 && o.cap >= o.due, 4, 0.1, 0.95, s(o.due, al ? 'alquilada' : 'vendida', al ? 'alquiladas' : 'vendidas') + ' de ' + s(o.cap, 'captada', 'captadas'));
+    pon('vr', 0, o.vis, o.resV, o.vis >= o.resV, 2, 1.5, 30, s(o.vis, 'visita', 'visitas') + ' y ' + s(o.resV, 'reserva', 'reservas')); pon('rc', 1, o.ok, r, o.rOk && r > 0, 4, 0.2, 0.95, o.ok ? s(o.ok, 'reserva firmada', 'reservas firmadas') + ' y ' + (o.cae ? s(o.cae, 'caída', 'caídas') : 'ninguna caída') : s(o.cae, 'reserva caída', 'reservas caídas') + ' y ninguna firmada');
+    pon('pr', 0, o.reuR, o.capR, o.reuR >= o.capR, 3, 1, 12, s(o.reuR, 'reunión', 'reuniones') + ' y ' + s(o.capR, 'captación', 'captaciones')); pon('cv', 1, o.capS, o.cap, o.cOk && o.cap >= o.capS, 4, 0.1, 0.95, s(o.capS, al ? 'alquilada' : 'vendida', al ? 'alquiladas' : 'vendidas') + ' de ' + s(o.cap, 'captada', 'captadas'));
     pon('bo', 0, o.bus, o.comB, o.bus >= o.comB && (o.comB > 0 || ngLleva(o.b0) >= 180), 2, 1, 12, s(o.bus, 'búsqueda', 'búsquedas') + ' y ' + s(o.comB, 'operación', 'operaciones')); /* con menos de tres contactos por reunión o visita, lo que falta es anotarlos */
     pon('cr', 0, h.w.con, w, w > 0 && h.w.con >= w * 3, 8, 3, 15, s(h.w.con, 'contacto', 'contactos') + ' y ' + s(w, 'reunión o visita', 'reuniones o visitas') + ' en un mes'); return T;
   }
@@ -101,8 +101,9 @@
     if (k === 'pr' && t.rf && !t.x) return 'Es ' + que + '. ' + (vos ? 'Anotá tus reuniones y se va corriendo hacia lo tuyo.' : 'Todavía no anotó reuniones: con las primeras se va corriendo hacia lo suyo.');
     if (k === 'pr' && t.n && t.x < t.n) return (t.rf ? 'Es ' + que + '. ' : '') + 'Hay menos reuniones anotadas que captaciones: ' + (vos ? 'anotalas y va a ser tu número.' : 'con las que faltan va a ser su número.');
     if (k === 'cr' && t.n && t.x < t.n * 3) return 'Es ' + que + '. En el último mes hay ' + t.q.replace(' en un mes', '') + ': ' + (vos ? 'anotá los contactos que faltan y va a ser tu número.' : 'faltan contactos anotados para que sea su número.');
+    if (t.fa) return (t.rf ? 'Es ' + que + '. ' : '') + hdPorque(t.fa, al);
     if (!t.rf) return al ? 'Todavía no hay datos: aparece con ' + (vos ? 'tus primeros alquileres.' : 'sus primeros alquileres.') : 'Todavía no hay datos.';
-    if (t.jo) return 'Es ' + que + '. Una captación tarda en venderse: a los seis meses empieza a ajustarse con ' + (vos ? 'las tuyas.' : 'las suyas.');
+    if (t.jo) return 'Es ' + que + '. Una búsqueda tarda en cerrarse: a los seis meses empieza a ajustarse con ' + (vos ? 'las tuyas.' : 'las suyas.');
     return 'Es ' + que + '. Se va ajustando a ' + (vos ? 'vos' : (al ? 'sus alquileres' : 'sus números')) + ' con ' + u + '.';
   }
   /* la cuenta, escalón por escalón. Se redondea para arriba en cada uno: así se puede seguir con una calculadora */
@@ -220,7 +221,7 @@
     var vos = !!window.ASE_MODE, Y = X.Y, x = X.on, c = x.c, h = X.h, T = X.T, tu = vos ? 'tuya' : 'suya', nue = h.sem < 4, vivo = !vos || aseLive(), qv = Math.round(c.qv), qc = Math.round(c.qc);
     function pr(k) { var v = T[k].v; return ((k === 'rc' ? 'Se cierran ' : 'se venden ') + (v >= 0.97 ? 'todas' : ngDe(v))).replace(/^(Se cierra|se vende)n 1 /, '$1 1 '); }
     var F = [['Operaciones', c.ops, h.V.ops, usd(Math.round(x.op / 10) * 10) + ' cada una: ' + usdC(x.p) + ' por ' + plnPc(x.k), ''], ['Reservas', c.res, h.V.res, pr('rc'), 'rc'],
-      ['Captaciones', c.cap, h.V.cap, (qv === c.ops ? 'Todas las operaciones son' : ngN(qv, 'operación es', 'operaciones son')) + ' con una propiedad ' + tu + ', y ' + pr('cv'), 'cv'], ['Prelistings', c.pre, ngAlAnio(h.V.reu, h.V.r0), n1(T.pr.v) + ' por cada captación', 'pr'],
+      ['Captaciones', c.cap, h.sem < 26 ? h.V.capN : ngAlAnio(h.V.capN, h.V.nd) / h.an, (qv === c.ops ? 'Todas las operaciones son' : ngN(qv, 'operación es', 'operaciones son')) + ' con una propiedad ' + tu + ', y ' + pr('cv'), 'cv'], ['Prelistings', c.pre, ngAlAnio(h.V.reu, h.V.r0), n1(T.pr.v) + ' por cada captación', 'pr'],
       ['Búsquedas', c.bus, ngAlAnio(h.V.bus, h.V.b0), n1(T.bo.v) + ' por cada operación con comprador ' + (vos ? 'tuyo' : 'suyo') + ', que son ' + qc, 'bo'], ['Visitas', c.vis, ngAlAnio(h.V.vis, h.V.v0), n1(T.vr.v) + ' por cada reserva con comprador ' + (vos ? 'tuyo' : 'suyo') + ', que son ' + c.resC, 'vr'], ['Contactos', c.con, h.con * Y.sm, n1(T.cr.v) + ' por cada prelisting y por cada visita', 'cr']];
     function fila(f, i) {
       var n = f[1], q = plnCada(n, Y), u = i === F.length - 1, po = i < 3 && h.sem < 26, v = i < 3 && !po ? f[2] * h.an : f[2], r = n ? v * Y.fr / n : 1, e = r >= 1 ? 'ok' : r >= 0.6 ? 'ojo' : 'mal', hy = po ? (f[2] ? f[2] + ' en ' + Math.round(h.sem) + ' semanas' : 'ninguna todavía') : !f[2] ? (i < 3 ? 'ninguna en 12 meses' : 'sin anotar') : q[0] === 'sem' ? n1(v / Y.sm) + ' por semana' : q[0] === 'mes' ? n1(v / 12) + ' por mes' : Math.round(v) + ' al año';

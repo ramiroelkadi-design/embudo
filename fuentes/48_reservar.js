@@ -144,10 +144,10 @@
 
   /* ----- el histórico de la propiedad ----- */
   function rsvHist(p) {
-    var L = [], M = window.ASE_MODE; if (p.alta) L.push([String(p.alta).slice(0, 10), 'Publicada por primera vez', '']);
+    var L = [], M = window.ASE_MODE; if (p.alta) L.push([String(p.alta).slice(0, 10), capAntes(p) ? 'Cargada en Tokko' : 'Publicada por primera vez', '']);
     rsvMovs(p).forEach(function (m) { var rs = m.rs; L.push([m.t, (m.k === 'res' ? 'Reservada' : m.k === 'baja' ? 'Dada de baja' + (m.m ? ': ' + (CAP_RES[m.m] || 'otro motivo').toLowerCase() : '') : 'Publicada de nuevo') + (m.ya ? '' : ' (en camino a Tokko)'), [m.x, m.por ? (rs && !m.d ? 'cargó la reserva ' : '') + m.por : ''].filter(Boolean).join(' · ')]); });
     G.reservas.filter(function (r) { return r.tokko && +r.tokko.id === +p.tid; }).forEach(function (r) { if (!rsvMovs(p).some(function (m) { return m.k === 'res' && (m.rs === r.id || String(m.t).slice(0, 10) === String(r.fecha).slice(0, 10)); })) L.push([r.fecha || '', 'Reservada', M ? '' : aseNames(r.asesorIds)]); if (!rActive(r)) L.push([r.estadoEl || r.cerradaEl || r.fechaFirma || r.fecha || '', r.estado === 'cerrada' ? 'Se cerró la operación' : r.estado === 'caida' ? 'Se cayó la reserva' : 'No aceptaron la reserva', r.motivoBaja || '']); });
-    if (p.estado === 'baja' && p.baja && !L.some(function (x) { return /^(Reservada|Dada de baja)/.test(x[1]) && Math.abs(haceD(x[0]) - haceD(p.baja)) <= 1; })) L.push([p.baja, 'Salió de los portales', CAP_RES[p.resultado] || '']);
+    if (p.estado === 'baja' && p.baja && !L.some(function (x) { return /^(Reservada|Dada de baja)/.test(x[1]) && Math.abs(haceD(x[0]) - haceD(p.baja)) <= 1; })) L.push([p.baja, capAprox(p) ? 'Salió de los portales (fecha aproximada)' : 'Salió de los portales', CAP_RES[p.resultado] || '']);
     function f(t) { t = String(t); return t.length > 10 ? isoLoc(new Date(t)) + t.slice(16) : t + 'T00'; } return L.filter(function (x) { return x[0]; }).sort(function (a, b) { return f(a[0]) < f(b[0]) ? -1 : 1; });
   }
   function rsvHistEl(p, ab) { var L = rsvHist(p); if (L.length < 2 && !rsvMovs(p).length) return null; return el('details', { class: 'pv-i rsv-h', open: ab || null }, el('summary', {}, el('b', { text: 'Movimientos (' + L.length + ')' })), el('ol', { class: 'timeline' }, L.slice().reverse().map(function (x) { return el('li', { class: 'estado' }, el('time', { text: dmy(x[0]) }), el('span'), el('span', { class: 'txt' }, x[1], x[2] ? el('span', { class: 'sm', text: ' · ' + x[2] }) : null)); }))); }
