@@ -1,0 +1,22 @@
+/* ===== pantallas chicas de notebook: que no quede nada fuera de la vista (56_ajusta.js achica las tablas) ===== */
+@media (min-width: 900px) {
+  /* lo que en el celular se corre con el dedo, acá baja de renglón: con el mouse no hay cómo correrlo ni se nota que sigue */
+  #gpTabs, .pst, .g-months, .onb-filter, .kpis.tira, .al-f, .ofi-p { flex-wrap: wrap; overflow-x: visible; }
+  .mx-wrap > table.aj1 { min-width: 0; } .mx-wrap > table.aj1 th, .mx-wrap > table.aj1 td { padding-left: 6px; padding-right: 6px; } .mx-wrap > table.aj1 thead th { white-space: normal; vertical-align: bottom; }
+  .mx-wrap > table.aj2 { font-size: 13px; } .mx-wrap > table.aj2 .aj-l { white-space: normal; } .mx-wrap > table.aj2 .aj-l > * { white-space: normal; }
+  .mx-wrap > table.aj3 { font-size: 12.5px; } .mx-wrap > table.aj3 th, .mx-wrap > table.aj3 td { padding-left: 4px; padding-right: 4px; white-space: normal; } .mx-wrap > table.aj3 .btn { white-space: normal; }
+  .mx-wrap > table.ob-matrix.aj1 .mx { min-width: 30px; padding: 2px 3px; } .mx-wrap > table.ob-matrix.aj1 .mx-name { min-width: 130px; } .mx-wrap > table.ob-matrix.aj1 th, .mx-wrap > table.ob-matrix.aj1 td { padding-left: 2px; padding-right: 2px; }
+  .gua-t { min-width: 0; }
+  /* encabezado: los botones no se aplastan; si no entran al lado del título, bajan */
+  .top .tools > .btn, .top .tools > .hd-acts { flex: 0 0 auto; }
+}
+@media (min-width: 900px) and (max-width: 1535px) {
+  #gpTabs { gap: 0; } #gpTabs > button { padding-left: 8px; padding-right: 8px; font-size: 14px; }
+  body:not(.ase-mode) .top { flex-wrap: wrap; row-gap: 8px; } .hd-bus { flex: 0 1 300px; min-width: 150px; } .hd-bus kbd { display: none; }
+}
+/* pantalla baja: el encabezado de la ficha en menos renglones */
+@media (min-width: 900px) and (max-height: 760px) {
+  body:not(.ase-mode) #gp.page .panel-head { flex-flow: row wrap; align-items: center; gap: 2px 14px; padding-top: 8px; padding-bottom: 8px; }
+  body:not(.ase-mode) #gp.page .page-back { align-self: center; } body:not(.ase-mode) #gp.page .head-title { flex: 1 1 420px; flex-flow: row wrap; align-items: center; gap: 2px 14px; } body:not(.ase-mode) #gp.page .head-title h2 { font-size: 22px; }
+  #gpTabs > button { min-height: 38px; padding-top: 7px; padding-bottom: 7px; } #gp.page .panel-foot { padding-top: 8px; padding-bottom: 8px; }
+}
