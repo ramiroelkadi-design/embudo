@@ -49,6 +49,9 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-29resol', t: 'Resolver desde el Inicio y objetivos en una pantalla', items: [
+    ['Resolver sin salir del Inicio', 'Fechas de firma, comprobantes, dinero, retiros, liquidaciones, autorizaciones, contratos, guardias, llamados y candidatos se terminan desde «Para resolver». Tocá el título para ver más.'],
+    ['Objetivos del año', 'En Asesores, la vista «Objetivos»: todos los asesores, con lo que facturaron en ventas y en alquileres. Escribís el número y pasás al siguiente.']] },
     { id: '2026-12-29seg', t: 'Seguimiento de cada asesor', items: [
     ['A quién darle una mano, y con qué', 'En Inicio, «Asesores para acompañar». En Asesores, la vista «Seguimiento» con todos. Sale sola de los datos.'],
     ['Escribirle', 'Abre WhatsApp con el mensaje ya escrito según lo que necesita. Lo revisás y lo mandás vos; queda anotado.'],
