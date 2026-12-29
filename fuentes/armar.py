@@ -432,6 +432,9 @@ rep("ase: b * (splitAt(a, r.fechaFirma) || 0)","ase: b * (splitAt(a, r.fecha || 
 # el ícono navideño vuelve al normal el 2 de enero (lo hace una tarea programada, sobre la página ya publicada): si se arma después, que no lo pise
 import datetime
 if datetime.date.today()>=datetime.date(2027,1,2): s=s.replace('href="apple-touch-icon-xmas.png"','href="apple-touch-icon.png"')
+# dos funciones con el mismo nombre en los módulos: la última tapa a la otra sin avisar
+import re as _re
+_fn=_re.findall(r'^  (?:async )?function (\w+)\(',mod,_re.M); _rp=sorted({f for f in _fn if _fn.count(f)>1}); print('repetidas en los módulos:',_rp)
 import hashlib
 _v=hashlib.sha1(s.encode('utf-8')).hexdigest()[:12]; assert s.count("window.__JVER='-'")==1
 s=s.replace("window.__JVER='-'","window.__JVER='"+_v+"'")
