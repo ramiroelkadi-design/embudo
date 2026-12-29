@@ -15,5 +15,5 @@
     }
     var RO = new ResizeObserver(function (L) { L.forEach(function (e) { try { ajusta(e.target); } catch (x) { console.error(x); } }); });
     function busca(b) { b.querySelectorAll('.mx-wrap').forEach(function (w) { if (w.__aj) return; w.__aj = 1; RO.observe(w); }); }
-    ['#gview', '#gpBody', '#modal', '#onbView'].forEach(function (q) { var b = $(q); if (!b) return; busca(b); new MutationObserver(function () { busca(b); }).observe(b, { childList: true, subtree: true }); });
+    ['#gview', '#gpBody', '#modal', '#onb'].forEach(function (q) { var b = $(q); if (!b) return; busca(b); new MutationObserver(function () { busca(b); }).observe(b, { childList: true, subtree: true }); });
   })();
