@@ -11,6 +11,7 @@
       for (var i = 0; i < P.length && w.scrollWidth > W + 1; i++) {
         if (i === 1) t.querySelectorAll('td, th').forEach(function (c) { c.classList.toggle('aj-l', c.textContent.trim().length > 14); });
         if (i === 3) {
+          if (!t.classList.contains('g-rank')) return;
           var H = Array.prototype.map.call(t.querySelectorAll('thead tr:last-child > *'), function (h) { return h.textContent.trim(); });
           t.querySelectorAll('tbody tr').forEach(function (r) { Array.prototype.forEach.call(r.children, function (c, k) { if (H[k] && !c.hasAttribute('data-l')) c.setAttribute('data-l', H[k]); }); });
           t.classList.remove('aj1', 'aj2', 'aj3');
@@ -19,6 +20,6 @@
       }
     }
     var RO = new ResizeObserver(function (L) { L.forEach(function (e) { try { ajusta(e.target); } catch (x) { console.error(x); } }); });
-    function busca(b) { b.querySelectorAll('.mx-wrap').forEach(function (w) { if (w.__aj) return; w.__aj = 1; RO.observe(w); }); }
+    function busca(b) { b.querySelectorAll('.mx-wrap > table, .ind-tw > table, .g-rank').forEach(function (t) { var w = t.parentElement; if (w.__aj) return; w.__aj = 1; RO.observe(w); }); }
     ['#gview', '#gpBody', '#modal', '#onb'].forEach(function (q) { var b = $(q); if (!b) return; busca(b); new MutationObserver(function () { busca(b); }).observe(b, { childList: true, subtree: true }); });
   })();
