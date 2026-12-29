@@ -137,7 +137,7 @@
       acc = true; var a = S.m === 'va', wa = a && M && relTelK(t.value) ? el('a', { class: 'btn primary', href: '#', target: '_blank', rel: 'noopener', onclick: function (ev) { var v = guarda(), u = v && waLink(v.tel, visMsg(v)); if (u) ev.currentTarget.setAttribute('href', u); else ev.preventDefault(); } }, icon('chat', 17), 'Guardar y avisarle') : null;
       var B = [ed ? el('button', { type: 'button', class: 'btn danger', text: visPend(prev) ? 'Se canceló' : 'Borrar', onclick: function () { visSaca(prev); } }) : el('button', { type: 'button', class: 'btn ghost', text: 'Cancelar', onclick: function () { closeModal(null); } }), el('button', { type: 'button', class: 'btn' + (wa ? '' : ' primary'), text: wa ? 'Solo guardar' : 'Guardar', onclick: guarda }), wa].filter(Boolean), A = $('#modalActions'); if (A && $('#modal').open) A.replaceChildren.apply(A, B); return B;
     }
-    var cj = el('div', { class: 'field vis-f rel-qt', tabindex: '-1', autofocus: '' }, quien, opq, modos, el('div', { class: 'field' }, dq, dias, cald, dsel), va, fue, msg);
+    var cj = el('div', { class: 'field vis-f rel-qt', tabindex: '-1', autofocus: '' }, el('div', { class: 'vis-c' }, el('div', { class: 'vis-p' }, quien, opq), modos, el('div', { class: 'field vis-k' }, dq, dias, cald), el('div', { class: 'vis-p' }, dsel, va, fue)), msg);
     ver(); showModal(ed ? 'Visita de ' + visQuien(prev) : 'Visita', cj, acciones());
   }
   /* la que se cancela queda como «No se hizo» (y le avisa a quien estaba invitado); la que ya fue, se borra */
