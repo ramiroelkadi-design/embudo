@@ -49,6 +49,9 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-29zdolar', t: 'El dólar de los asesores se actualiza solo', items: [
+    ['Gastos y objetivo', 'En «Mi plan», «Tu hora» y lo que invierten en cada propiedad, los pesos se pasan a dólares con el oficial de cada día, con su fecha a la vista. Los objetivos ya puestos no cambian.'],
+    ['Las operaciones siguen igual', 'Reservas y cierres usan su propia cotización o la de Ajustes, que se cambia a mano.']] },
     { id: '2026-12-29resol', t: 'Resolver desde el Inicio y objetivos en una pantalla', items: [
     ['Resolver sin salir del Inicio', 'Fechas de firma, comprobantes, dinero, retiros, liquidaciones, autorizaciones, contratos, guardias, llamados y candidatos se terminan desde «Para resolver». Tocá el título para ver más.'],
     ['Objetivos del año', 'En Asesores, la vista «Objetivos»: todos los asesores, con lo que facturaron en ventas y en alquileres. Escribís el número y pasás al siguiente.']] },

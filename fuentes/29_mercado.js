@@ -111,6 +111,25 @@
     MER.pi = Promise.all(['cotizaciones/dolares/oficial', 'finanzas/creditos/hipotecariosUva', 'finanzas/indices/inflacion', 'finanzas/indices/inflacionInteranual', 'finanzas/indices/riesgo-pais'].map(trae)).then(function (R) { MER.pi = null; var x = merIndArma.apply(null, R); if (!x.dol && !x.uva && !x.inf) return d || g || x; lsSet(K, JSON.stringify(x)); return x; });
     return MER.pi;
   }
+  /* El dólar de hoy: el oficial, a la venta, que se actualiza solo. Lo usan los gastos y las cuentas del asesor (Mi plan, Tu hora, lo que invierte en cada propiedad).
+     Si la fuente no contesta queda el último que se consiguió, con su fecha, y si nunca hubo uno, el de Ajustes. Las operaciones NO lo usan: toman su propia
+     cotización o la de Ajustes (gConf.cot), para que lo ya cargado no cambie de un día para el otro. */
+  var COT = { u: 0, p: 0 };
+  function cotDia() {
+    cotTrae(); var L = [(merJ('ind') || {}).dol]; try { L.push((JSON.parse(lsGet('juntos-ind') || 'null') || {}).dol); } catch (e) {}
+    L = L.filter(function (x) { return x && +x.v > 0 && /^\d{4}-\d{2}-\d{2}$/.test(x.f || ''); }).sort(function (a, b) { return a.f < b.f ? 1 : a.f > b.f ? -1 : 0; });
+    var r = L.length ? { v: +L[0].v, f: L[0].f } : { v: +gConf.cot || 1, f: '' }; COT.u = r.v; return r;
+  }
+  /* pide lo guardado y, si tiene más de un día y medio, lo busca el navegador; a lo sumo una vez por hora */
+  function cotTrae() { if (Date.now() - COT.p < 36e5 || !tfDb()) return; COT.p = Date.now(); setTimeout(function () { merListo().then(merInd).then(cotCambio, function () {}); }, 0); }
+  /* llegó otro valor: se vuelve a dibujar, salvo que esté escribiendo (ahí lo toma con lo próximo que escriba) */
+  function cotCambio() {
+    var a = COT.u; if (!a || cotDia().v === a || !gOpen || gOpen.t !== 'ase' || gOpen.tab !== 'neg') return; var f = document.activeElement;
+    if (f && /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName) && $('#gp').contains(f)) return; tasAseRefreshSafe();
+  }
+  MER.fs.push(cotCambio);
+  function cotUSD(v, mon) { return (+v || 0) / (mon === '$' ? cotDia().v : 1); }
+  function cotTx() { var c = cotDia(); return c.f ? 'Dólar oficial a $ ' + fmtN(c.v) + ', del ' + dmy(c.f) : 'Dólar a $ ' + fmtN(c.v) + ', el de referencia de la oficina'; }
 
   /* ----- noticias ----- */
   function merHost(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }

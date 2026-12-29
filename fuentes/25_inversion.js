@@ -34,7 +34,7 @@
   /* cuánto tiene que dejarle cada hora: lo que quiere ganar más los gastos de su negocio, sobre las horas que trabaja. Si no puso cuánto quiere ganar, su objetivo del año por su parte */
   function invHora(aid) {
     var a = gGet('asesores', aid) || { id: aid }, C = negConf(aid), h = (+C.horasSem || 0) * (+C.semanas || 0), ob = +((a.objetivos || {})[todayStr().slice(0, 4)]) || 0, sp = splitAt(a, todayStr()); if (sp == null) sp = 0.5;
-    var g = toUSD(+C.gastos || 0, C.gastosMon || '$') * 12, d = +C.deseado ? toUSD(+C.deseado, C.deseadoMon || 'U$S') : ob * sp;
+    var g = cotUSD(C.gastos, C.gastosMon || '$') * 12, d = +C.deseado ? cotUSD(C.deseado, C.deseadoMon || 'U$S') : ob * sp;
     return { v: h && d ? (d + g) / h : 0, h: h, g: g, d: d, ob: ob, sp: sp, de: +C.deseado ? 'meta' : d ? 'obj' : '', puso: !!(+(gGet('negocio', aid) || {}).horasSem) };
   }
 
@@ -119,8 +119,8 @@
   }
   /* el dólar del día del gasto; si no se consigue, el de hoy */
   async function invCot(f) {
-    if (f >= addDaysStr(todayStr(), -3)) return +gConf.cot || 1; var k = tkJson(lsGet('juntos-dolar') || '{}') || {}, i, c; if (k[f]) return k[f];
-    for (i = 0; i < 4 && !c; i++) c = await Promise.race([dolarDe(addDaysStr(f, -i)), new Promise(function (r) { setTimeout(r, 2500); })]); if (c) { k[f] = c; lsSet('juntos-dolar', JSON.stringify(k)); } return c || +gConf.cot || 1;
+    if (f >= addDaysStr(todayStr(), -3)) return cotDia().v; var k = tkJson(lsGet('juntos-dolar') || '{}') || {}, i, c; if (k[f]) return k[f];
+    for (i = 0; i < 4 && !c; i++) c = await Promise.race([dolarDe(addDaysStr(f, -i)), new Promise(function (r) { setTimeout(r, 2500); })]); if (c) { k[f] = c; lsSet('juntos-dolar', JSON.stringify(k)); } return c || cotDia().v;
   }
   function invHoras(aid, p, id, sig) {
     if (!invPuede()) return; var I = invP(aid, p.tid), h = I.h.filter(function (x) { return x.i === id; })[0] || { q: '', m: 60, f: todayStr() }, r = invReloj(h.m), q = el('input', { type: 'text', maxlength: 70, value: h.q, placeholder: 'Ej.: reunión con el propietario por el precio', list: 'invQL' }), f = el('input', { type: 'date', value: h.f, max: todayStr() }), av = el('p', { class: 'hint err', hidden: true, role: 'alert' });
