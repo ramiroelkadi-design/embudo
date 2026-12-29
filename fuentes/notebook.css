@@ -1,4 +1,4 @@
-/* ===== pantallas chicas de notebook: que no quede nada fuera de la vista (56_ajusta.js achica las tablas) ===== */
+/* ===== pantallas chicas de notebook: que no quede nada fuera de la vista (57_ajusta.js achica las tablas) ===== */
 @media (min-width: 900px) {
   /* lo que en el celular se corre con el dedo, acá baja de renglón: con el mouse no hay cómo correrlo ni se nota que sigue */
   #gpTabs, .pst, .g-months, .onb-filter, .kpis.tira, .al-f, .ofi-p { flex-wrap: wrap; overflow-x: visible; }
