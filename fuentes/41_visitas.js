@@ -57,7 +57,7 @@
     function elige(f, foco) { if (!vale(f)) return; o.v = f; if (!ve(pag, f)) pag = ve(mes(hoy), f) ? mes(hoy) : mes(f); pinta(); o.pon(f); if (foco) { var b = box.querySelector('.cm-d.on'); if (b) b.focus({ preventScroll: true }); } }
     function pinta() {
       var L = semanas(pag), a = L[0], z = addDaysStr(L[L.length - 1], 6), m2 = pag === mes(hoy) ? (o.min && L.length > 1 && mes(L[L.length - 1]) > pag ? suma(pag, 1) : o.max && mes(addDaysStr(a, 6)) < pag ? suma(pag, -1) : '') : '';
-      var t = m2 ? [pag, m2].sort() : [pag], tx = cap(nom(t[0])) + (t[1] ? ' y ' + nom(t[1]) : '') + ' ' + t[t.length - 1].slice(0, 4);
+      var t = m2 ? [pag, m2].sort() : [pag], tx = cap(nom(t[0])) + (t[1] ? ' y ' + nom(t[1]) : ' ' + pag.slice(0, 4));
       function fle(n, l) { var m = suma(pag, n), si = n < 0 ? !o.min || m >= mes(o.min) : !o.max || m <= mes(o.max); return el('button', { type: 'button', class: 'cm-f ' + (n < 0 ? 'a' : 's'), 'aria-label': l, disabled: !si, onclick: function () { pag = m; pinta(); var b = box.querySelector(n < 0 ? '.cm-f.a' : '.cm-f.s'); if (b && b.disabled) b = box.querySelector('.cm-f:not(:disabled)'); if (b) b.focus({ preventScroll: true }); } }, icon('chev', 20)); }
       var D = []; L.forEach(function (s) { for (var i = 0; i < 7; i++) D.push(addDaysStr(s, i)); });
       var tab = o.v >= a && o.v <= z ? o.v : D.filter(vale)[0];
@@ -97,7 +97,7 @@
     var dias = el('div', { class: 'vis-di', role: 'group', 'aria-label': 'Día' }), cald = el('div'), dsel = el('div', { class: 'vis-ds', 'aria-live': 'polite' }), CM = {}, OT = {}, HS = []; for (var h = 8; h <= 20; h++) { HS.push(pad(h) + ':00'); if (h < 20) HS.push(pad(h) + ':30'); }
     if (prev.hora && HS.indexOf(prev.hora) < 0) HS = HS.concat([prev.hora]).sort(); var hr = el('select', { 'data-nosearch': '1', 'aria-label': 'Hora' }, HS.map(function (y) { return el('option', { value: y, text: y }); })); hr.value = prev.hora || (HS.filter(function (y) { return +y.slice(0, 2) > new Date().getHours() + 1; })[0] || '11:00');
     /* las otras visitas que ya tiene agendadas: se marcan en el calendario y se nombran al elegir ese día */
-    actDe(aid, 'visita', hoy).forEach(function (v) { if (v.id !== prev.id && visPend(v)) (OT[v.fecha] = OT[v.fecha] || []).push(v); });
+    G.actividad.forEach(function (v) { if (v.ase === aid && v.id !== prev.id && v.fecha >= hoy && visPend(v)) (OT[v.fecha] = OT[v.fecha] || []).push(v); });
     function cuando() {
       var a = S.m, va = a === 'va', d = F[a], O = va ? (OT[d] || []).slice().sort(visOrd).reverse() : [], c;
       if (!CM[a]) { c = {}; if (va) Object.keys(OT).forEach(function (k) { c[k] = OT[k].length; }); CM[a] = calMes({ v: d, min: va ? hoy : '', max: va ? '' : hoy, marca: c, pon: function (x) { F[a] = x; msg.hidden = true; cuando(); } }); }
