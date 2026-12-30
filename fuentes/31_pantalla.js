@@ -105,7 +105,7 @@
     /* 11 · el valor del metro */
     m2: function (D) {
       var x = D.m2; if (!x) return []; var mx = Math.max.apply(null, x.Z.map(function (z) { return z.v; }));
-      return [{ s: 'Mercado', t: 'Cuánto vale el m²', c: 'az-pap l-m2', n: [pzEl('m2-i', pzTit('El m² en ' + x.z), pzEl('m2-n', pzT('', 'U$S'), pzNum(x.v)), pzEl('m2-s', pzVar(x.a, 1, 'en 12 meses'), x.m != null ? pzVar(x.m, 1, 'en el mes') : null), x.h ? pzLinea(x.h, { w: 860, h: 400, aire: 0.35 }) : null), pzEl('m2-d', el('h3', { text: 'Por zona, en dólares' }), pzLista(x.Z, function (z) { return pzEl('m2-f' + (z.r ? ' ref' : ''), pzT('', z.n), pzEl('m2-l', el('u', { style: 'width:' + (z.v * 100 / mx) + '%' })), el('b', { text: fmtN(z.v) })); }, 'm2-fs')), pzFuente(x.fu)] }];
+      return [{ s: 'Mercado', t: 'Cuánto vale el m²', c: 'az-pap l-m2', n: [pzEl('m2-i', pzTit('El m² publicado en ' + x.z), pzEl('m2-n', pzT('', 'U$S'), pzNum(x.v)), pzEl('m2-s', pzVar(x.a, 1, 'en 12 meses'), x.m != null ? pzVar(x.m, 1, 'en el mes') : null), x.h ? pzLinea(x.h, { w: 860, h: 400, aire: 0.35 }) : null), pzEl('m2-d', el('h3', { text: 'Por zona, en dólares' }), pzLista(x.Z, function (z) { return pzEl('m2-f' + (z.r ? ' ref' : ''), pzT('', z.n), pzEl('m2-l', el('u', { style: 'width:' + (z.v * 100 / mx) + '%' })), el('b', { text: fmtN(z.v) })); }, 'm2-fs')), pzFuente(x.fu)] }];
     },
     /* 12 · escrituras */
     esc: function (D) {

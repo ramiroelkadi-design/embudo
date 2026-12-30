@@ -49,6 +49,9 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-30zinf', t: 'El informe del mes, para mandar al grupo', items: [
+    ['Un PDF para el teléfono', 'En el menú, «Informe del mes»: captaciones una por una, consultas por semana y por mes, las propiedades más consultadas, cierres, el m² publicado y el de cierre, escrituras y noticias que se abren tocándolas. Elegís el mes, las partes y las noticias.'],
+    ['Las láminas, más claras', 'La de escrituras dice qué mes se compara con cuál y la del m², que es el publicado. Si no elegís noticias, van las que más sirven y no las últimas.']] },
     { id: '2026-12-30zfly', t: 'El flyer del cierre cuenta más', items: [
     ['De dónde salió', 'De quién fue la captación y de quién la búsqueda, en la imagen y en el texto para el grupo. Si la otra parte vino de afuera, no se la nombra.'],
     ['El barrio', 'Además de la localidad, el partido. Si el cierre dice solo «CABA», busca el barrio por la captación, la reserva o la dirección.']] },
