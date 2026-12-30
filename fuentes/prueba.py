@@ -49,6 +49,10 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-30aut', t: 'Días publicada y vencimiento, según la autorización', items: [
+    ['Desde que se firmó', 'En cada captación, los días se cuentan desde la fecha de la autorización. Si falta, dice «en Tokko» y se cuentan desde que se cargó ahí.'],
+    ['Cuánto le queda', 'Cuántos días faltan para que venza o, si se renueva sola, para que se renueve. Las firmadas por Contractia que están en Tokko se leen solas a la madrugada.'],
+    ['Si falta alguna', 'Con «Cargar la autorización» se sube la firmada y se completan las fechas, o se ponen a mano.']] },
     { id: '2026-12-29zzcal', t: 'La visita se agenda en un calendario', items: [
     ['El mes a la vista', 'Al tocar «Visita» en una consulta, el día se elige en un calendario. «Hoy» y «Mañana» siguen a un toque.'],
     ['Las otras visitas', 'Los días que el asesor ya tiene una visita llevan un punto. Al elegirlos dice a qué hora y dónde.']] },

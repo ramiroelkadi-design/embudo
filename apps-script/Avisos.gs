@@ -67,10 +67,10 @@ function avDiario_() {
   if (fd.length) avOfi_('dest').forEach(function (p) { L.push({ a: p, q: 'des', g: 'desfin', u: 'dest', ti: fd.length === 1 ? 'Hoy termina el destacado de ' + fd[0] : 'Hoy terminan ' + fd.length + ' destacados', tx: fd.length === 1 ? '' : fd.join(', ') }); });
   /* autorizaciones: 30, 15 y 5 días antes al asesor, y 5 días antes a la oficina */
   var V = {}, of5 = []; [30, 15, 5].forEach(function (n) { V[avHoy_(n)] = n; });
-  lista_('dia').forEach(function (d) {
-    var P = {}; Object.keys(d.vto || {}).forEach(function (tid) { var n = V[d.vto[tid]], c; if (!n || !/^\d+$/.test(tid)) return; try { c = doc_(pedir_(base_() + 'captaciones/tk' + tid)); } catch (e) { return; } if (c.estado !== 'activa' || c.ase !== d.id) return; (P[n] = P[n] || []).push(avDir_(c.dir)); if (n === 5) of5.push(avDir_(c.dir)); });
-    Object.keys(P).forEach(function (n) { var D = P[n]; L.push({ a: d.id, q: 'vto', g: 'vto' + n, u: 'cap', ti: D.length === 1 ? 'En ' + n + ' días vence la autorización de ' + D[0] : 'En ' + n + ' días vencen ' + D.length + ' autorizaciones', tx: (D.length > 1 ? D.join(', ') + '. ' : '') + 'Hablá con el propietario para renovarla.'.replace('renovarla', D.length > 1 ? 'renovarlas' : 'renovarla') }); });
-  });
+  /* la fecha sale de la autorización leída o de lo que se cargó a mano; las que se renuevan solas no avisan (autVale, en Autoriz.gs) */
+  var Di = {}, P = {}, hab = autHab_(cg), hoyV = avHoy_(); lista_('dia').forEach(function (d) { Di[d.id] = d; });
+  buscar_('captaciones', [['estado', '=', 'activa']]).forEach(function (c) { if (!c.ase) return; var d = Di[c.ase] || {}, x = autVale(c.aut, (d.vto || {})[c.tid], (d.aui || {})[c.tid], null, hoyV, hab), n = !x.r && V[x.v]; if (!n) return; var y = P[c.ase] = P[c.ase] || {}; (y[n] = y[n] || []).push(avDir_(c.dir)); if (n === 5) of5.push(avDir_(c.dir)); });
+  Object.keys(P).forEach(function (a) { Object.keys(P[a]).forEach(function (n) { var D = P[a][n]; L.push({ a: a, q: 'vto', g: 'vto' + n, u: 'cap', ti: D.length === 1 ? 'En ' + n + ' días vence la autorización de ' + D[0] : 'En ' + n + ' días vencen ' + D.length + ' autorizaciones', tx: (D.length > 1 ? D.join(', ') + '. ' : '') + 'Hablá con el propietario para renovarla.'.replace('renovarla', D.length > 1 ? 'renovarlas' : 'renovarla') }); }); });
   if (of5.length) avOfi_('cart').forEach(function (p) { L.push({ a: p, q: 'vto', g: 'vto5', u: 'vto', ti: of5.length === 1 ? 'En 5 días vence la autorización de ' + of5[0] : 'En 5 días vencen ' + of5.length + ' autorizaciones', tx: of5.length === 1 ? '' : of5.join(', ') }); });
   if (cg.relAse) try { L = L.concat(avBase_(cg)); } catch (e) { console.warn('Base de relaciones: ' + e.message); }
   pushA_(L);
@@ -307,7 +307,7 @@ function resumenLunes(forzar, soloAMi) {
   var c7 = {}, porT = {}, f30 = avHoy_(-30), tot7 = 0; [hoy.slice(0, 7), avHoy_(-31).slice(0, 7), f30.slice(0, 7)].filter(function (m, i, L) { return L.indexOf(m) === i; }).forEach(function (m) { buscar_('consultas', [['mes', '=', m]]).forEach(function (d) { Object.keys(d.i || {}).forEach(function (k) { var x; try { x = JSON.parse(d.i[k]); } catch (e) { return; } var f = x.r && x.r.length ? x.r[x.r.length - 1] : x.f; if (f >= sem) { tot7++; if (d.ase) c7[d.ase] = (c7[d.ase] || 0) + 1; } if (f >= f30 && x.tid) porT[x.tid] = (porT[x.tid] || 0) + 1; }); }); });
   var A = asesLista_().filter(function (a) { return a.activo !== false && !(a.pausa && a.pausa.desde && hoy >= a.pausa.desde && (!a.pausa.hasta || hoy <= a.pausa.hasta)); });
   function firmas(L) { return L.filter(function (r) { return r.estado === 'aceptada' && en(r.fechaFirma); }).sort(function (a, b) { return a.fechaFirma < b.fechaFirma ? -1 : 1; }); }
-  function vence(p) { var v = ((dia[p.ase] || {}).vto || {})[p.tid]; return v && v !== 'no' && v <= avHoy_(15) ? v : ''; }
+  var habL = autHab_(conf); function vence(p) { var d = dia[p.ase] || {}, x = autVale(p.aut, (d.vto || {})[p.tid], (d.aui || {})[p.tid], null, hoy, habL), v = x.r ? '' : x.v; return v && v !== 'no' && v <= avHoy_(15) ? v : ''; }
   function dmA(f) { return (+f.slice(8)) + '/' + (+f.slice(5, 7)); }
   /* a la oficina */
   var F = firmas(res), sinF = res.filter(function (r) { return r.estado === 'aceptada' && !r.fechaFirma; }), libres = []; try { libres = guardiasLibres_(hoy, dom); } catch (e) {} var mes = hoy.slice(0, 7), cm = cie.filter(function (c) { return String(c.fecha).slice(0, 7) === mes && !c.sinFirma; }), sinLiq = cie.filter(function (c) { return !c.liquidado && !c.sinFirma; }), vt = caps.filter(vence);

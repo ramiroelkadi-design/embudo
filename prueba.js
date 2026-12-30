@@ -4,7 +4,7 @@
    los números de la oficina, ni sale por mail, ni llega a Tokko. Personas, teléfonos y operaciones son inventados. */
 window.JuntosPrueba = async function (X) {
   'use strict';
-  var VER = 15, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
+  var VER = 16, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
   var hoy = X.hoy(), anio = +hoy.slice(0, 4);
   var COLS = ['asesores', 'candidatos', 'reservas', 'cierres', 'movimientos', 'captaciones', 'guardias', 'tasaciones', 'prelistings', 'actividad', 'consultas', 'llamados', 'cargas', 'cararch', 'legajos', 'destacados', 'papeles', 'retiros', 'resseg', 'dia', 'propis', 'negocio', 'tkfichas', 'tkdatos', 'planes', 'equipo', 'portal', 'duenos', 'dispositivos', 'cola', 'adjuntos', 'tasfotos', 'ajustes', 'honorarios', 'uso', 'accesos', 'opiniones', 'tarjetas', 'relaciones', 'relaciones/prueba/contactos', 'relaciones/prueba/campanas'];
 
@@ -96,6 +96,8 @@ window.JuntosPrueba = async function (X) {
       var j = ficha(carDePro(x), x[0], { created_at: T(-x[13]) + ':00' }), al = x[8] === 'a', o = [{ op: al ? 'Alquiler' : 'Venta', mon: al ? '$' : 'U$S', precio: x[9] }], pr = [{ f: D(-x[13]), ops: x[0] === 99000003 ? [{ op: 'Venta', mon: 'U$S', precio: 410000 }] : o }]; if (x[0] === 99000003) pr.push({ f: D(-40), ops: o });
       p('captaciones/tk' + x[0], Object.assign(capta(j, x[7], { precios: pr }), { alta: D(-x[13]), primeraVez: D(-x[13]) })); p('tkfichas/' + x[0], { ase: x[7], st: 2, t: I(0, '06:00'), j: JSON.stringify(j) });
     });
+    /* lo que dice la autorización firmada de cada una (58_autoriz.js): [días desde que empezó, en cuántos vence, se renueva sola]. A las que no están les falta */
+    [[99000001, 0, 68, 1], [99000002, 12, 71, 1], [99000003, 0, 13, 0], [99000009, 30, -4, 0]].forEach(function (x) { var c = S['captaciones/tk' + x[0]], al = Math.round((new Date(hoy) - new Date(c.alta)) / 864e5), f = D(-al - x[1]); if (c) c.aut = Object.assign({ f: f, b: f, d: 90, u: 'h', v: D(x[2]), o: 't' }, x[3] ? { r: 1 } : {}); });
     /* una que ya vendió, para ver lo que le dejó */
     (function () { var x = [99000031, 'Zapiola', '2100', '1', '', 'Belgrano', '2', YO, 'v', 99000, 40, 2, 1, 170, 0], j = ficha(carDePro(x), x[0], { created_at: T(-170) + ':00' }); j.status = 4; p('captaciones/tk' + x[0], Object.assign(capta(j, YO, { precios: [{ f: D(-170), ops: [{ op: 'Venta', mon: 'U$S', precio: 99000 }] }] }), { alta: D(-170), primeraVez: D(-170), estado: 'baja', baja: D(-49) }));
       [[[99000032, 'Corrientes', '510', '', '', 'Olivos', '2', 'a2', 'v', 154000, 64, 3, 1, 66, 0], -66, -1], [[99000033, 'Juan B. Alberdi', '1350', '', '', 'Olivos', '2', YO, 'v', 132000, 58, 3, 1, 98, 0], -98, -18]].forEach(function (V) { var y = V[0], k = ficha(carDePro(y), y[0], { created_at: T(V[1]) + ':00' }); k.status = 4; p('captaciones/tk' + y[0], Object.assign(capta(k, y[7], { precios: [{ f: D(V[1]), ops: [{ op: 'Venta', mon: 'U$S', precio: y[9] }] }] }), { alta: D(V[1]), primeraVez: D(V[1]), estado: 'baja', baja: D(V[2]) })); }); })();
@@ -159,7 +161,7 @@ window.JuntosPrueba = async function (X) {
     /* guardias: unas tomadas y otras libres */
     [[1, 'm', 'a1'], [1, 't', 'a2'], [2, 'm', 'a3'], [2, 't', YO], [4, 'm', 'a5'], [5, 'm', 'a2'], [5, 't', 'a1'], [8, 'm', 'a3']].forEach(function (g) { var f = habil(g[0], g[1]); p('guardias/' + f + '_' + g[1], { fecha: f, turno: g[1], aseId: g[2], nombre: ASE[g[2]], creado: I(-4) }); });
     /* lo que anota el asesor */
-    p('dia/' + YO, { ase: YO, t: I(-2), vto: { 99000001: D(68), 99000003: D(13) }, inf: { 99000002: { f: D(-6) } } });
+    p('dia/' + YO, { ase: YO, t: I(-2), inf: { 99000002: { f: D(-6) } } });
     p('propis/' + YO, { ase: YO, j: JSON.stringify(Object.keys(DUE).reduce(function (m, k) { m[k] = { n: DUE[k][0], t: DUE[k][1], m: '' }; return m; }, {})) });
     [[-13, 'Rawson 2100 · Piso 3 B', 99000001, 'Andrés Ponce', 'no'], [-20, 'Rawson 2100 · Piso 3 B', 99000001, 'Mariana Solís', 'int'], [-23, 'Martín Haedo 3310', 99000009, 'Pablo Ferreyra', 'caro'], [-31, 'Martín Haedo 3310', 99000009, 'Rocío Campos', 'no'], [-37, 'Rawson 2100 · Piso 3 B', 99000001, 'Iván Quiroga', 'int'], [-11, 'Av. Cabildo 1800 · Piso 2 F', 0, 'Julia Navas', 'int', 1], [-12, 'Av. Cabildo 1800 · Piso 2 F', 0, 'Tomás Arce', 'no', 1], [-14, 'Av. Cabildo 1800 · Piso 2 F', 0, 'Micaela Bravo', 'no', 1]].forEach(function (x, i) { p('actividad/w' + i, { tipo: 'visita', op: x[5] ? 'alquiler' : 'venta', ase: YO, fecha: D(x[0]), hora: ['11:00', '16:00', '18:30'][i % 3], prop: x[1], tid: x[2] || null, quien: x[3], tel: '', res: x[4], conf: '', creado: I(x[0]), creadoPor: ASE.prueba }); });
     [['visita', -2, { hora: '17:00', prop: 'Rawson 2100 · Piso 3 B', tid: 99000001, quien: 'Sofía Peralta', tel: '11 5555 0601', res: 'int', conf: '' }], ['visita', -9, { hora: '11:30', prop: 'Rawson 2100 · Piso 3 B', tid: 99000001, quien: 'Lucas Bustos', tel: '11 5555 0602', res: 'caro', conf: '' }], ['visita', 1, { hora: '16:30', prop: 'Ricardo Gutiérrez 1450', tid: 99000002, quien: 'Paula Godoy', tel: '11 5555 0603', res: 'pend', conf: '' }],

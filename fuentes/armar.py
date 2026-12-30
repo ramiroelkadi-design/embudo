@@ -197,7 +197,7 @@ rep("""    portalT = setTimeout(function () {
   }
   var portalTodos = null;   /* ver «Que responda al toque» */""")
 rep("var rows = list.slice(0, gF.capAll ? 3000 : 80).map(capRow);","var rows = list.slice(0, gF.capAll ? 3000 : isMobile() ? 40 : 80).map(capRow);")
-mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','36_cierre.js','38_opiniones.js','39_practica.js','41_visitas.js','42_negocio.js','43_planilla.js','44_clases.js','45_guaind.js','46_pasos.js','47_plan.js','48_reservar.js','49_ingreso.js','50_clientes.js','51_domicilio.js','52_historico.js','53_traidas.js','54_inicio.js','55_seguimiento.js','56_resolver.js','57_ajusta.js','18_prueba.js','40_agil.js'])
+mod=''.join(open(S+f,encoding='utf-8').read() for f in ['1_consultas.js','2_cargas.js','3_puente.js','4_cambios.js','6_retoques.js','7_dia.js','8_oficina.js','9_robot.js','10_mas.js','11_captar.js','12_avisos.js','13_partes.js','14_novase.js','15_quieto.js','16_docx.js','17_documentos.js','19_papeles.js','20_ia.js','21_destacados.js','22_relaciones.js','23_sumar.js','24_campanas.js','25_inversion.js','26_excusas.js','27_oportunidades.js','28_oportficha.js','29_mercado.js','30_qr.js','31_pantalla.js','32_reunion.js','33_piezas.js','34_redes.js','35_informe.js','36_cierre.js','38_opiniones.js','39_practica.js','41_visitas.js','42_negocio.js','43_planilla.js','44_clases.js','45_guaind.js','46_pasos.js','47_plan.js','48_reservar.js','49_ingreso.js','50_clientes.js','51_domicilio.js','52_historico.js','53_traidas.js','54_inicio.js','55_seguimiento.js','56_resolver.js','57_ajusta.js','58_autoriz.js','18_prueba.js','40_agil.js'])
 rep(ancla, mod+ancla)
 # en la ficha del asesor, la oficina ve «Mi negocio» y la reunión en una sola solapa
 rep("F.quien = inp('text', rec.quien, 'Nombre'); F.con = sel(T.con, rec.con);\n      body.push(el('div', { class: 'grid' }, fld('Con quién', F.quien), fld('Tipo de contacto', F.con)));","F.quien = inp('text', rec.quien, 'Nombre'); F.con = sel(T.con, rec.con); F.op = sel({ venta: 'Una venta', alquiler: 'Un alquiler' }, rec.op); var fop = fld('Es por', F.op); fop.hidden = F.con.value !== 'prop'; F.con.addEventListener('change', function () { fop.hidden = F.con.value !== 'prop'; });\n      body.push(el('div', { class: 'grid' }, fld('Con quién', F.quien), fld('Tipo de contacto', F.con)), fop);")
@@ -438,6 +438,12 @@ rep("fld('Dólar de referencia ($)', cot)),","fld('Dólar de referencia ($)', co
 # el aviso al celular cuenta la consulta con las mismas palabras que la pantalla (1_consultas.js)
 _q=open(S+'1_consultas.js',encoding='utf-8').read(); _q=_q[_q.index('  function consLee('):_q.index('  /* <<< */')]
 open(R+'/apps-script/Consulta.gs','w',encoding='utf-8').write("/* Lo escribe armar.py a partir de fuentes/1_consultas.js: no cambiar acá. Qué hizo quien consultó, para el aviso al celular */\n"+_q)
+# los días publicada que se ven en Captaciones salen de la autorización (58_autoriz.js); los topes de cada aviso siguen con la fecha de Tokko
+rep("out.push(['muted', dias + ' días publicada']);","out.push(['muted', autTx(capAse(p), p).d]);")
+rep("(capAge(x.p) || 0) + ' días publicada' })","autTx(capAse(x.p), x.p).d })")
+# leer las autorizaciones, igual en la página y en la tarea automática (58_autoriz.js)
+_q=open(S+'58_autoriz.js',encoding='utf-8').read(); _q=_q[_q.index('  /* descomprime'):_q.index('  /* <<< */')]
+open(R+'/apps-script/Autoriz.gs','w',encoding='utf-8').write("/* Lo escribe armar.py a partir de fuentes/58_autoriz.js: no cambiar acá. Cómo se leen las autorizaciones firmadas */\n"+_q)
 import datetime
 if datetime.date.today()>=datetime.date(2027,1,2): s=s.replace('href="apple-touch-icon-xmas.png"','href="apple-touch-icon.png"')
 # dos funciones con el mismo nombre en los módulos: la última tapa a la otra sin avisar

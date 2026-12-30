@@ -69,7 +69,7 @@ function rbEntra_() {
 function rbYo_() { var x = rbPide_('/api3/users/me'); if (x.cod !== 200 || rbAfuera_(x)) return null; try { return JSON.parse(x.r.getContentText()).user_data || null; } catch (e) { return null; } }
 
 /* ---------- lecturas: lista cerrada ---------- */
-var LEER_ = [/^\/portals\/api\/v1\/publication\/\?portal_id=\d+&limit=\d+&offset=\d+$/, /^\/portals\/\d+\/publication\/\d+\/stats_detail\/$/, /^\/marketing\/webcontact\/(assigned|new)\/\?$/, /^\/marketing\/more_webcontact_(assigned|new)\/\?last_id=\d+$/, /^\/search\/\?searchword=[^&]+$/, /^\/(user|branch)\/list_json\?default=0$/, /^\/multiuploader\/property\/\d+\/photo\/list$/, /^\/property\/\d+\/$/];
+var LEER_ = [/^\/portals\/api\/v1\/publication\/\?portal_id=\d+&limit=\d+&offset=\d+$/, /^\/portals\/\d+\/publication\/\d+\/stats_detail\/$/, /^\/marketing\/webcontact\/(assigned|new)\/\?$/, /^\/marketing\/more_webcontact_(assigned|new)\/\?last_id=\d+$/, /^\/search\/\?searchword=[^&]+$/, /^\/(user|branch)\/list_json\?default=0$/, /^\/multiuploader\/property\/\d+\/photo\/list$/, /^\/property\/\d+\/$/, /^\/multiuploader\/main\/\d+\/\?type=files&get_files=true$/];
 function rbLee_(u, json) {
   if (!LEER_.some(function (r) { return r.test(u); })) throw rbErr_('Consulta no permitida.', 'candado');
   for (var i = 0; ; i++) {
@@ -77,6 +77,40 @@ function rbLee_(u, json) {
     if (x.cod === 403) throw rbErr_('Ese usuario de Tokko no tiene permiso.', 'sesion'); if (i >= 2) throw rbErr_('Tokko no contesta (' + x.cod + ').', 'red'); Utilities.sleep(x.cod === 429 ? 4000 * (i + 1) : 1000 * (i + 1));
   }
 }
+/* un archivo de una ficha, solo para leerlo */
+function rbBaja_(id) {
+  if (!/^\d+$/.test(String(id))) throw rbErr_('Consulta no permitida.', 'candado');
+  for (var i = 0; i < 2; i++) { var x = rbPide_('/api3/files/items/' + id + '/download/'); if (rbAfuera_(x)) { rbEntra_(); continue; } if (x.cod !== 200) throw rbErr_('Tokko no entregó el archivo (' + x.cod + ').'); return x.r.getBlob().getBytes(); } throw rbErr_('Tokko cerró la sesión.', 'sesion');
+}
+/* ---------- las autorizaciones firmadas que están en los archivos de cada ficha ----------
+   Una vez por día, de madrugada y después de las estadísticas: mira qué archivos hay y lee solo los nuevos que se llaman «Aut…». El texto se lee acá mismo
+   (Autoriz.gs), sin IA. En tkdatos/aut queda qué se vio de cada propiedad; en captaciones/{id}.aut, las fechas. Si algo falla, sigue en la próxima pasada */
+function autHab_(conf) { return function (f, n) { var d = new Date(f + 'T12:00:00Z'); while (n > 0) { d.setUTCDate(d.getUTCDate() + 1); var w = d.getUTCDay(); if (w && w !== 6 && !esFeriado_(d.toISOString().slice(0, 10), conf)) n--; } return d.toISOString().slice(0, 10); }; }
+function autLeeTk_() {
+  var pr = rbPr_(), hoy = avHoy_(), m = avMin_(); if (m < 300 || m >= 415 || pr.getProperty('autD') === hoy || pr.getProperty('rbStD') !== hoy || !rbSesion_(150000) || !rbTurno_(true)) return 0;
+  var V = {}, n = 0, nv = 0, corta = false;
+  try {
+    try { V = JSON.parse(doc_(pedir_(base_() + 'tkdatos/aut')).j || '{}').v || {}; } catch (e) { V = {}; }
+    var hab = autHab_(doc_(pedir_(base_() + 'ajustes/gestion'))), C = buscar_('captaciones', [['estado', '=', 'activa']]).filter(function (c) { return +c.tid && (V[c.tid] || {}).t !== hoy; }).sort(function (a, b) { return String((V[a.tid] || {}).t || '') < String((V[b.tid] || {}).t || '') ? -1 : 1; }), viv = {};
+    for (var i = 0; i < C.length; i++) {
+      if (rbQueda_() < 25000) { corta = true; break; }
+      var c = C[i], q = V[c.tid] || { i: [] }, A = c.aut || null, cam = false;
+      try {
+        var j = rbLee_('/multiuploader/main/' + (+c.tid) + '/?type=files&get_files=true', true), L = (Array.isArray(j) ? j : j.files || []).filter(function (f) { return f && f.id && /aut/i.test(f.name || '') && /\.pdf$/i.test(f.name || '') && !f.is_link && q.i.indexOf(+f.id) < 0; }).slice(0, 6);
+        for (var k = 0; k < L.length; k++) {
+          if (rbQueda_() < 15000) { corta = true; break; }
+          var N = null, by = rbBaja_(L[k].id); if (by.length < 9e6) { try { N = autTexto(autPdf(by), hoy, L[k].name); } catch (e) { console.warn('Autorización, ' + avDir_(c.dir) + ': ' + e.message); } }
+          if (N && N.f) { A = autSuma(A, N, hab); delete A.x; n++; cam = true; } else if (!(A && A.f)) { A = Object.assign({}, A || {}, { x: 1 }); cam = true; } q.i.push(+L[k].id); nv++;
+        }
+      } catch (e) { if (/^(uso|sesion|red|tiempo)$/.test(e.cod || '')) { corta = true; if (cam) autPon_(c, A); V[c.tid] = q; throw e; } console.warn('Autorización, ' + avDir_(c.dir) + ': ' + e.message); }
+      if (cam) autPon_(c, A); if (!corta) q.t = hoy; V[c.tid] = q; if (corta) break;
+    }
+    if (!corta) { pr.setProperty('autD', hoy); }
+  } catch (e) { if (e.cod !== 'uso') console.warn('Autorizaciones: ' + e.message); }
+  finally { try { pedir_(base_() + 'tkdatos/aut', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify({ v: V }) }, t: { stringValue: new Date().toISOString() } } }) }); } catch (e) { console.warn('Autorizaciones: ' + e.message); } rbGuardaCk_(); rbTurno_(false); }
+  if (nv) console.log('Autorizaciones: ' + nv + ' archivos nuevos, ' + n + ' con fecha'); return n;
+}
+function autPon_(c, A) { pedir_(base_() + 'captaciones/tk' + (+c.tid) + '?updateMask.fieldPaths=aut&currentDocument.exists=true', { method: 'patch', payload: JSON.stringify({ fields: { aut: enc_(A) } }) }); }
 /* ---------- candado y escritura en la ficha recién creada ---------- */
 function rbCandado_(u) {
   if (!RN.id || RN.exist[RN.id] || RN.id <= RN.max) throw rbErr_('Candado: no hay una ficha nueva.', 'candado');
