@@ -431,9 +431,11 @@ rep("neg: p.cierre && p.cierre.neg != null ? p.cierre.neg : null, dias: capAge(p
 # Mis operaciones: el porcentaje del asesor es el del día de la reserva, igual que al cargar el cierre y que en Inicio (54_inicio.js)
 rep("ase: b * (splitAt(a, r.fechaFirma) || 0)","ase: b * (splitAt(a, r.fecha || r.fechaFirma) || 0)")
 # el dólar de hoy en lo que gasta y quiere ganar el asesor (cotDia, en 29_mercado.js); las operaciones siguen con el suyo o el de Ajustes
-rep("gastosA = toUSD(+C.gastos || 0, C.gastosMon || '$') * 12","gastosA = cotUSD(C.gastos, C.gastosMon || '$') * 12")
-rep("(toUSD(+C.deseado, C.deseadoMon || 'U$S') + gastosA)","(cotUSD(C.deseado, C.deseadoMon || 'U$S') + gastosA)")
-rep("fld('Dólar de referencia ($)', cot)),","fld('Dólar de referencia ($)', cot, 'Para las operaciones en pesos sin cotización propia. No cambia solo. Los gastos y el plan de los asesores usan el oficial de cada día.')),")
+rep("gastosA = toUSD(+C.gastos || 0, C.gastosMon || '$') * 12","gastosA = cotHora(C, C.gastos, C.gastosMon || '$') * 12")
+rep("(toUSD(+C.deseado, C.deseadoMon || 'U$S') + gastosA)","(cotHora(C, C.deseado, C.deseadoMon || 'U$S') + gastosA)")
+rep("gSet('negocio', a.id, d); closeModal(true); toast('Guardado.'); preRefresh();","cotHoraPone(gGet('negocio', a.id), d); gSet('negocio', a.id, d); closeModal(true); toast('Guardado.'); preRefresh();")
+rep("cursos, regalos a clientes, fotos.'),","cursos, regalos a clientes, fotos. Lo que pongas en pesos queda con el dólar del día en que lo guardás.'),")
+rep("fld('Dólar de referencia ($)', cot)),","fld('Dólar de referencia ($)', cot, 'Para las operaciones en pesos sin cotización propia. No cambia solo. Los gastos y el plan de los asesores usan el oficial del día en que hacen la cuenta.')),")
 # el ícono navideño vuelve al normal el 2 de enero (lo hace una tarea programada, sobre la página ya publicada): si se arma después, que no lo pise
 # el aviso al celular cuenta la consulta con las mismas palabras que la pantalla (1_consultas.js)
 _q=open(S+'1_consultas.js',encoding='utf-8').read(); _q=_q[_q.index('  function consLee('):_q.index('  /* <<< */')]

@@ -132,7 +132,7 @@
   }
   /* el asesor propone; la oficina deja el objetivo cargado */
   function plnPone(a, y, v, g) {
-    if (!(v > 0)) return false; var P = plnLee(a.id), O = Object.assign({}, P.o); if (window.ASE_MODE) { O[y] = { v: v, t: todayStr() }; if (g) O[y].g = 1; return plnGuarda(a.id, Object.assign({ o: O }, g ? { t1: todayStr() } : {})); }
+    if (!(v > 0)) return false; var P = plnLee(a.id), O = Object.assign({}, P.o); if (window.ASE_MODE) { O[y] = { v: v, t: todayStr() }; if (g) O[y].g = 1; var ok = plnGuarda(a.id, Object.assign({ o: O }, g ? { t1: todayStr() } : {})); if (ok) plnFija(a.id); return ok; }
     var ob = Object.assign({}, a.objetivos || {}); ob[y] = v; gUpd('asesores', a.id, { objetivos: ob }); if (O[y]) O[y] = Object.assign({}, O[y], { ok: 1 }); return plnGuarda(a.id, { o: O });
   }
   function plnConfirma(aid, y, si) {
@@ -268,12 +268,12 @@
   var PLN_A = ['Fondo para los meses sin cobrar', 'Viaje', 'Remodelación', 'Construcción', 'Inversión a futuro'];
   function plnRef(aid) { return tfDb().collection('relaciones/' + aid + '/cuenta').doc('plan'); }
   function plnTrae(aid) {
-    if (!tfDb()) return; function pone(d) { var x = dbEx(d) ? tkJson((d.data() || {}).d) : {}; return { L: x.L || {}, X: x.X || [], A: x.A || [], z: +x.z || 0 }; }
+    if (!tfDb()) return; function pone(d) { var x = dbEx(d) ? tkJson((d.data() || {}).d) : {}; var g = { L: x.L || {}, X: x.X || [], A: x.A || [], z: +x.z || 0 }; if (x.c && +x.c.v > 0) g.c = { v: +x.c.v, f: x.c.f || '' }; return g; }
     if (PLN.ga === aid) {   /* ya está; si pasó un rato, se mira si lo cambió desde otro aparato */
-      if (!/^ok/.test(PLN.est) || Date.now() - PLN.t0 < 300000) return; PLN.t0 = Date.now(); plnRef(aid).get().then(function (d) { var g = pone(d); if (/^ok/.test(PLN.est) && PLN.ga === aid && JSON.stringify(g) !== JSON.stringify(PLN.g)) { PLN.g = g; plnListo(); } }).catch(function () {}); return;
+      if (!/^ok/.test(PLN.est) || Date.now() - PLN.t0 < 300000) return; PLN.t0 = Date.now(); plnRef(aid).get().then(function (d) { var g = pone(d); if (/^ok/.test(PLN.est) && PLN.ga === aid && JSON.stringify(g) !== JSON.stringify(PLN.g)) { PLN.g = g; plnCotBase(g.c || (PLN.f0 || {}).c); plnListo(); } }).catch(function () {}); return;
     }
     PLN.ga = aid; PLN.g = null; PLN.est = 'va'; PLN.t0 = Date.now();
-    plnRef(aid).get().then(function (d) { PLN.g = pone(d); PLN.est = 'ok'; plnListo(); }).catch(function (e) { console.error('Mi plan', e); PLN.est = 'mal'; setTimeout(function () { if (PLN.est === 'mal') PLN.ga = ''; }, 4000); plnListo(); });
+    plnRef(aid).get().then(async function (d) { var g = pone(d), c = g.c || await plnCotDe(aid, g); if (PLN.ga !== aid) return; PLN.g = g; plnCotBase(c); PLN.est = 'ok'; if (c && !g.c && !c.no && plnTot().z) { PLN.est = 'falta'; plnGraba(); } plnListo(); }).catch(function (e) { console.error('Mi plan', e); PLN.est = 'mal'; setTimeout(function () { if (PLN.est === 'mal') PLN.ga = ''; }, 4000); plnListo(); });
   }
   /* con una ventana abierta se espera a que la cierre */
   function plnListo() { if (document.querySelector('#modal[open]')) { setTimeout(plnListo, 400); return; } if (gOpen && gOpen.tab === 'neg') tasAseRefreshSafe(); }
@@ -281,11 +281,31 @@
   function plnAnota() { PLN.est = 'falta'; clearTimeout(PLN.t); PLN.t = setTimeout(plnGraba, 900); plnEstado(); }
   function plnGraba() {
     if (!PLN.g || !PLN.ga || PLN.est !== 'falta') return; clearTimeout(PLN.t); PLN.t = null; PLN.est = 'va2'; plnEstado();
+    if ((PLN.f0 || {}).c) { PLN.g.c = plnC(); PLN.ed = { k: plnClave(PLN.g), c: PLN.g.c }; } else delete PLN.g.c;
     plnRef(PLN.ga).set({ ase: PLN.ga, t: new Date().toISOString(), d: JSON.stringify(PLN.g) }).then(function () { if (PLN.est === 'va2') PLN.est = 'ok2'; plnEstado(); }, function (e) { console.error('Mi plan', e); PLN.est = 'falta'; plnEstado(); toast('No se pudo guardar. Revisá la conexión: lo que cargaste sigue en pantalla.', { kind: 'error' }); });
   }
   document.addEventListener('visibilitychange', function () { if (document.hidden && PLN.est === 'falta') plnGraba(); });
   function plnEstado() { var n = document.querySelector('.pln-gu'); if (n) n.textContent = { falta: 'Guardando…', va2: 'Guardando…', ok2: 'Guardado' }[PLN.est] || ''; }
-  function plnCot() { return cotDia().v; }
+  /* ----- el dólar de esta cuenta -----
+     Mientras arma sus números se usa el del día. Cuando fija su objetivo queda guardado con la cuenta (g.c: valor y fecha) y no se mueve más, aunque entre a
+     mirarla. Si después cambia un importe, toma el del día del cambio y queda ese; si lo vuelve a dejar como estaba, vuelve el de antes.
+     PLN.f0 es la cuenta como se abrió o se fijó, y PLN.ed, como se guardó la última vez. Los nombres no cuentan: no cambian ningún número. */
+  function plnClave(g) { return JSON.stringify([Object.keys(g.L).sort().map(function (k) { return [k, g.L[k]]; }), g.X.filter(function (x) { return +x.m; }).map(function (x) { return [x.h, x.m, x.o, x.f]; }), g.A.filter(function (x) { return +x.q; }).map(function (x) { return [x.o, x.q, x.y, x.k]; }), +g.z || 0]); }
+  function plnCotBase(c) { PLN.f0 = { k: plnClave(PLN.g), c: c || null }; PLN.ed = null; }
+  function plnC() { var d = cotDia(), f = PLN.f0, k; if (!f || !f.c || !PLN.g) return d; k = plnClave(PLN.g); return k === f.k ? f.c : PLN.ed && PLN.ed.k === k ? PLN.ed.c : d; }
+  function plnQuieto() { var f = PLN.f0; if (!f || !f.c || !PLN.g) return false; var k = plnClave(PLN.g); return k === f.k || !!(PLN.ed && PLN.ed.k === k); }
+  function plnCot() { return plnC().v; }
+  /* fijó su objetivo: el dólar con el que hizo la cuenta queda con ella */
+  function plnFija(aid) { if (!PLN.g || PLN.ga !== aid || !plnTot().z) return; var c = plnC(); plnCotBase({ v: c.v, f: c.f }); PLN.est = 'falta'; plnGraba(); }
+  /* los objetivos que se fijaron antes de que se guardara el dólar (30/12/2026): hasta el 28/12 era el de Ajustes, 1535; después, el oficial de ese día.
+     Se busca una sola vez y queda guardado; si no se consigue, se usa el de hoy y se vuelve a buscar la próxima */
+  async function plnCotDe(aid, g) {
+    var O = plnLee(aid).o || {}, q = Object.keys(O).map(function (y) { return O[y]; }).filter(function (x) { return x && +x.v && x.t; }).sort(function (a, b) { return a.t < b.t ? 1 : -1; })[0]; if (!q) return null; var V = { v: 1535, f: '' }; if (q.t < '2026-12-29') return V;
+    if (q.t === '2026-12-29' && q.g) { var a = gGet('asesores', aid) || (window.ASE_MODE.portal || {}).a || { id: aid }, g0 = PLN.g, f0 = PLN.f0, si; PLN.g = g; PLN.f0 = { k: plnClave(g), c: V }; try { si = [quedaAt(a, q.t), splitAt(a, q.t)].some(function (p) { return Math.round(plnBruto(plnTot().z, p == null ? 0.5 : p)) === Math.round(q.v); }); } catch (e) {} PLN.g = g0; PLN.f0 = f0; if (si) return V; }
+    /* el que se veía ese día es el del día anterior, que es el último publicado */
+    var f, v = 0, i; for (i = 1; i < 6 && !v; i++) { f = addDaysStr(q.t, -i); v = await Promise.race([dolarDe(f), new Promise(function (r) { setTimeout(function () { r(0); }, 2500); })]); } return v ? { v: v, f: f } : Object.assign({ no: 1 }, cotDia());
+  }
+  function plnCoTx() { var c = plnC(); return plnQuieto() ? 'Dólar a $ ' + fmtN(c.v) + (c.f ? ', del ' + dmy(c.f) : '') + '. Queda fijo: cambia solo si cambiás tus números' : cotTx(); }
   function plnUA(v) { return (+v[0] || 0) * (+v[2] || 12) / (v[1] === 'U$S' ? 1 : plnCot()); }   /* dólares por año */
   function plnAho(x) { var c = x.o === '$' ? plnCot() : 1, k = +x.k || 0, m = +x.q && k ? Math.max(0, x.q - (+x.y || 0)) / k / c : 0; return [m, m * Math.min(k, 12)]; }
   function plnTot() { var g = PLN.g, t = { p: 0, n: 0, a: 0 }; Object.keys(g.L).forEach(function (k) { t[k.charAt(0)] += plnUA(g.L[k]); }); g.X.forEach(function (x) { t[x.h] += plnUA([x.m, x.o, x.f]); }); g.A.forEach(function (x) { t.a += plnAho(x)[1]; }); t.t = t.p + t.n + t.a; t.z = g.z || t.t; return t; }
@@ -298,7 +318,7 @@
     function ir(n) { return function () { plnGraba(); PLN.paso = S[n][0]; gFill(); try { $('#gpBody').scrollTop = 0; window.scrollTo(0, 0); } catch (e) {} }; }
     function pinta() {
       var t = plnTot(); Object.keys(SB).forEach(function (c) { var s = 0, q = 0; Object.keys(g.L).forEach(function (l) { if (l.indexOf(k + '|' + c + '|') === 0 && +g.L[l][0]) { s += plnUA(g.L[l]); q++; } }); g.X.forEach(function (x) { if (x.h === k && x.c === c && +x.m) { s += plnUA([x.m, x.o, x.f]); q++; } }); SB[c].textContent = q ? plnPesos(s, 12) + ' por mes' : ''; });
-      var v = t[k] || 0; tot.replaceChildren(el('span', {}, el('b', { text: k === 'a' ? usd(v / 12) + ' por mes' : plnPesos(v, 12) + ' por mes' }), el('span', { class: 'sm', text: usd(v) + ' en el año' })), el('span', { class: 'pln-gu sm' })); var co = document.querySelector('.pln-co'); if (co) co.textContent = cotTx(); plnEstado();
+      var v = t[k] || 0; tot.replaceChildren(el('span', {}, el('b', { text: k === 'a' ? usd(v / 12) + ' por mes' : plnPesos(v, 12) + ' por mes' }), el('span', { class: 'sm', text: usd(v) + ' en el año' })), el('span', { class: 'pln-gu sm' })); var co = document.querySelector('.pln-co'); if (co) co.textContent = plnCoTx(); plnEstado();
     }
     function mon(v, fn) { var s = el('select', { 'data-nosearch': '1', 'aria-label': 'Moneda' }, ['$', 'U$S'].map(function (m) { return el('option', { value: m, text: m }); })); s.value = v || '$'; s.addEventListener('change', function () { fn(s.value); }); return s; }
     function imp(v, lbl, fn) { var n = plnIn(v || '', 0, lbl); n.classList.add('pln-i'); n.placeholder = '0'; n.addEventListener('input', function () { fn(plnV(n) || 0); }); n.addEventListener('keydown', function (e) { if (e.key !== 'Enter') return; e.preventDefault(); var T = [].slice.call(document.querySelectorAll('.pln-i')).filter(function (x) { return x.offsetParent; }), j = T.indexOf(n); if (T[j + 1]) { T[j + 1].focus(); T[j + 1].select(); } else n.blur(); }); return n; }
@@ -329,7 +349,7 @@
     else B = [plnFin(a, S, ir)];
     if (k !== 'o') pinta();
     return [el('div', { class: 'pln-ca0' }, volver, el('span', { class: 'sm pln-pv' }, icon('shield', 15), 'Solo lo ves vos. La oficina recibe nada más que el objetivo.')), pest(window.innerWidth < 760 ? SC : S, k, function (x) { ir(S.map(function (s) { return s[0]; }).indexOf(x))(); }), k === 'o' ? null : tot,
-      k === 'p' ? el('p', { class: 'sm pln-ex' }, '¿Ya completaste el Excel «Mis números»? ', el('button', { type: 'button', class: 'linkbtn', text: 'Traerlo', onclick: function () { plnElige(a); } }), '. Si preferís hacerlo en el Excel, ', el('a', { class: 'linkbtn', href: OB_ARCH.t1.u, download: OB_ARCH.t1.n, text: 'bajalo vacío' }), '.') : null, B, el('div', { class: 'pln-pie' }, i ? el('button', { type: 'button', class: 'btn', text: 'Atrás', onclick: ir(i - 1) }) : el('span'), el('span', { class: 'sm pln-co', text: k === 'o' ? '' : cotTx() }), k === 'o' ? el('span') : el('button', { type: 'button', class: 'btn primary', text: 'Seguir: ' + S[i + 1][1].toLowerCase(), onclick: ir(i + 1) }))];
+      k === 'p' ? el('p', { class: 'sm pln-ex' }, '¿Ya completaste el Excel «Mis números»? ', el('button', { type: 'button', class: 'linkbtn', text: 'Traerlo', onclick: function () { plnElige(a); } }), '. Si preferís hacerlo en el Excel, ', el('a', { class: 'linkbtn', href: OB_ARCH.t1.u, download: OB_ARCH.t1.n, text: 'bajalo vacío' }), '.') : null, B, el('div', { class: 'pln-pie' }, i ? el('button', { type: 'button', class: 'btn', text: 'Atrás', onclick: ir(i - 1) }) : el('span'), el('span', { class: 'sm pln-co', text: k === 'o' ? '' : plnCoTx() }), k === 'o' ? el('span') : el('button', { type: 'button', class: 'btn primary', text: 'Seguir: ' + S[i + 1][1].toLowerCase(), onclick: ir(i + 1) }))];
   }
   /* el último paso: los tres totales y el objetivo que sale de ahí */
   function plnFin(a, S, ir) {
@@ -338,14 +358,14 @@
       t = plnTot(); var b = plnBruto(t.z, sp), P = plnLee(a.id), Y = plnAnio(a, y, P), ob = Math.round(Y.obj) || 0, T = plnEfe(a, P), x = plnEsc(a, P).filter(function (e) { return e.id === (P.e || 'esp'); })[0] || {}, ya = Math.round(Y.obj) === b && !(Y.pe && !Y.pe.g), c; Y.obj = b; Y.F = Math.max(0, b - Y.real - Y.pi); c = plnCuenta(x, Y, T);
       if (!t.z) { box.replaceChildren(el('p', { class: 'sm', text: 'Cargá tus gastos y lo que querés ahorrar, o escribí arriba cuánto te tiene que quedar.' })); return; }
       box.replaceChildren(el('p', { class: 'ng-fr', text: plnNb('Para que te queden ' + usd(Math.round(t.z)) + ' con tu ' + pctTxt(sp, 1) + ', tenés que facturar ' + usd(b)) }), el('p', { text: 'En el escenario ' + x.n.toLowerCase() + ' son ' + ngN(c.ops, 'operación', 'operaciones') + (Y.act ? ' de acá a fin de año' : ' en el año') + ' y ' + Math.max(25, c.sem) + ' contactos por semana.' }),
-        ob && ob !== b ? el('p', { class: 'sm', text: 'Tu objetivo ' + y + ' es de ' + usd(ob) + ' y no cambia solo. Lo cargado en pesos se pasa al dólar de cada día, así que esta cuenta se puede mover un poco.' }) : null,
+        ob && ob !== b ? el('p', { class: 'sm', text: 'Tu objetivo ' + y + ' es de ' + usd(ob) + ' y sigue igual hasta que toques «Usarlo como mi objetivo».' }) : null,
         el('label', { class: 'check' }, hr, el('span', {}, 'Completar también «Tu hora»: ' + usd(t.n / 12) + ' por mes de gastos del negocio y ' + usd(Math.max(0, t.z - t.n)) + ' que querés ganar. ', el('b', { text: 'Esos dos números sí los ve la oficina.' }))),
         el('div', { class: 'row-wrap' }, el('button', { type: 'button', class: 'btn primary', text: ya ? (hr.checked ? 'Completar «Tu hora»' : 'Ya es tu objetivo ' + y) : 'Usarlo como mi objetivo ' + y, disabled: ya && !hr.checked || null, onclick: function () {
           var mas = hr.checked ? { gastos: Math.round(t.n / 12), gastosMon: 'U$S', deseado: Math.round(Math.max(0, t.z - t.n)), deseadoMon: 'U$S' } : null; plnGraba(); if (!ya && !plnPone(a, y, b, 1)) return; if (mas) { var n = gGet('negocio', a.id) || {}; if (n.horasSem == null) mas.horasSem = 40; if (n.semanas == null) mas.semanas = 46; gUpd('negocio', a.id, mas); } toast(ya ? 'Listo: «Tu hora» quedó completa.' : 'Tu objetivo ' + y + ' es de ' + usd(b) + '. La oficina lo ve y lo confirma.'); ngIr('pla')();
         } }))); hr.onchange = pinta;
     }
     oz.addEventListener('input', function () { g.z = plnV(oz) || 0; plnAnota(); pinta(); }); pinta();
-    return ngCard('Lo que te tiene que quedar en ' + (PLN.y || ''), 'pln-g', [el('dl', { class: 'ng-dl pln-dt' }, [['p', t.p], ['n', t.n], ['a', t.a]].map(function (x, i) { return el('div', {}, el('dt', {}, el('button', { type: 'button', class: 'linkbtn', text: S[i][1], onclick: ir(i) })), el('dd', { text: usd(x[1]) })); }), el('div', { class: 'to' }, el('dt', { text: 'Total del año' }), el('dd', { text: usd(t.t) }))), fld('¿Preferís usar otro número?', oz, 'Opcional: lo que querés que te quede en el año, en dólares. Si lo dejás vacío, se usa el total.'), box, el('p', { class: 'sm' }, cotTx() + '. ', el('span', { class: 'pln-gu' }))]);
+    return ngCard('Lo que te tiene que quedar en ' + (PLN.y || ''), 'pln-g', [el('dl', { class: 'ng-dl pln-dt' }, [['p', t.p], ['n', t.n], ['a', t.a]].map(function (x, i) { return el('div', {}, el('dt', {}, el('button', { type: 'button', class: 'linkbtn', text: S[i][1], onclick: ir(i) })), el('dd', { text: usd(x[1]) })); }), el('div', { class: 'to' }, el('dt', { text: 'Total del año' }), el('dd', { text: usd(t.t) }))), fld('¿Preferís usar otro número?', oz, 'Opcional: lo que querés que te quede en el año, en dólares. Si lo dejás vacío, se usa el total.'), box, el('p', { class: 'sm' }, plnCoTx() + '. ', el('span', { class: 'pln-gu' }))]);
   }
   /* traer el Excel ya completo: se leen las hojas 1, 2 y 3 por el nombre de cada concepto */
   function plnElige(a) { var f = el('input', { type: 'file', accept: '.xlsx', hidden: true }); document.body.append(f); f.addEventListener('change', function () { var x = f.files[0]; f.remove(); if (x) plnExcel(x, a); }); f.click(); }

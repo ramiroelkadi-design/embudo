@@ -34,7 +34,7 @@
   /* cuánto tiene que dejarle cada hora: lo que quiere ganar más los gastos de su negocio, sobre las horas que trabaja. Si no puso cuánto quiere ganar, su objetivo del año por su parte */
   function invHora(aid) {
     var a = gGet('asesores', aid) || { id: aid }, C = negConf(aid), h = (+C.horasSem || 0) * (+C.semanas || 0), ob = +((a.objetivos || {})[todayStr().slice(0, 4)]) || 0, sp = quedaAt(a, todayStr()); if (sp == null) sp = 0.5;
-    var g = cotUSD(C.gastos, C.gastosMon || '$') * 12, d = +C.deseado ? cotUSD(C.deseado, C.deseadoMon || 'U$S') : ob * sp;
+    var g = cotHora(C, C.gastos, C.gastosMon || '$') * 12, d = +C.deseado ? cotHora(C, C.deseado, C.deseadoMon || 'U$S') : ob * sp;
     return { v: h && d ? (d + g) / h : 0, h: h, g: g, d: d, ob: ob, sp: sp, de: +C.deseado ? 'meta' : d ? 'obj' : '', puso: !!(+(gGet('negocio', aid) || {}).horasSem) };
   }
 

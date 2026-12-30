@@ -112,6 +112,7 @@
     return MER.pi;
   }
   /* El dólar de hoy: el oficial, a la venta, que se actualiza solo. Lo usan los gastos y las cuentas del asesor (Mi plan, Tu hora, lo que invierte en cada propiedad).
+     Al fijar el objetivo queda guardado el de ese momento (plnC, en 47_plan.js) y no se mueve hasta que cambie sus números.
      Si la fuente no contesta queda el último que se consiguió, con su fecha, y si nunca hubo uno, el de Ajustes. Las operaciones NO lo usan: toman su propia
      cotización o la de Ajustes (gConf.cot), para que lo ya cargado no cambie de un día para el otro. */
   var COT = { u: 0, p: 0 };
@@ -128,7 +129,9 @@
     if (f && /^(INPUT|SELECT|TEXTAREA)$/.test(f.tagName) && $('#gp').contains(f)) return; tasAseRefreshSafe();
   }
   MER.fs.push(cotCambio);
-  function cotUSD(v, mon) { return (+v || 0) / (mon === '$' ? cotDia().v : 1); }
+  /* «Tu hora»: lo que puso en pesos queda con el dólar del día en que lo guardó (negocio/{asesor}.cotH). Lo de antes, con el de Ajustes, que era el que se usaba */
+  function cotHora(C, v, mon) { return (+v || 0) / (mon === '$' ? +(C.cotH || {}).v || +gConf.cot || 1 : 1); }
+  function cotHoraPone(antes, d) { if (['gastos', 'gastosMon', 'deseado', 'deseadoMon'].some(function (k) { return String((antes || {})[k] || '') !== String(d[k] || ''); })) { var c = cotDia(); d.cotH = { v: c.v, f: c.f }; } return d; }
   function cotTx() { var c = cotDia(); return c.f ? 'Dólar oficial a $ ' + fmtN(c.v) + ', del ' + dmy(c.f) : 'Dólar a $ ' + fmtN(c.v) + ', el de referencia de la oficina'; }
 
   /* ----- noticias ----- */
