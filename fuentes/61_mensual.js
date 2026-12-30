@@ -42,7 +42,7 @@
     var hoy = todayStr(), act = mes === hoy.slice(0, 7), h = act ? hoy : imFin(mes), D = { mes: mes, n: cap(MESES[+mes.slice(5) - 1]), y: mes.slice(0, 4), par: act && hoy < imFin(mes), hasta: h, h: 'al ' + merFecha(h) }, M = [], i;
     for (i = 3; i >= 0; i--) M.push(merAntes(mes, i)); function et(m) { return MES3[+m.slice(5) - 1]; }
     /* si el mes no terminó, se compara con los mismos días del mes anterior */
-    var ant = M[2], corte = D.par ? ant + '-' + ('0' + Math.min(+h.slice(8), +imFin(ant).slice(8))).slice(-2) : imFin(ant); D.an = MESES[+ant.slice(5) - 1].toLowerCase(); D.va = 'contra ' + (D.par ? 'el 1 al ' + +corte.slice(8) + ' de ' : '') + MESES[+ant.slice(5) - 1].toLowerCase();
+    var ant = M[2], corte = D.par ? ant + '-' + ('0' + Math.min(+h.slice(8), +imFin(ant).slice(8))).slice(-2) : imFin(ant); D.an = MESES[+ant.slice(5) - 1].toLowerCase(); D.va = 'con ' + (D.par ? 'el 1 al ' + +corte.slice(8) + ' de ' : '') + MESES[+ant.slice(5) - 1].toLowerCase();
 
     /* captaciones: las del primer mes con Tokko quedan afuera, porque esa fecha es la de la carga */
     var C = capCuenta(capUnicas(G.captaciones)).filter(function (p) { return !capAntes(p); }), h0 = hdMes() || (hdDesde().c || ''), Mc = M.filter(function (m) { return !h0 || m + '-05' >= h0; });
@@ -104,7 +104,7 @@
     function esq(X, Y, w, h, r) { doc.setFillColor.apply(doc, fondo || C.bla); var k = r * 0.5523, u = 0.8; [[X, Y, 1, 1], [X + w, Y, -1, 1], [X, Y + h, 1, -1], [X + w, Y + h, -1, -1]].forEach(function (e) { doc.lines([[0, e[3] * (r + u)], [e[2] * u, 0], [0, -e[3] * k, e[2] * (r - k), -e[3] * r, e[2] * r, -e[3] * r], [0, -e[3] * u], [-e[2] * (r + u), 0]], e[0] - e[2] * u, e[1] - e[3] * u, [1, 1], 'F', true); }); }
     async function foto(F0, X, Y, w, h, r) { for (var i = 0; i < Math.min(3, F0.length); i++) { var b = null; try { b = await imgBox(F0[i], w * 0.3, h * 0.3, true); } catch (e) {} if (b) { doc.addImage(b.d, 'JPEG', X, Y, w, h, undefined, 'FAST'); if (r) esq(X, Y, w, h, r); return; } } caja(X, Y, w, h, C.cie, r); estrella(X + w / 2 - 8, Y + h / 2 - 8, 16, C.cel); }
     /* más o menos que antes, con su flecha. Con pocos casos el porcentaje engaña: van los dos números */
-    function vari(a, b, X, Y, c) { if (b == null) return; var t = a === b ? 'igual' : fmtN(b) + ' en ' + D.an; if (b >= 30) { var v = a / b - 1; t = Math.abs(v) < 0.005 ? 'sin cambios' : pctTxt(Math.abs(v), 0) + (v > 0 ? ' más' : ' menos'); } T(t, X, Y, 'medium', 10.5, c || C.gri); }
+    function vari(a, b, X, Y, c, corto) { if (b == null) return; var t = a === b ? 'igual' : corto ? 'antes ' + fmtN(b) : fmtN(b) + ' en ' + D.an; if (b >= 30) { var v = a / b - 1; t = Math.abs(v) < 0.005 ? 'sin cambios' : pctTxt(Math.abs(v), 0) + (v > 0 ? ' más' : ' menos'); } T(t, X, Y, 'medium', 10.5, c || C.gri); }
     /* renglones con barra partida: venta en azul oscuro, alquiler en celeste y lo que no se sabe en gris. L = [[nombre, venta, alquiler, sin dato, (incompleta)]] */
     function pares(L, a) {
       var mx = Math.max.apply(null, L.map(function (l) { return l[1] + l[2] + (l[3] || 0); }).concat([1])), h = 25, w = CW - a - 40; L.forEach(function (l, i) {
@@ -122,7 +122,7 @@
     fondo = C.nav; caja(0, 0, W + 1, H + 1, C.nav); try { var lg = await piLogo(PI_T.nav); if (lg) { var hl = 46; doc.addImage(lg, 'PNG', M, 30, hl * lg.naturalWidth / lg.naturalHeight, hl); } } catch (e) {}
     y = T('Informe del mes', M, 128, 'medium', 14, C.cel) + 8; y = T(D.n, M, y, 'bold', D.n.length > 9 ? 46 : 54, C.bla, { ls: -0.035 }) + 8; y = T(D.par ? 'Los datos van ' + D.h + ' de ' + D.y : D.y, M, y, 'light', 15, C.bla) + 22;
     var R = []; if (D.cap && si('cap')) R.push(['Captaciones', D.cap.V.length, D.cap.A.length, D.cap.vV, D.cap.vA]); if (D.cie && si('cie')) R.push(['Cierres', D.cie.V.length, D.cie.A.length, D.cie.vV, D.cie.vA]);
-    if (R.length) { T('Venta', 196, y, 'medium', 11, C.cel); T('Alquiler', 276, y, 'medium', 11, C.cel); y += 17; R.forEach(function (r) { raya(y, [47, 92, 196]); T(r[0], M, y + 24, 'semibold', 15, C.bla); T(fmtN(r[1]), 196, y + 14, 'bold', 30, C.bla, { ls: -0.03 }); T(fmtN(r[2]), 276, y + 14, 'bold', 30, C.bla, { ls: -0.03 }); vari(r[1], r[3], 196, y + 46, C.cel); vari(r[2], r[4], 276, y + 46, C.cel); y += 68; }); }
+    if (R.length) { T('Venta', 196, y, 'medium', 11, C.cel); T('Alquiler', 276, y, 'medium', 11, C.cel); y += 17; R.forEach(function (r) { raya(y, [47, 92, 196]); T(r[0], M, y + 24, 'semibold', 15, C.bla); T(fmtN(r[1]), 196, y + 14, 'bold', 30, C.bla, { ls: -0.03 }); T(fmtN(r[2]), 276, y + 14, 'bold', 30, C.bla, { ls: -0.03 }); vari(r[1], r[3], 196, y + 46, C.cel, 1); vari(r[2], r[4], 276, y + 46, C.cel, 1); y += 68; }); }
     if (D.con && si('con')) { raya(y, [47, 92, 196]); T('Consultas', M, y + 24, 'semibold', 15, C.bla); T(fmtN(D.con.n), 196, y + 14, 'bold', 30, C.bla, { ls: -0.03 }); vari(D.con.n, D.con.va, 196, y + 46, C.cel); y += 68; } raya(y, [47, 92, 196]);
     T('Se compara ' + D.va + '.', M, y + 14, 'regular', 10.5, C.cel, { W: CW }); T('Tocá cualquier propiedad o noticia para abrirla.', M, H - 66, 'medium', 12, C.bla); T('Uso interno del equipo. ' + [acmConf().oficina, String(acmConf().mart || '').replace(/^MARTILLEROS RESPONSABLES:\s*/i, 'Martilleros responsables: ')].filter(Boolean).join('. '), M, H - 44, 'regular', 8, C.cel, { W: CW, k: 1.4, n: 3 });
 
@@ -142,8 +142,8 @@
     /* consultas */
     if (si('con') && D.con) {
       var k = D.con; tit(fmtN(k.n) + ' consultas en ' + D.n.toLowerCase(), 'Son todas las que llegaron por los portales y nuestra web' + (D.par ? ', ' + D.h : '') + '.'); dos(k.t[0], k.t[1], null, null, 'por ventas', 'por alquileres');
-      if (k.t[2]) notaP('Otras ' + fmtN(k.t[2]) + ' fueron por propiedades que ya no están en Tokko y no se sabe de cuál de las dos eran.');
-      st('Por semana', 70 + k.W.length * 25, 'De lunes a domingo. La primera y la última pueden sumar días de otro mes.'); clave(k.t[2]); pares(k.W, 78); if (k.W.some(function (w) { return w[4]; })) notaP('* La semana todavía no terminó.');
+      if (k.t[2]) notaP(k.t[2] === 1 ? 'Otra fue por una propiedad que ya no está en Tokko y no se sabe de cuál de las dos era.' : 'Otras ' + fmtN(k.t[2]) + ' fueron por propiedades que ya no están en Tokko y no se sabe de cuál de las dos eran.');
+      st('Por semana', 70 + k.W.length * 25, 'De lunes a domingo. La primera y la última pueden sumar días de otro mes.'); clave(k.t[2]); pares(k.W, 84); if (k.W.some(function (w) { return w[4]; })) notaP('* La semana todavía no terminó.');
       if (k.M.length > 1) { st('Por mes', 60 + k.M.length * 25); clave(k.t[2]); pares(k.M, 40); if (D.par) notaP(cap(D.n.toLowerCase()) + ' va ' + D.h + '.'); }
       st('De dónde llegaron', 60 + Math.min(6, k.po.length) * 23); barras(k.po.slice(0, 6), 110);
       if (k.t[0] > 19) { tit('Qué se consulta en venta', 'De las ' + fmtN(k.t[0]) + ' consultas de ' + D.n.toLowerCase() + ' por propiedades en venta.', 320); st('Por zona', 60); barras(k.z.slice(0, 7), 130); st('Por precio, en dólares', 60 + k.pr.length * 23); barras(k.pr, 130, { no: 1 }); st('Por tamaño', 60 + k.am.length * 23); barras(k.am, 130, { no: 1 }); notaP('También depende de lo que tenemos publicado: más avisos en una zona traen más consultas.'); }
