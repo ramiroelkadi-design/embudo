@@ -49,6 +49,9 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-30zfly', t: 'El flyer del cierre cuenta más', items: [
+    ['De dónde salió', 'De quién fue la captación y de quién la búsqueda, en la imagen y en el texto para el grupo. Si la otra parte vino de afuera, no se la nombra.'],
+    ['El barrio', 'Además de la localidad, el partido. Si el cierre dice solo «CABA», busca el barrio por la captación, la reserva o la dirección.']] },
     { id: '2026-12-30team', t: 'Los teams: lo que le queda a cada uno', items: [
     ['Cada uno con lo suyo', 'Al junior de un team se le muestra solo su porcentaje en Mi negocio, Mi plan, el Inicio, sus operaciones y su liquidación. Lo de la oficina no cambia.'],
     ['Los team leaders', 'La parte que les dejan los juniors se ve aparte, en Asesores, eligiendo el team. No suma a lo que facturó cada uno ni al ranking.'],
