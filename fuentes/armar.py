@@ -15,6 +15,8 @@ rep("onclick: function () { gOpen.tab = x.tab; gFill(); } }, el('span', { class:
 rep("  window.addEventListener('popstate', function (e) {\n    if (onbOpen","  window.addEventListener('popstate', function (e) {\n    if (opoAtras()) return;\n    if (onbOpen")
 # el título de la sección no se vuelve a escribir si ya está: se llevaba el botón de ayuda
 rep("      if (it && tt) tt.textContent = it[1];","      if (it && tt && !(tt.firstChild && tt.firstChild.nodeValue === it[1])) tt.textContent = it[1];")
+# en Tokko «Monoambiente» es otro tipo, pero en la tasación es un departamento: comparados tal cual, nunca coincidían
+rep("if (s.tipo && c.tipo && c.tipo !== s.tipo) return false;","if (s.tipo && c.tipo && hisTasTipo(c.tipo) !== hisTasTipo(s.tipo)) return false;",2)
 # pestañas de Captaciones
 rep("[['act', 'Publicadas', act.length], ['hist', 'Historial', bajas.length], ['vend', 'Vendidos', null], ['m2', 'Valores por m²', null]].map(function (t) {","capTabsLista(act.length, bajas.length).map(function (t) {")
 # pestaña Consultas en el perfil del asesor

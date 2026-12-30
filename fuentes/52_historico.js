@@ -149,6 +149,8 @@
   }
 
   /* ----- las vendidas llegan a la tasación con todo lo que se sabe ----- */
+  /* Tokko separa los monoambientes de los departamentos; para comparar son lo mismo */
+  function hisTasTipo(t) { return /^(monoambiente|loft)$/i.test(String(t || '').trim()) ? 'Departamento' : t; }
   tasBaseItems = (function (o) { return function () {
     var L = o.apply(this, arguments); if (aseLive()) return L;
     L.forEach(function (c) {
