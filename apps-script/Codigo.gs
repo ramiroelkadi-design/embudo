@@ -473,6 +473,7 @@ function sincronizarTokko() {
   var t0 = Date.now(), est = rbPr_().getProperty('rbStD') === avHoy_();
   try { rbPublica_(); rbTrabaja_(); rbDatos_(); } catch (e) { console.error(e); }   // por si algo aprobado no quedó anotado en la cola
   if (est && Date.now() - t0 < 60000) try { autLeeTk_(); } catch (e) { console.error(e); }   // con las estadísticas del día ya hechas
+  if (Date.now() - t0 < 60000) try { motLeeTk_(); } catch (e) { console.error(e); }
 }
 function sincronizarTokko_() {
   var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim();
@@ -611,6 +612,7 @@ function tkIndice_(key, conf) {
   tkDeQuien_(P, props, ase);
   try { propis_(P, ase); } catch (e) { console.warn('Propietarios: ' + e.message); }
   try { bajasTk_(P, ase, conf); } catch (e) { console.warn('Bajas de Tokko: ' + e.message); }
+  try { dirsTk_(P); } catch (e) { console.warn('Direcciones: ' + e.message); }
   var ix = { p: props, a: ase, v: conf.tkIxT || '' };
   try { c.put('tkIndice', JSON.stringify(ix), 3600); } catch (e) { console.warn('Índice sin caché: ' + e.message); }
   // estado de cada propiedad en Tokko (1 tasación, 2 disponible, 3 reservada, 4 no disponible): lo usa la carga de propiedades
@@ -620,12 +622,21 @@ function tkIndice_(key, conf) {
   pedir_(base_() + 'tkdatos/estados?' + Object.keys(campos).map(function (k) { return 'updateMask.fieldPaths=' + k; }).join('&'), { method: 'patch', payload: JSON.stringify({ fields: campos }) }); if (cambio) pr.setProperty('tkEstados', h);
   return ix;
 }
-/* Las no disponibles que salieron de los portales antes de que existiera la plataforma: entran al histórico de captaciones, una sola vez. Nunca pisa ni
+/* La dirección real de cada propiedad, que en los avisos va redondeada: la usa solo la oficina, para encontrar la captación de cada reserva y de cada cierre
+   (62_unir.js). Y cuáles no disponibles falta mirar para saber el motivo (motLeeTk_, en Tokko.gs): id y cuándo se tocó. Se escribe solo si cambió algo */
+function dirsTk_(P) {
+  var pr = PropertiesService.getScriptProperties(), D = {}, Q = {}; P.forEach(function (p) { var d = String(p.real_address || '').replace(/\s+/g, ' ').trim(); if (d && d !== String(p.address || '').replace(/\s+/g, ' ').trim()) D[p.id] = d.slice(0, 120); if (+p.status === 4) Q[p.id] = String(p.deleted_at || '').slice(0, 10); });
+  var js = JSON.stringify(D), h = huella_(js); if (P.length && pr.getProperty('tkDirs') !== h) { pedir_(base_() + 'tkdatos/dirs', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: js }, t: { stringValue: new Date().toISOString() } } }) }); pr.setProperty('tkDirs', h); }
+  var V = null, h2 = huella_(JSON.stringify(Q)); if (pr.getProperty('tkMotH') === h2) return; try { V = motivosTk_(); } catch (e) { return; }
+  var F = Object.keys(Q).filter(function (i) { return !V[i] || V[i].d !== Q[i]; }).sort(function (a, b) { return Q[a] < Q[b] ? 1 : -1; }); CacheService.getScriptCache().put('tkMotQ', JSON.stringify(F.map(function (i) { return [+i, Q[i]]; })), 21600); if (!F.length) pr.setProperty('tkMotH', h2);
+}
+function motivosTk_() { try { return JSON.parse(doc_(pedir_(base_() + 'tkdatos/motivos')).j || '{}'); } catch (e) { if (/NOT_FOUND|not found/i.test(e.message)) return {}; throw e; } }
+/* Las no disponibles que salieron de los portales antes de que existiera la plataforma (y las que en Tokko están «Reservada»: tampoco las informa como publicadas): entran al histórico de captaciones, una sola vez. Nunca pisa ni
    revive una que ya está: solo crea las que faltan. Tokko no dice cuándo se dio de baja cada una, solo la última vez que se tocó la ficha (deleted_at): por
    eso la fecha queda marcada como aproximada (tkB, igual a «baja»). Si no hay ninguna nueva no toca la base. Las que ya se miraron quedan en tkdatos/bajas:
    si alguien borra una del histórico, no vuelve. Al terminar deja en los ajustes desde cuándo hay registro completo (capDesde). */
 function bajasTk_(P, A, conf) {
-  var L = P.filter(function (p) { return +p.status === 4 && (p.operations || []).length; }), desde = tkDesde_(P), pr = PropertiesService.getScriptProperties(), h = huella_(L.map(function (p) { return p.id; }).sort().join());
+  var L = P.filter(function (p) { return (+p.status === 4 || +p.status === 3) && (p.operations || []).length; }), desde = tkDesde_(P), pr = PropertiesService.getScriptProperties(), h = huella_(L.map(function (p) { return p.id; }).sort().join());
   if (!P.length || (pr.getProperty('tkBajas') === h && conf.capDesde)) return;
   function lee(d) { try { return JSON.parse(doc_(pedir_(base_() + 'tkdatos/' + d)).j || '{}'); } catch (e) { if (/NOT_FOUND|not found/i.test(e.message)) return {}; throw e; } }
   var vistas = lee('bajas').v || {}, V = lee('caps').v || {}, raiz = 'projects/' + PROJECT_ID + '/databases/(default)/documents/captaciones/tk', url = base_().replace(/\/documents\/$/, '/documents:'), hoy = Utilities.formatDate(new Date(), ZONA_AR_, 'yyyy-MM-dd'), n = 0;

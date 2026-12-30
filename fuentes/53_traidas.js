@@ -87,32 +87,20 @@
   };
 
   /* ===================== Unir cada cierre con su captación =====================
-     Se une sola cuando no hay dudas: la misma calle, altura y piso, la misma localidad, el mismo asesor y la misma operación, con fechas y precio que cierran, y ninguna
-     otra que pueda ser. Con cualquier duda se le muestra a la oficina para que elija. Que en Tokko figure no disponible nunca alcanza para darla por vendida. */
-  function traDir(t) { var k = capDirKey({ dir: t }).split('#'); return k.length === 3 ? { c: k[0], n: k[1], u: k[2] } : null; }
-  /* la misma calle escrita distinto: «J. B. Alberdi» y «Juan Bautista Alberdi» */
-  function traCalle(t) { return (norm(t).split(',')[0].replace(/\d.*$/, '').replace(/[^a-zñ ]/g, ' ').trim().split(/\s+/).pop() || ''); }
-  function traLoc(x) { var it = listFind('localidades', x); return norm(it ? it.n : x); }
-  function traDudas(c, p) {
-    var F = [], a = traDir(c.direccion), b = traDir(p.dir || ''), al = ngAl(c.operacion), f = String(c.fecha).slice(0, 10), q = capAse(p), r = String(c.fechaReserva || '').slice(0, 10) || f;
-    if (a.c !== b.c) F.push('la calle está escrita distinto'); if (a.u !== b.u) F.push('el piso figura en una sola'); if (!str(c.localidad) || !p.loc || traLoc(c.localidad) !== traLoc(p.loc)) F.push('la localidad no coincide');
-    if (!q) F.push('no tiene asesor'); else if (c.capAse ? c.capAse !== q : !cParts(c).some(function (x) { return x.id === q; })) F.push('figura a nombre de ' + aseName(q));
-    if (p.av && p.av.on) F.push('tuvo producción audiovisual y unirla cambia la liquidación');
-    if (p.estado !== 'baja') F.push('sigue publicada'); else if (p.baja && dayDiff(p.baja) < dayDiff(r) - 30) F.push('se dio de baja bastante antes'); if (/^(otro|retirada|vencida|otra)$/.test(p.resultado || '')) F.push('está cargada como «' + CAP_RES[p.resultado] + '»');
-    if (!al) { var u = capPrecioUSD(p), v = +c.valor ? toUSD(+c.valor, c.moneda || 'U$S', c.cot) : 0; if (!u || !v) F.push('falta un precio para comparar'); else if (v / u < 0.7 || v / u > 1.1) F.push('el precio es muy distinto'); }
-    else { var o = p.ops.filter(function (x) { return ngAl(x.op); })[0] || {}, m = +c.alqMes || (+c.valor && +c.meses ? c.valor / c.meses : 0); if (m && o.precio && o.mon === (c.moneda || 'U$S') && (m / o.precio < 0.6 || m / o.precio > 1.5)) F.push('el precio es muy distinto'); }
-    return F;
-  }
+     Se une sola cuando no hay dudas: la misma calle y altura (o la misma cuadra, si está redondeada, y el precio cierra), el mismo asesor y la misma operación, con fechas
+     que cierran, y ninguna otra que pueda ser. Con cualquier duda se le muestra a la oficina para que elija. Que en Tokko figure no disponible nunca alcanza para darla por
+     vendida. Cómo se compara está en 62_unir.js (uniVe), que también une las reservas. */
   function traMira() {
     return mientras('tramira', function () {
-      var S = { si: [], duda: [] }; if (window.ASE_MODE || !gReady.cierres || !gReady.captaciones || !gReady.asesores || !gReady.reservas) return S;
-      var usada = {}, by = {}, D = capDupMap(), veces = {}, X = [];
+      var S = { si: [], duda: [] }; if (!uniListo()) return S;
+      var usada = {}, D = capDupMap(), veces = {}, X = [], P;
       G.cierres.forEach(function (c) { if (c.tokko && c.tokko.id != null) { var i = 'tk' + c.tokko.id; (D[i] ? D[i].all : [i]).forEach(function (x) { usada[x] = 1; }); } });
-      G.captaciones.forEach(function (p) { if (capEsDup(p) || usada[p.id] || (p.cierre && p.cierre.id && gGet('cierres', p.cierre.id))) return; var d = traDir(p.dir || ''); if (d) (by[d.n] = by[d.n] || []).push(p); });
+      P = G.captaciones.filter(function (p) { return !capEsDup(p) && !usada[p.id] && !(p.cierre && p.cierre.id && gGet('cierres', p.cierre.id)); });
       cReal().forEach(function (c) {
-        if ((c.tokko && c.tokko.id != null) || c.sinFirma || !c.fecha || hisOtra(c)) return; var a = traDir(c.direccion), f = String(c.fecha).slice(0, 10), al = ngAl(c.operacion), no = (c.capNos || []).concat(c.capNo || []).map(String), w = traCalle(c.direccion || ''); if (!a) return;
-        var L = (by[a.n] || []).filter(function (p) { var b = traDir(p.dir); return (b.c === a.c || (w.length > 4 && traCalle(p.dir) === w)) && !(a.u && b.u && a.u !== b.u) && capAlta(p) <= f && no.indexOf(String(p.tid)) < 0 && (al ? p.ops.some(function (x) { return ngAl(x.op); }) : capVenta(p)) && (p.estado === 'baja' || haceD(f) < 60); }).map(function (p) { return { p: p, por: traDudas(c, p) }; });
-        if (L.length) { X.push({ c: c, L: L.sort(function (x, y) { return x.por.length - y.por.length; }).slice(0, 5) }); L.forEach(function (x) { veces[x.p.id] = (veces[x.p.id] || 0) + 1; }); }
+        if ((c.tokko && c.tokko.id != null) || !c.fecha || hisOtra(c)) return; var f = String(c.fecha).slice(0, 10), no = (c.capNos || []).concat(c.capNo || []).map(String), r = c.reservaId && gGet('reservas', c.reservaId), t = r && capOf(r.tokko), x;
+        if (t && !usada[t.id] && no.indexOf(String(t.tid)) < 0 && !(t.av && t.av.on)) { S.si.push({ c: c, p: t }); veces[t.id] = 9; return; }   /* su reserva ya está unida: es la misma */
+        x = uniDeCie(c); var L = P.filter(function (p) { return no.indexOf(String(p.tid)) < 0 && (p.estado === 'baja' || haceD(f) < 60); }).map(function (p) { return uniVe(x, p); }).filter(Boolean).sort(function (y, z) { return z.s - y.s; }).slice(0, 5);
+        if (c.sinFirma) L.forEach(function (y) { y.por.push('el cierre no tiene la fecha de firma'); }); if (L.length) { X.push({ c: c, L: L }); L.forEach(function (y) { veces[y.p.id] = (veces[y.p.id] || 0) + 1; }); }
       });
       X.forEach(function (x) { if (x.L.length === 1 && !x.L[0].por.length && veces[x.L[0].p.id] === 1) S.si.push({ c: x.c, p: x.L[0].p }); else { x.L.forEach(function (y) { if (!y.por.length) y.por = [x.L.length > 1 ? 'hay más de una que puede ser' : 'también puede ser de otro cierre']; }); S.duda.push(x); } });
       S.duda.sort(function (x, y) { return String(x.c.fecha) < String(y.c.fecha) ? 1 : -1; }); return S;
@@ -134,36 +122,42 @@
   /* las que no tienen dudas se unen solas, cuando la oficina abre la plataforma y ya llegó todo */
   var TRA = { t: 0, v: -1 };
   function traSolas() {
-    if (window.ASE_MODE || !gDb || !canGestion() || (typeof esRecep === 'function' && esRecep()) || gOpen || !gReady.ajustes) return; var S = traMira().si; if (!S.length) return;
-    gHold(function () { S.slice(0, 200).forEach(function (x) { traUne(x.c, x.p, true); }); });
-    toast(S.length === 1 ? 'Un cierre quedó unido a su captación.' : S.length + ' cierres quedaron unidos a su captación.', { ms: 9000, action: { label: 'Ver', fn: traVentana } });
+    if (window.ASE_MODE || !gDb || !canGestion() || (typeof esRecep === 'function' && esRecep()) || gOpen || !gReady.ajustes) return; var S = traMira().si.slice(0, 200), R = S.length ? [] : uniMiraRes().si.slice(0, 200), n = S.length + R.length; if (!n) return;   /* primero los cierres; en la pasada siguiente, las reservas */
+    gHold(function () { S.forEach(function (x) { traUne(x.c, x.p, true); }); R.forEach(function (x) { uniUneRes(x.c, x.p, true); }); });
+    toast(S.length ? (n === 1 ? 'Un cierre quedó unido a su captación.' : n + ' cierres quedaron unidos a su captación.') : n === 1 ? 'Una reserva quedó unida a su captación.' : n + ' reservas quedaron unidas a su captación.', { ms: 9000, action: { label: 'Ver', fn: traVentana } });
+    if (S.length) setTimeout(function () { enOcio('traidas', traSolas); }, 4000);
   }
   gRefresh = (function (o) { return function () { var r = o.apply(this, arguments); if (!window.ASE_MODE && TRA.v !== window.__dv) { TRA.v = window.__dv; clearTimeout(TRA.t); TRA.t = setTimeout(function () { enOcio('traidas', function () { try { traSolas(); } catch (e) { console.error('Unir cierres', e); } }); }, 5000); } return r; }; })(gRefresh);
 
   /* ----- la ventana: las que hay que elegir y las que se unieron ----- */
   function traUnidas() { return cReal().filter(function (c) { return c.uni && c.tokko && c.tokko.id != null; }).sort(function (x, y) { return String(x.uni.t) < String(y.uni.t) ? 1 : -1; }); }
   function traCie(c) { return el('div', { class: 'tra-c' }, el('b', { text: dirCorta(c.direccion || '') + (c.localidad ? ', ' + c.localidad : '') }), el('span', { class: 'sm', text: [ngAl(c.operacion) ? 'Alquiler' : 'Venta', 'firma ' + dmy(c.fecha), ngAl(c.operacion) ? '' : money(+c.valor || null, c.moneda || 'U$S'), cParts(c).map(function (x) { return aseName(x.id); }).join(' y ')].filter(function (x) { return x && x !== '–'; }).join(' · ') })); }
-  function traOpc(c, x, fin) {
-    var p = x.p; return el('div', { class: 'tra-o' }, p.foto ? el('img', { src: p.foto, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : el('span', { class: 'ph' }, icon('home', 18)), el('div', { class: 'tra-x' }, el('b', { text: dirCorta(p.dir || p.titulo) + (p.loc ? ', ' + p.loc : '') }),
+  function traOpc(c, x, fin, une) {
+    var p = x.p; return el('div', { class: 'tra-o' }, p.foto ? el('img', { src: p.foto, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : el('span', { class: 'ph' }, icon('home', 18)), el('div', { class: 'tra-x' }, el('b', { text: dirCorta(uniReal(p)) + (p.loc ? ', ' + p.loc : '') }),
       el('span', { class: 'sm', text: [capPrecioTxt(p), p.estado === 'baja' ? 'baja ' + (capAprox(p) ? 'hacia el ' : 'el ') + dmy(p.baja) : 'publicada', capAse(p) ? aseName(capAse(p)) : ''].filter(Boolean).join(' · ') }), el('span', { class: 'sm warn', text: cap(hisLista(x.por)) + '.' })),
-      el('button', { type: 'button', class: 'btn sm-btn', text: 'Es esta', onclick: function () { var n = gGet('cierres', c.id); if (n) traUne(n, gGet('captaciones', p.id) || p, false); toast('Unido: los datos, las fotos y la ubicación salen de ahí.'); fin(); } }));
+      el('button', { type: 'button', class: 'btn sm-btn', text: 'Es esta', onclick: function () { if (une) { une(gGet('reservas', c.id) || c, gGet('captaciones', p.id) || p); toast('Unida a su captación.'); fin(); return; } var n = gGet('cierres', c.id); if (n) traUne(n, gGet('captaciones', p.id) || p, false); toast('Unido: los datos, las fotos y la ubicación salen de ahí.'); fin(); } }));
+  }
+  function traPend() { return traMira().duda.length + uniMiraRes().duda.length + uniFaltan().length; }
+  function traPendTx() {
+    var a = traMira().duda.length, b = uniMiraRes().duda.length, c = uniFaltan().length, L = []; if (a) L.push(a === 1 ? '1 cierre' : a + ' cierres'); if (b) L.push(b === 1 ? '1 reserva' : b + ' reservas');
+    return cap([L.length ? hisLista(L) + (a + b === 1 ? ' puede ser' : ' pueden ser') + ' de una captación nuestra' : '', c ? c + (c === 1 ? ' que en Tokko figura vendida o alquilada por nosotros no tiene' : ' que en Tokko figuran vendidas o alquiladas por nosotros no tienen') + ' cierre' : ''].filter(Boolean).join('; ')) + '.';
   }
   function traVentana() {
     var box = el('div', { class: 'tra' }), ver = 40; function pinta() {
       var D = traMira().duda, U = traUnidas(); box.replaceChildren.apply(box, [
-        D.length ? el('section', {}, el('h4', { text: 'Para elegir (' + D.length + ')' }), el('p', { class: 'sm', text: 'Puede ser la misma propiedad, pero algo no coincide.' }), D.slice(0, ver).map(function (x) { return el('div', { class: 'tra-g' }, traCie(x.c), x.L.map(function (y) { return traOpc(x.c, y, pinta); }), el('button', { type: 'button', class: 'linkbtn', text: x.L.length > 1 ? 'Ninguna es' : 'No es', onclick: function () { traNo(gGet('cierres', x.c.id) || x.c, x.L); pinta(); } })); })) : el('p', { class: 'sm', text: 'No queda ninguno para elegir.' }),
-        U.length ? el('section', {}, el('h4', { text: 'Ya unidos (' + U.length + ')' }), U.slice(0, ver).map(function (c) { var p = capOf(c.tokko); return el('div', { class: 'tra-o' }, el('div', { class: 'tra-x' }, traCie(c), el('span', { class: 'sm', text: (c.uni.por ? 'Lo eligió ' + c.uni.por : 'Se unió solo') + ' el ' + dmy(c.uni.t) + (p ? ', con ' + dirCorta(p.dir || p.titulo) + (p.loc ? ', ' + p.loc : '') : '') + '.' })), el('button', { type: 'button', class: 'btn sm-btn', text: 'Deshacer', onclick: function () { traSuelta(gGet('cierres', c.id) || c); pinta(); } })); })) : null,
-        Math.max(D.length, U.length) > ver ? el('button', { type: 'button', class: 'btn', text: 'Ver más', onclick: function () { ver += 60; pinta(); } }) : null].filter(Boolean));
-    } pinta(); showModal('Cierres y sus captaciones', box, [el('button', { type: 'button', class: 'btn primary', text: 'Listo', onclick: function () { closeModal(true); gRenderView(); } })]);
+        D.length ? el('section', {}, el('h4', { text: 'Cierres para elegir (' + D.length + ')' }), el('p', { class: 'sm', text: 'Puede ser la misma propiedad, pero algo no coincide.' }), D.slice(0, ver).map(function (x) { return el('div', { class: 'tra-g' }, traCie(x.c), x.L.map(function (y) { return traOpc(x.c, y, pinta); }), el('button', { type: 'button', class: 'linkbtn', text: x.L.length > 1 ? 'Ninguna es' : 'No es', onclick: function () { traNo(gGet('cierres', x.c.id) || x.c, x.L); pinta(); } })); })) : el('p', { class: 'sm', text: 'No queda ningún cierre para elegir.' }),
+        U.length ? el('section', {}, el('h4', { text: 'Cierres ya unidos (' + U.length + ')' }), U.slice(0, ver).map(function (c) { var p = capOf(c.tokko); return el('div', { class: 'tra-o' }, el('div', { class: 'tra-x' }, traCie(c), el('span', { class: 'sm', text: (c.uni.por ? 'Lo eligió ' + c.uni.por : 'Se unió solo') + ' el ' + dmy(c.uni.t) + (p ? ', con ' + dirCorta(uniReal(p)) + (p.loc ? ', ' + p.loc : '') : '') + '.' })), el('button', { type: 'button', class: 'btn sm-btn', text: 'Deshacer', onclick: function () { traSuelta(gGet('cierres', c.id) || c); pinta(); } })); })) : null,
+        Math.max(D.length, U.length) > ver ? el('button', { type: 'button', class: 'btn', text: 'Ver más', onclick: function () { ver += 60; pinta(); } }) : null].concat(uniSecs(pinta)).filter(Boolean));
+    } pinta(); showModal('Cierres, reservas y sus captaciones', box, [el('button', { type: 'button', class: 'btn primary', text: 'Listo', onclick: function () { closeModal(true); gRenderView(); } })]);
   }
   renderCie = (function (o) { return function (box) {
     var r = o.apply(this, arguments); try {
-      if (window.ASE_MODE || !canGestion()) return r; var n = traMira().duda.length, u = traUnidas().length; if (!n && !u) return r; var h = box.querySelector('.g-head'); if (!h) return r;
-      h.after(el('div', { class: 'banner-lite tra-b' }, el('span', { text: n ? (n === 1 ? 'Hay 1 cierre que puede ser' : 'Hay ' + n + ' cierres que pueden ser') + ' de una captación nuestra.' : (u === 1 ? '1 cierre unido' : u + ' cierres unidos') + ' a su captación.' }), el('button', { type: 'button', class: 'btn sm-btn' + (n ? ' primary' : ''), text: n ? 'Elegir' : 'Ver', onclick: traVentana })));
+      if (window.ASE_MODE || !canGestion()) return r; var n = traPend(), u = traUnidas().length + uniUnidasRes().length; if (!n && !u) return r; var h = box.querySelector('.g-head'); if (!h) return r;
+      h.after(el('div', { class: 'banner-lite tra-b' }, el('span', { text: n ? traPendTx() : (u === 1 ? '1 operación unida' : u + ' operaciones unidas') + ' a su captación.' }), el('button', { type: 'button', class: 'btn sm-btn' + (n ? ' primary' : ''), text: 'Ver', onclick: traVentana })));
     } catch (e) { console.error(e); } return r;
   }; })(renderCie);
   ofiItems = (function (o) { return function () {
-    var L = o.apply(this, arguments); try { var n = canGestion() ? traMira().duda.length : 0; if (n) { L.push({ q: 'papeles', n: 1, t: n === 1 ? 'Un cierre para unir con su captación' : n + ' cierres para unir con su captación', s: 'Puede ser la misma propiedad, pero algo no coincide', btn: 'Elegir', fn: traVentana }); L.sort(function (a, b) { return b.n - a.n; }); } } catch (e) { console.error(e); } return L;
+    var L = o.apply(this, arguments); try { var n = canGestion() ? traPend() : 0; if (n) { L.push({ q: 'papeles', n: 1, t: n === 1 ? 'Una operación para revisar con su captación' : n + ' operaciones para revisar con su captación', s: traPendTx(), btn: 'Ver', fn: traVentana }); L.sort(function (a, b) { return b.n - a.n; }); } } catch (e) { console.error(e); } return L;
   }; })(ofiItems);
   /* en el cierre: con qué captación quedó unido, y cómo volver atrás */
   propSec = (function (o) { return function (d, set, isCie) {

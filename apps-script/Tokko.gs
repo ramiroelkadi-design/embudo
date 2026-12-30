@@ -111,6 +111,24 @@ function autLeeTk_() {
   if (nv) console.log('Autorizaciones: ' + nv + ' archivos nuevos, ' + n + ' con fecha'); return n;
 }
 function autPon_(c, A) { pedir_(base_() + 'captaciones/tk' + (+c.tid) + '?updateMask.fieldPaths=aut&currentDocument.exists=true', { method: 'patch', payload: JSON.stringify({ fields: { aut: enc_(A) } }) }); }
+/* ---------- por qué se pasó a «No disponible» ----------
+   Tokko lo muestra en la ficha («Información de la operación concretada») y no lo da por la conexión: se lee de ahí, unas pocas por pasada, las más nuevas primero.
+   Queda en tkdatos/motivos: m ('nos', la vendimos o alquilamos nosotros; 'otro', alguien más; 'cli', el cliente ya no quiere; 'x', otra cosa), f (el día), op, p y mon
+   (la operación y el precio) y d (cuándo se tocó la ficha: si cambia, se vuelve a leer). El nombre del cliente no se guarda */
+function motTexto_(t) {
+  var k = t.indexOf('Información de la operación concretada'); if (k < 0) return { m: '' }; var b = t.slice(k, k + 900), g = function (re) { return ((re.exec(b) || [])[1] || '').trim(); };
+  var q = g(/Motivo(?: de .{0,3}No disponible.{0,3})?\s*:\s*(.*?)\s*(?:Comentarios|Propietario|Inquilino|Comprador|Locatario|Agentes?\s*:|Operación\s*:|Creado|Fecha|Detalles|$)/).slice(0, 80), f = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(g(/Fecha de creación:\s*([\d\/]+)/)), pr = /Precio de \S+:\s*([\d.,]+)\s*(\S+)/.exec(b);
+  var o = { m: /^nosotros (vend|alq)/i.test(q) ? 'nos' : /^alguien m/i.test(q) ? 'otro' : /^el cliente ya no/i.test(q) ? 'cli' : q ? 'x' : '' }; if (o.m === 'x') o.x = q; if (f) o.f = f[3] + '-' + ('0' + f[2]).slice(-2) + '-' + ('0' + f[1]).slice(-2);
+  if (o.m === 'nos') { o.op = g(/Operación:\s*([A-Za-zÁÉÍÓÚáéíóú]+)/); if (pr) { o.p = +pr[1].replace(/\./g, '').replace(',', '.') || null; o.mon = /usd|u\$s|dól/i.test(pr[2]) ? 'U$S' : '$'; } } return o;
+}
+function motLeeTk_() {
+  var ca = CacheService.getScriptCache(), Q = JSON.parse(ca.get('tkMotQ') || '[]'); if (!Q.length || !rbSesion_(75000) || !rbTurno_(true)) return 0; var V = null, n = 0;
+  try {
+    V = motivosTk_(); while (Q.length && n < 15 && rbQueda_() > 20000) { var q = Q[0], o; try { o = motTexto_(txLimpio_(arbol_(rbLee_('/property/' + (+q[0]) + '/')))); } catch (e) { if (/^(uso|sesion|red|tiempo)$/.test(e.cod || '')) throw e; o = { m: '' }; } o.d = q[1]; V[q[0]] = o; Q.shift(); n++; }
+  } catch (e) { if (e.cod !== 'uso') console.warn('Motivos de Tokko: ' + e.message); }
+  finally { try { if (n) { pedir_(base_() + 'tkdatos/motivos', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify(V) }, t: { stringValue: new Date().toISOString() } } }) }); ca.put('tkMotQ', JSON.stringify(Q), 21600); } } finally { rbGuardaCk_(); rbTurno_(false); } }
+  if (n) console.log('Motivos de Tokko: ' + n + ' leídos, faltan ' + Q.length); return n;
+}
 /* ---------- candado y escritura en la ficha recién creada ---------- */
 function rbCandado_(u) {
   if (!RN.id || RN.exist[RN.id] || RN.id <= RN.max) throw rbErr_('Candado: no hay una ficha nueva.', 'candado');
