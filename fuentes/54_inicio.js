@@ -10,16 +10,16 @@
 
   /* ----- la plata ----- */
   function iniPlata(a) {
-    var R = { si: [], esp: [], v: 0, al: 0, tot: 0, esT: 0, sinN: 0, g: { v: 0, al: 0, nv: 0, na: 0 }, y: new Date().getFullYear(), sp: splitAt(a) };
+    var R = { si: [], esp: [], v: 0, al: 0, tot: 0, esT: 0, sinN: 0, g: { v: 0, al: 0, nv: 0, na: 0 }, y: new Date().getFullYear(), sp: quedaAt(a) };
     G.reservas.forEach(function (r) {
       if ((r.asesorIds || []).indexOf(a.id) < 0 || !(r.estado === 'aceptada' || r.estado === 'pendiente')) return;
-      var k = rCom(r), me = k.total == null ? null : k.parts.filter(function (p) { return p.id === a.id; })[0], al = ngAl(r.operacion), x = { r: r, al: al, f: String(r.fechaFirma || '').slice(0, 10), n: me ? Math.round(me.neto) : null };
+      var k = rCom(r), me = k.total == null ? null : k.parts.filter(function (p) { return p.id === a.id; })[0], al = ngAl(r.operacion), x = { r: r, al: al, f: String(r.fechaFirma || '').slice(0, 10), n: me ? Math.round(me.mio) : null };
       if (x.n === 0) return; /* un depósito u otra reserva sin comisión */
       if (r.estado === 'pendiente') { R.esp.push(x); R.esT += x.n || 0; return; }
       R.si.push(x); if (x.n == null) R.sinN++; else { R.tot += x.n; R[al ? 'al' : 'v'] += x.n; }
     });
     function ord(p, q) { return (p.f || '9') < (q.f || '9') ? -1 : 1; } R.si.sort(ord); R.esp.sort(ord);
-    aseStats(a, R.y).list.forEach(function (c) { var al = ngAl(c.operacion), n = 0; cParts(c).forEach(function (x) { if (x.id === a.id) n += cBruto(c) * (x.parte != null ? +x.parte : 1 / cParts(c).length) * (+x.split || 0); }); n = Math.round(n); R.g[al ? 'al' : 'v'] += n; R.g[al ? 'na' : 'nv']++; });
+    aseStats(a, R.y).list.forEach(function (c) { var al = ngAl(c.operacion), n = 0; cParts(c).forEach(function (x) { if (x.id === a.id) n += cBruto(c) * (x.parte != null ? +x.parte : 1 / cParts(c).length) * quedaEn(c, x); }); n = Math.round(n); R.g[al ? 'al' : 'v'] += n; R.g[al ? 'na' : 'nv']++; });
     return R;
   }
   function iniU(v) { return 'U$S\u00a0' + fmtN(Math.round(v)); }
@@ -49,8 +49,8 @@
   }
   /* cuánto le quedaría de una captación: solo con un valor tasado de verdad y su propio porcentaje */
   function iniDeja(aid, x) {
-    var o, v = 0, a = gGet('asesores', aid), sp = splitAt(a, addDaysStr(todayStr(), 90)), /* se vendería más adelante: con el porcentaje que ya tiene programado */ pv = +gConf.pctVend || 0;
-    if (x.rs) { var r = gGet('reservas', x.rs), k = r && rCom(r), me = k && k.total != null && k.parts.filter(function (p) { return p.id === aid; })[0]; return me && sp != null ? 'Cuando se firme, te quedan unos ' + iniU(me.neto) : ''; }
+    var o, v = 0, a = gGet('asesores', aid), sp = quedaAt(a, addDaysStr(todayStr(), 90)), /* se vendería más adelante: con el porcentaje que ya tiene programado */ pv = +gConf.pctVend || 0;
+    if (x.rs) { var r = gGet('reservas', x.rs), k = r && rCom(r), me = k && k.total != null && k.parts.filter(function (p) { return p.id === aid; })[0]; return me && sp != null ? 'Cuando se firme, te quedan unos ' + iniU(me.mio) : ''; }
     if (!x.it || !(sp > 0) || !pv) return ''; o = x.it.x; if (x.it.k === 'tas') o = { op: 'venta', T: [o] }; else { if (o.op === 'alquiler') return ''; o = { T: opoTass(o.r) }; }
     o.T.forEach(function (t) { if (v || ngAl(t.op || t.operacion || (t.s || {}).op)) return; try { v = +(tasCalc(t) || {}).valorF || 0; } catch (e) {} });
     return v > 1000 ? 'Si la vendés en lo que la tasaste, te quedarían unos ' + iniU(Math.floor(v * pv * sp / 100) * 100) : '';

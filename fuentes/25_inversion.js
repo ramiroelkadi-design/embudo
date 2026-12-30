@@ -33,7 +33,7 @@
 
   /* cuánto tiene que dejarle cada hora: lo que quiere ganar más los gastos de su negocio, sobre las horas que trabaja. Si no puso cuánto quiere ganar, su objetivo del año por su parte */
   function invHora(aid) {
-    var a = gGet('asesores', aid) || { id: aid }, C = negConf(aid), h = (+C.horasSem || 0) * (+C.semanas || 0), ob = +((a.objetivos || {})[todayStr().slice(0, 4)]) || 0, sp = splitAt(a, todayStr()); if (sp == null) sp = 0.5;
+    var a = gGet('asesores', aid) || { id: aid }, C = negConf(aid), h = (+C.horasSem || 0) * (+C.semanas || 0), ob = +((a.objetivos || {})[todayStr().slice(0, 4)]) || 0, sp = quedaAt(a, todayStr()); if (sp == null) sp = 0.5;
     var g = cotUSD(C.gastos, C.gastosMon || '$') * 12, d = +C.deseado ? cotUSD(C.deseado, C.deseadoMon || 'U$S') : ob * sp;
     return { v: h && d ? (d + g) / h : 0, h: h, g: g, d: d, ob: ob, sp: sp, de: +C.deseado ? 'meta' : d ? 'obj' : '', puso: !!(+(gGet('negocio', aid) || {}).horasSem) };
   }
@@ -65,7 +65,7 @@
     var d = invDir(p.dir || p.titulo), al = String(p.alta || p.primeraVez || '').slice(0, 10);
     return cReal().filter(function (c) { if (!cShare(c, aid)) return false; var r = c.reservaId && gGet('reservas', c.reservaId); return r && r.tokko && r.tokko.id ? +r.tokko.id === +p.tid : d && invEsDe(c.direccion, d) && String(c.fecha) >= al; })[0] || null;
   }
-  function invGano(aid, c) { var s = 0; cParts(c).forEach(function (x) { if (x.id === aid) s += cBruto(c) * (x.parte != null ? +x.parte : 1 / cParts(c).length) * (+x.split || 0); }); return s; }
+  function invGano(aid, c) { var s = 0; cParts(c).forEach(function (x) { if (x.id === aid) s += cBruto(c) * (x.parte != null ? +x.parte : 1 / cParts(c).length) * quedaEn(c, x); }); return s; }
 
   /* todo lo de una propiedad */
   function invDe(aid, p, MV) {

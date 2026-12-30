@@ -54,7 +54,7 @@
       cReal().forEach(function (c) {
         if (!z(c.operacion) || String(c.fecha) < d || String(c.fecha) > hoy) return; var sh = cShare(c, aid); if (!sh) return; var b = cBruto(c) * sh, v = cValorUSD(c), pu = c.puntas || '', t = (+c.pctVend || 0) + (+c.pctComp || 0), dos = pu === 'ambas' && (v > 0 && t ? b / v > t * 0.75 : sh > 0.75), pl = 0;
         var x = { v: dos || pu === 'vendedor' ? 1 : pu === 'ambas' ? 0.5 : 0, c: dos || pu === 'comprador' ? 1 : pu === 'ambas' ? 0.5 : 0, f: String(c.fechaReserva || (c.reservaId && (gGet('reservas', c.reservaId) || {}).fecha) || addDaysStr(String(c.fecha).slice(0, 10), -45)).slice(0, 10) };
-        cParts(c).forEach(function (q) { if (q.id === aid) pl += cBruto(c) * (q.parte != null ? +q.parte : 1 / cParts(c).length) * (+q.split || 0); }); x.p = pl; O.push(x); o.ops++; o.plata += pl; o.due += x.v; o.com += x.c;
+        cParts(c).forEach(function (q) { if (q.id === aid) pl += cBruto(c) * (q.parte != null ? +q.parte : 1 / cParts(c).length) * quedaEn(c, q); }); x.p = pl; O.push(x); o.ops++; o.plata += pl; o.due += x.v; o.com += x.c;
         if (x.v && o.cd) { var ep = esta(c), dn = ep ? alta(ep) >= o.cd : x.f >= o.cd; if (dn) o.capS += x.v; if (dn && nue.indexOf(ep) < 0) fuera += x.v; } if (ngSinRes(c)) { x.s = 1; sinR++; sinRC += x.c; }
       });
       o.cap = nue.length + Math.round(fuera); /* el ritmo: solo las nuevas, sin la carga inicial */ o.nd = o.cd ? mx(o.cd, hdMes()) : ''; o.capN = nue.filter(function (p) { return alta(p) >= o.nd; }).length; o.ok = o.rd ? O.filter(function (x) { return x.f >= o.rd; }).length : 0;

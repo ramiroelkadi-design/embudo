@@ -49,6 +49,10 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-30team', t: 'Los teams: lo que le queda a cada uno', items: [
+    ['Cada uno con lo suyo', 'Al junior de un team se le muestra solo su porcentaje en Mi negocio, Mi plan, el Inicio, sus operaciones y su liquidación. Lo de la oficina no cambia.'],
+    ['Los team leaders', 'La parte que les dejan los juniors se ve aparte, en Asesores, eligiendo el team. No suma a lo que facturó cada uno ni al ranking.'],
+    ['Los porcentajes', 'En Asesores, eligiendo el team, «Porcentajes del team»: quién es team leader y cuánto le queda a cada junior.']] },
     { id: '2026-12-30aut', t: 'Días publicada y vencimiento, según la autorización', items: [
     ['Desde que se firmó', 'En cada captación, los días se cuentan desde la fecha de la autorización. Si falta, dice «en Tokko» y se cuentan desde que se cargó ahí.'],
     ['Cuánto le queda', 'Cuántos días faltan para que venza o, si se renueva sola, para que se renueve. Las firmadas por Contractia que están en Tokko se leen solas a la madrugada.'],

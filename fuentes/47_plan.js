@@ -171,7 +171,7 @@
   function plnChips() { var L = plnAnios(); return L.length < 2 ? null : el('div', { class: 'onb-chips', role: 'group', 'aria-label': 'Año' }, L.map(function (y) { var on = PLN.y === y; return el('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: String(y), onclick: function () { PLN.y = y; gFill(); } }); })); }
   /* el objetivo: cuánto es, cuánto queda para el asesor y si alcanza para lo que calculó */
   function plnObj(X, A) {
-    var vos = !!window.ASE_MODE, a = X.a, Y = X.Y, sp = splitAt(a, todayStr()), vivo = !vos || aseLive(), nom = pri(aseFull(a)), G0 = vos && aseLive() && PLN.ga === a.id && PLN.g ? plnTot() : null, B = []; if (sp == null) sp = 0.5;
+    var vos = !!window.ASE_MODE, a = X.a, Y = X.Y, sp = quedaAt(a, todayStr()), vivo = !vos || aseLive(), nom = pri(aseFull(a)), G0 = vos && aseLive() && PLN.ga === a.id && PLN.g ? plnTot() : null, B = []; if (sp == null) sp = 0.5;
     var bG = vos ? el('button', { type: 'button', class: 'btn' + (Y.obj ? '' : ' primary'), onclick: ngIr('obj') }, icon('calc', 16), G0 && G0.t ? 'Revisar mis gastos' : 'Calcularlo con mis gastos') : null, bN = vivo ? el('button', { type: 'button', class: 'btn', text: Y.obj ? 'Cambiar el número' : vos ? 'Ya sé cuánto quiero' : 'Cargarlo', onclick: function () { plnNum(a, Y); } }) : null;
     if (!Y.obj) return ngCard(vos ? '¿Cuánto querés ganar en ' + Y.y + '?' : 'Todavía no tiene objetivo para ' + Y.y, 'pln-ob', [
       el('p', { text: vos ? 'Sale de lo que te cuesta vivir, lo que te cuesta trabajar y lo que querés ahorrar. Con ese número vas a ver cuántas operaciones, captaciones y contactos necesitás, semana por semana.' : 'Con el objetivo, acá se ve cuántas operaciones, captaciones y contactos necesita por semana, con sus propios números. ' + nom + ' también lo puede calcular con sus gastos, en «Mi negocio», «Mi plan».' }), el('div', { class: 'row-wrap' }, bG, bN)], plnChips());
@@ -190,7 +190,7 @@
   function plnBruto(neto, sp) { return Math.ceil(neto / (sp || 0.5) / 500) * 500; }
   /* cambiar el número a mano: lo que factura, o lo que quiere que le quede */
   function plnNum(a, Y) {
-    var vos = !!window.ASE_MODE, sp = splitAt(a, todayStr()), m = vos ? 'neto' : 'bruto', r = el('p', { class: 'sm', 'aria-live': 'polite' }); if (sp == null) sp = 0.5;
+    var vos = !!window.ASE_MODE, sp = quedaAt(a, todayStr()), m = vos ? 'neto' : 'bruto', r = el('p', { class: 'sm', 'aria-live': 'polite' }); if (sp == null) sp = 0.5;
     var i = el('input', { type: 'text', inputmode: 'numeric', 'aria-label': 'Importe en dólares', value: Y.obj ? fmtN(Math.round(m === 'neto' ? Y.obj * sp : Y.obj)) : '' }), v = function () { return +i.value.replace(/\D/g, '') || 0; }, br = function () { return m === 'neto' ? plnBruto(v(), sp) : v(); };
     function pinta() { r.textContent = !v() ? '' : m === 'neto' ? 'Con ' + (vos ? 'tu ' : 'su ') + pctTxt(sp, 1) + ', hay que facturar ' + usd(br()) + '.' : 'Con ' + (vos ? 'tu ' : 'su ') + pctTxt(sp, 1) + (vos ? ' te quedan ' : ' le quedan ') + usd(v() * sp) + '.'; } i.addEventListener('input', function () { var n = v(); i.value = n ? fmtN(n) : ''; pinta(); }); pinta();
     showModal('Objetivo ' + Y.y, el('div', { class: 'pre-form' }, el('div', { class: 'field' }, el('span', { text: 'El número es…' }), relChips([['neto', vos ? 'Lo que me tiene que quedar' : 'Lo que le tiene que quedar'], ['bruto', 'Lo que se factura']], function () { return m; }, function (k) { var g = br(); m = k; i.value = g ? fmtN(Math.round(k === 'neto' ? g * sp : g)) : ''; pinta(); })), fld('En el año, en dólares', i), r),
@@ -333,7 +333,7 @@
   }
   /* el último paso: los tres totales y el objetivo que sale de ahí */
   function plnFin(a, S, ir) {
-    var g = PLN.g, y = PLN.y, sp = splitAt(a, todayStr()), t = plnTot(), box = el('div', { class: 'pln-fi' }), oz = plnIn(g.z || '', 0, 'Otro número'), hr = el('input', { type: 'checkbox' }); if (sp == null) sp = 0.5; oz.placeholder = t.t ? fmtN(Math.round(t.t)) : '';
+    var g = PLN.g, y = PLN.y, sp = quedaAt(a, todayStr()), t = plnTot(), box = el('div', { class: 'pln-fi' }), oz = plnIn(g.z || '', 0, 'Otro número'), hr = el('input', { type: 'checkbox' }); if (sp == null) sp = 0.5; oz.placeholder = t.t ? fmtN(Math.round(t.t)) : '';
     function pinta() {
       t = plnTot(); var b = plnBruto(t.z, sp), P = plnLee(a.id), Y = plnAnio(a, y, P), ob = Math.round(Y.obj) || 0, T = plnEfe(a, P), x = plnEsc(a, P).filter(function (e) { return e.id === (P.e || 'esp'); })[0] || {}, ya = Math.round(Y.obj) === b && !(Y.pe && !Y.pe.g), c; Y.obj = b; Y.F = Math.max(0, b - Y.real - Y.pi); c = plnCuenta(x, Y, T);
       if (!t.z) { box.replaceChildren(el('p', { class: 'sm', text: 'Cargá tus gastos y lo que querés ahorrar, o escribí arriba cuánto te tiene que quedar.' })); return; }
