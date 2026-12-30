@@ -39,7 +39,7 @@
   }
   function imCuenta(L, fn) { var O = {}; L.forEach(function (x) { var k = fn(x); if (k) O[k] = (O[k] || 0) + 1; }); return Object.keys(O).map(function (k) { return [k, O[k]]; }).sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0], 'es'); }); }
   function imDatos(mes) {
-    var hoy = todayStr(), act = mes === hoy.slice(0, 7), h = act ? hoy : imFin(mes), D = { mes: mes, n: cap(MESES[+mes.slice(5) - 1]), y: mes.slice(0, 4), par: act && hoy < imFin(mes), hasta: h, h: 'al ' + merFecha(h) }, M = [], i;
+    var hoy = todayStr(), act = mes === hoy.slice(0, 7), h = act ? hoy : imFin(mes), D = { mes: mes, n: cap(MESES[+mes.slice(5) - 1]), y: mes.slice(0, 4), par: act, hasta: h, h: 'al ' + merFecha(h) }, M = [], i;
     for (i = 3; i >= 0; i--) M.push(merAntes(mes, i)); function et(m) { return MES3[+m.slice(5) - 1]; }
     /* si el mes no terminó, se compara con los mismos días del mes anterior */
     var ant = M[2], corte = D.par ? ant + '-' + ('0' + Math.min(+h.slice(8), +imFin(ant).slice(8))).slice(-2) : imFin(ant); D.an = MESES[+ant.slice(5) - 1].toLowerCase(); D.va = 'con ' + (D.par ? 'el 1 al ' + +corte.slice(8) + ' de ' : '') + MESES[+ant.slice(5) - 1].toLowerCase();
@@ -118,6 +118,8 @@
     function linea(x) { return [x.ti, x.amb ? x.amb + ' amb.' : '', x.m2 ? fmtN(x.m2) + ' m²' : ''].filter(Boolean).join(' · '); }
     function notaP(t) { hay(26); y = T(t, M, y + 2, 'regular', 9.5, C.gri, { W: CW, k: 1.38 }) + 8; }
 
+    var sinFin = D.n + ' todavía no terminó: va hasta el ' + +D.hasta.slice(8) + '.';
+
     /* tapa: el mes en números */
     fondo = C.nav; caja(0, 0, W + 1, H + 1, C.nav); try { var lg = await piLogo(PI_T.nav); if (lg) { var hl = 46; doc.addImage(lg, 'PNG', M, 30, hl * lg.naturalWidth / lg.naturalHeight, hl); } } catch (e) {}
     y = T('Informe del mes', M, 128, 'medium', 14, C.cel) + 8; y = T(D.n, M, y, 'bold', D.n.length > 9 ? 46 : 54, C.bla, { ls: -0.035 }) + 8; y = T(D.par ? 'Los datos van ' + D.h + ' de ' + D.y : D.y, M, y, 'light', 15, C.bla) + 22;
@@ -128,8 +130,8 @@
 
     /* captaciones */
     if (si('cap') && D.cap) {
-      var c = D.cap; tit('Lo que captamos en ' + D.n.toLowerCase(), D.par ? 'Las que entraron del 1 ' + D.h + '.' : ''); dos(c.V.length, c.A.length, c.vV, c.vA);
-      if (c.M.length > 1) { st('Mes a mes', 60 + c.M.length * 25); clave(); pares(c.M, 40); }
+      var c = D.cap; tit('Lo que captamos en ' + D.n.toLowerCase(), D.par ? 'Las que entraron del 1 ' + D.h + '. Se compara ' + D.va + '.' : ''); dos(c.V.length, c.A.length, c.vV, c.vA);
+      if (c.M.length > 1) { st('Mes a mes', 60 + c.M.length * 25); clave(); pares(c.M, 40); if (D.par) notaP(sinFin); }
       if (c.z.length > 1) { st('Dónde, en venta', 60 + Math.min(6, c.z.length) * 23); barras(c.z.slice(0, 6), 130); } if (c.t.length > 1) { st('Qué tipo, en venta', 60 + Math.min(5, c.t.length) * 23); barras(c.t.slice(0, 5), 130); }
       if (c.med) { hay(56); caja(M, y, CW, 46, C.pap, 8); T('Precio del medio, en venta', M + 14, y + 11, 'regular', 10.5, C.gri); T('La mitad se publica por debajo', M + 14, y + 26, 'regular', 10.5, C.gri); T(usd(c.med), W - M - 14, y + 16, 'bold', 17, C.tin, { a: 'right', ls: -0.02 }); y += 58; }
       for (var g = 0; g < 2; g++) { var L = g ? c.A : c.V; if (!L.length) continue; dice('Trayendo las fotos…'); tit(g ? 'Nuevas en alquiler' : 'Nuevas en venta', L.length > 1 ? 'De menor a mayor precio.' : '', 300); for (var i = 0; i < L.length; i++) { hay(82); await fila(L[i]); } }
@@ -144,7 +146,7 @@
       var k = D.con; tit(fmtN(k.n) + ' consultas en ' + D.n.toLowerCase(), 'Son todas las que llegaron por los portales y nuestra web' + (D.par ? ', ' + D.h : '') + '.'); dos(k.t[0], k.t[1], null, null, 'por ventas', 'por alquileres');
       if (k.t[2]) notaP(k.t[2] === 1 ? 'Otra fue por una propiedad que ya no está en Tokko y no se sabe de cuál de las dos era.' : 'Otras ' + fmtN(k.t[2]) + ' fueron por propiedades que ya no están en Tokko y no se sabe de cuál de las dos eran.');
       st('Por semana', 70 + k.W.length * 25, 'De lunes a domingo. La primera y la última pueden sumar días de otro mes.'); clave(k.t[2]); pares(k.W, 84); if (k.W.some(function (w) { return w[4]; })) notaP('* La semana todavía no terminó.');
-      if (k.M.length > 1) { st('Por mes', 60 + k.M.length * 25); clave(k.t[2]); pares(k.M, 40); if (D.par) notaP(cap(D.n.toLowerCase()) + ' va ' + D.h + '.'); }
+      if (k.M.length > 1) { st('Por mes', 60 + k.M.length * 25); clave(k.t[2]); pares(k.M, 40); if (D.par) notaP(sinFin); }
       st('De dónde llegaron', 60 + Math.min(6, k.po.length) * 23); barras(k.po.slice(0, 6), 110);
       if (k.t[0] > 19) { tit('Qué se consulta en venta', 'De las ' + fmtN(k.t[0]) + ' consultas de ' + D.n.toLowerCase() + ' por propiedades en venta.', 320); st('Por zona', 60); barras(k.z.slice(0, 7), 130); st('Por precio, en dólares', 60 + k.pr.length * 23); barras(k.pr, 130, { no: 1 }); st('Por tamaño', 60 + k.am.length * 23); barras(k.am, 130, { no: 1 }); notaP('También depende de lo que tenemos publicado: más avisos en una zona traen más consultas.'); }
     }
@@ -158,7 +160,7 @@
     }
     /* cierres */
     if (si('cie') && D.cie) {
-      var z = D.cie; tit('Lo que cerramos en ' + D.n.toLowerCase(), D.par ? 'Del 1 ' + D.h + '.' : '', 340); dos(z.V.length, z.A.length, z.vV, z.vA, z.V.length === 1 ? 'venta' : 'ventas', z.A.length === 1 ? 'alquiler' : 'alquileres');
+      var z = D.cie; tit('Lo que cerramos en ' + D.n.toLowerCase(), D.par ? 'Del 1 ' + D.h + '. Se compara ' + D.va + '.' : '', 340); dos(z.V.length, z.A.length, z.vV, z.vA, z.V.length === 1 ? 'venta' : 'ventas', z.A.length === 1 ? 'alquiler' : 'alquileres');
       [['Ventas', z.V], ['Alquileres', z.A]].forEach(function (g) { if (!g[1].length) return; st(g[0], 80); g[1].forEach(function (x) { hay(40); raya(y); T([x.d, x.z].filter(Boolean).join(', '), M, y + 10, 'medium', 12, C.tin, { W: CW, n: 1 }); T(x.q, M, y + 25, 'regular', 10.5, C.gri, { W: CW, n: 1 }); y += 41; }); y += 4; });
     }
     /* el m²: qué se pide y qué se paga, cada uno con su nombre */
@@ -173,7 +175,7 @@
     /* escrituras */
     if (si('esc') && D.esc) {
       var o = D.m2.o, e = o.esc, d = escDice(o), im = +merEscM(o).slice(5) - 1, S = e.S || {}, S1 = S[d.y] || [], S0 = S[d.y - 1] || []; tit(d.t, d.s);
-      var w2 = (CW - 10) / 2; [[d.m + ' ' + (d.y - 1), d.b, C.pap, C.tin], [d.m + ' ' + d.y, e.n, C.nav, C.bla]].forEach(function (q, i) { if (!q[1]) return; var X = M + i * (w2 + 10); caja(X, y, w2, 66, q[2], 10); T(q[0], X + 14, y + 14, 'medium', 10.5, i ? C.cel : C.gri); T(fmtN(q[1]), X + 14, y + 33, 'bold', 24, q[3], { ls: -0.03 }); }); y += 76; notaP('Compraventas en la Ciudad de Buenos Aires. Cada mes se compara con el mismo mes del año anterior.');
+      var w2 = (CW - 10) / 2; [[d.m + ' ' + (d.y - 1), d.b, C.pap, C.tin], [d.m + ' ' + d.y, e.n, C.nav, C.bla]].forEach(function (q, i) { if (!q[1]) return; var X = M + i * (w2 + 10); caja(X, y, w2, 66, q[2], 10); T(q[0], X + 14, y + 14, 'medium', 10.5, i ? C.cel : C.gri); T(fmtN(q[1]), X + 14, y + 33, 'bold', 24, q[3], { ls: -0.03 }); }); y += 76; notaP('Compraventas en la Ciudad de Buenos Aires. Cada mes se compara con el mismo mes del año anterior.' + (merEscM(o) < D.mes ? ' ' + d.m + ' es el último mes publicado.' : ''));
       st('Mes a mes, en la Ciudad', 190); [[d.y - 1, C.bar], [d.y, C.nav]].forEach(function (q, i) { caja(M + i * 56, y, 9, 9, q[1]); T(String(q[0]), M + 13 + i * 56, y + 1.2, 'regular', 10, C.gri); }); y += 18;
       var n = im + 1, bw = CW / n, mx = Math.max.apply(null, S1.concat(S0.slice(0, n)).filter(Boolean).concat([1])), hh = 84; for (var i2 = 0; i2 < n; i2++) { var X0 = M + i2 * bw, q = Math.min(11, bw * 0.4), cx = X0 + bw / 2; [[S0[i2], C.bar, -q], [S1[i2], C.nav, 0.6]].forEach(function (v) { if (v[0]) caja(cx + v[2], y + hh - hh * v[0] / mx, q - 0.6, hh * v[0] / mx, v[1]); }); T(MES3[i2], cx, y + hh + 7, i2 === im ? 'semibold' : 'regular', 9, i2 === im ? C.tin : C.gri, { a: 'center' }); } y += hh + 28;
       st('Otros datos', 130); [e.v ? ['En la Provincia' + (e.vm && e.vm !== merEscM(o) ? ', en ' + MESES[+e.vm.slice(5) - 1].toLowerCase() : ''), fmtN(e.v), e.va] : null, e.h ? ['Con crédito hipotecario, en la Ciudad', fmtN(e.h), e.ha] : null, e.p ? ['Valor promedio, en la Ciudad', usd(e.p), e.pa] : null].filter(Boolean).forEach(function (r) { hay(44); raya(y); T(r[0], M, y + 11, 'medium', 11.5, C.tin); if (r[2] != null) T(Math.abs(r[2]) < 0.05 ? 'Igual que un año antes' : merPct(r[2]) + ' ' + merSube(r[2]) + ' que un año antes', M, y + 26, 'regular', 10.5, C.gri); T(r[1], W - M, y + 14, 'bold', 15, C.tin, { a: 'right' }); y += 39; }); y += 4; notaP('Colegios de Escribanos de la Ciudad y de la Provincia, ' + merMes(merEscM(o)) + '.');
