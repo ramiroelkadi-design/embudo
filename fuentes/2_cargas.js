@@ -423,7 +423,7 @@
       var sec = el('section', { class: 'g-sec car-mias' }, el('div', { class: 'tk-act' }, el('div', {}, el('b', { text: M ? '¿Tomaste una propiedad nueva?' : 'Cargar una propiedad de ' + aseFull(a) }), el('span', { class: 'sm', text: M ? 'Cargala acá, con las fotos y los papeles. Cuando la oficina la aprueba, se publica.' : 'La completás acá y después se pasa a Tokko.' })), (!M || aseLive()) && (!M || carAseOn()) ? el('button', { type: 'button', class: 'btn primary', text: '+ Cargar propiedad', onclick: function () { carNueva(a.id); } }) : null),
         viv.length ? el('div', { class: 'car-list' }, M ? el('b', { class: 'sm', text: 'Las que estás cargando' }) : null, viv.map(function (c) { return carCard(c, false); })) : null, (function () { var CB = edLista(a.id).filter(function (c) { return c.estado !== 'tokko' || (c.tkT && Date.now() - new Date(c.tkT) < 7 * 864e5); }); return CB.length ? el('div', { class: 'car-list' }, el('b', { class: 'sm', text: M ? 'Tus últimos cambios' : 'Sus últimos cambios' }), CB.map(function (c) { return edCard(c, !M); })) : null; })());
       pane.prepend(sec);
-      if (M && !M.preview && carAseOn() && aseLive()) edOtrasSec(a.id, pane);
+      if (M && carAseOn() && (M.preview || aseLive())) edOtrasSec(a.id, pane);
     } catch (e) { console.error(e); }
     return r;
   }; })(aseCapTab);

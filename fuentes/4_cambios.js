@@ -451,14 +451,15 @@
   /* las del asesor que no están publicadas (en tasación o reservadas): Tokko no las informa como captación, así que salen de la copia de fichas */
   var EDO = { t: 0, L: null };
   function edOtras(aid) {
-    if (EDO.L && Date.now() - EDO.t < 3e5) return EDO.L; EDO.t = Date.now(); var col = tfDb() && tfDb().collection('tkfichas'); if (!col) return Promise.resolve([]);
+    if (EDO.L && EDO.a === aid && Date.now() - EDO.t < 3e5) return EDO.L; EDO.t = Date.now(); EDO.a = aid; var col = tfDb() && tfDb().collection('tkfichas'); if (!col) return Promise.resolve([]);
     EDO.L = Promise.all([1, 3].map(function (st) { return col.where('ase', '==', aid).where('st', '==', st).get().then(function (q) { return q.docs.map(function (d) { return tkJson((d.data() || {}).j); }); }, function () { return []; }); })).then(function (R) { return R[0].concat(R[1]).filter(function (j) { return j && j.id; }); }); return EDO.L;
   }
   function edOtraCard(j) {
+    function va(f) { return function () { if (window.ASE_MODE && !aseLive()) toast('Esto lo hace el asesor desde su portal.'); else f(j.id); }; }   /* en la vista previa se mira, no se toca */
     var b = edDe(j), th = (b.fotos[0] || {}).th, ab = edAbierto(j.id), pr = [['v', ''], ['a', '']].map(function (x) { var y = b.ops[x[0]]; return y.on && +y.p ? money(+y.p, y.m) : ''; }).filter(Boolean).join(' · ');
-    return el('div', { class: 'car-card' }, el('button', { type: 'button', class: 'car-cb', onclick: function () { edAbrir(j.id); } }, th ? el('span', { class: 'car-ci' }, el('img', { src: th, alt: '', referrerpolicy: 'no-referrer' })) : el('span', { class: 'car-ci ph' }, icon('home', 20)),
+    return el('div', { class: 'car-card' }, el('button', { type: 'button', class: 'car-cb', onclick: va(edAbrir) }, th ? el('span', { class: 'car-ci' }, el('img', { src: th, alt: '', referrerpolicy: 'no-referrer' })) : el('span', { class: 'car-ci ph' }, icon('home', 20)),
       el('span', { class: 'car-cm' }, el('b', { text: dirCorta(carDir(b)) || b.titulo || 'Propiedad ' + j.id }), el('span', { class: 'sm', text: [pr, carTipoN(b.tipo), (b.zona || {}).n].filter(Boolean).join(' · ') }), el('span', { class: 'sm', text: ab ? edTagDe(ab)[1] + ': ' + edResumen(ab, 2) : +j.status === 1 ? 'Todavía no está publicada.' : 'La reserva la maneja la oficina.' })), el('span', { class: 'car-ce' }, tag(+j.status === 1 ? 'soon' : 'ok', +j.status === 1 ? 'En tasación' : 'Reservada'))),
-      ab ? null : +j.status === 1 && window.ASE_MODE ? el('span', { class: 'ed-acts' }, el('button', { type: 'button', class: 'btn sm-btn primary', text: 'Pedir que la publiquen', onclick: function () { aprPide(j.id); } }), el('button', { type: 'button', class: 'btn sm-btn', text: 'Cambiar', onclick: function () { edAbrir(j.id); } })) : el('button', { type: 'button', class: 'btn sm-btn', text: 'Cambiar', onclick: function () { edAbrir(j.id); } }));
+      ab ? null : +j.status === 1 && window.ASE_MODE ? el('span', { class: 'ed-acts' }, el('button', { type: 'button', class: 'btn sm-btn primary', text: 'Pedir que la publiquen', onclick: va(aprPide) }), el('button', { type: 'button', class: 'btn sm-btn', text: 'Cambiar', onclick: va(edAbrir) })) : el('button', { type: 'button', class: 'btn sm-btn', text: 'Cambiar', onclick: va(edAbrir) }));
   }
   function edOtrasSec(aid, pane) {
     var ya = {}; carDe(aid).forEach(function (c) { if (+c.tid) ya[c.tid] = 1; });
