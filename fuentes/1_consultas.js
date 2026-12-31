@@ -87,16 +87,17 @@
     if (m.replace(/\W/g, '').length > 1) o.t = m; return o;
   }
   /* cómo se cuenta. x: { m: mensaje, w: tocó WhatsApp, v: vio el teléfono } · sabe: si se pudo leer el mensaje en Tokko. Cuando no se sabe, lo dice: nunca se supone */
-  function consQue(x, sabe) {
+  function consQue(x, sabe, vieja) {
     var o = consLee(x.m), r = { k: '', l: '', s: '', t: o.t, b: o.b }; function es(k, l, s) { r.k = k; r.l = l; r.s = s || ''; return r; }
     if (o.t) return es('txt', 'Dejó una consulta');
     if (o.std) return es('std', { c: 'Pidió que se comuniquen', w: 'Pidió información por WhatsApp', i: 'Pidió más información' }[o.std], 'Es el texto automático del portal: no escribió una pregunta.');
-    if (o.corte) return es('nd', 'El mensaje no llegó completo', 'Miralo en Tokko.');
+    if (o.corte) return es('nd', 'El mensaje llegó cortado', 'El portal no mandó el resto.');
     if (o.w) x = { w: 1, v: x.v };
     if (x.w && x.v && !o.v) return es('wa', 'Vio el teléfono y tocó WhatsApp', 'No figura ninguna consulta escrita.');
     if (x.w && !o.v) return es('wa', 'Tocó el botón de WhatsApp', 'No dejó ninguna consulta escrita en el portal.');
     if (x.v || o.v) return es('tel', 'Solo vio el teléfono', 'No dejó ninguna consulta escrita.');
-    return sabe ? es('no', 'No dejó ningún mensaje') : es('nd', 'No sabemos qué consultó', 'Acá no figura si dejó un mensaje. Fijate en Tokko.');
+    /* sin el detalle, en las primeras horas todavía puede llegar; después ya no: en la bandeja de Tokko no hay nada de esa persona */
+    return sabe ? es('no', 'No dejó ningún mensaje') : vieja ? es('nd', 'No figura ningún mensaje', 'El portal no mandó nada escrito.') : es('nd', 'Falta el detalle', 'Lo que escribió todavía no llegó. Se completa solo.');
   }
   /* <<< */
   /* en la pantalla: qué hizo y, si escribió, sus palabras. Los llamados de la oficina tienen lo suyo (10_mas.js) */
@@ -141,9 +142,9 @@
       var m = r.id && MI[r.id], E = r.evs; if (m) r.mi = m;
       /* sin el detalle, si volvió a consultar no se sabe qué hizo esta última vez: las marcas de Tokko son de todas juntas */
       /* ojo: en estas filas «m» es el mail del contacto, no un mensaje */
-      if (!E) { r.que = consQue(r.volvio ? {} : { w: r.w, v: r.v }, false); return; }
+      if (!E) { r.que = consQue(r.volvio ? {} : { w: r.w, v: r.v }, false, r.f < isoDia(0.5)); return; }
       delete r.evs; E.sort(function (a, b) { return a.f < b.f ? 1 : a.f > b.f ? -1 : 0; }); var u = r.sinD ? null : E[0], le = u ? consLee(u.m) : {};
-      r.que = u ? consQue({ m: u.m, w: u.wa, v: u.v }, true) : consQue({}, false); r.msg = r.que.t; r.w = u && (u.wa || le.w) ? 1 : 0; r.v = u && (u.v || le.v) ? 1 : 0;
+      r.que = u ? consQue({ m: u.m, w: u.wa, v: u.v }, true) : consQue({}, false, r.f < isoDia(0.5)); r.msg = r.que.t; r.w = u && (u.wa || le.w) ? 1 : 0; r.v = u && (u.v || le.v) ? 1 : 0;
       if (!r.msg) E.some(function (e) { return (r.msgA = consLee(e.m).t); });
     });
     rows.sort(function (a, b) { return a.f < b.f ? 1 : a.f > b.f ? -1 : 0; });
@@ -216,7 +217,7 @@
         tel ? el('a', { class: 'btn icon sm-btn', href: 'tel:' + tel, title: 'Llamar ' + x.t, 'aria-label': 'Llamar a ' + consNombre(x) }, icon('phone', 16)) : null,
         x.m && !aj ? el('a', { class: 'btn icon sm-btn', href: 'mailto:' + x.m + '?subject=' + encodeURIComponent('Tu consulta' + (x.d ? ' de ' + dirPub(x.d) : '')) + '&body=' + encodeURIComponent(consMsg(x)), title: x.m, 'aria-label': 'Mail a ' + consNombre(x) }, icon('mail', 16)) : null,
         consPuede(x) ? el('button', { type: 'button', class: 'btn icon sm-btn', title: (x.mi || {}).n ? 'Cambiar la nota' : 'Agregar una nota', 'aria-label': 'Nota sobre ' + consNombre(x), onclick: function () { consNota(x); } }, icon('edit', 16)) : null,
-        x.id ? el('a', { class: 'btn ghost sm-btn cs-tk', href: 'https://www.tokkobroker.com/contact/' + x.id + '/', target: '_blank', rel: 'noopener', title: 'Abrir el contacto en Tokko' }, 'Tokko', icon('ext', 13)) : null));
+        x.id && !window.ASE_MODE ? el('a', { class: 'btn ghost sm-btn cs-tk', href: 'https://www.tokkobroker.com/contact/' + x.id + '/', target: '_blank', rel: 'noopener', title: 'Abrir el contacto en Tokko' }, 'Tokko', icon('ext', 13)) : null));
   }
   var gC = { dias: 30, ase: '', por: '', q: '', prop: '', n: 30 };
   function barrasSem(rows, n) {

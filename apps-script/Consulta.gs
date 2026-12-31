@@ -21,14 +21,15 @@
     if (m.replace(/\W/g, '').length > 1) o.t = m; return o;
   }
   /* cómo se cuenta. x: { m: mensaje, w: tocó WhatsApp, v: vio el teléfono } · sabe: si se pudo leer el mensaje en Tokko. Cuando no se sabe, lo dice: nunca se supone */
-  function consQue(x, sabe) {
+  function consQue(x, sabe, vieja) {
     var o = consLee(x.m), r = { k: '', l: '', s: '', t: o.t, b: o.b }; function es(k, l, s) { r.k = k; r.l = l; r.s = s || ''; return r; }
     if (o.t) return es('txt', 'Dejó una consulta');
     if (o.std) return es('std', { c: 'Pidió que se comuniquen', w: 'Pidió información por WhatsApp', i: 'Pidió más información' }[o.std], 'Es el texto automático del portal: no escribió una pregunta.');
-    if (o.corte) return es('nd', 'El mensaje no llegó completo', 'Miralo en Tokko.');
+    if (o.corte) return es('nd', 'El mensaje llegó cortado', 'El portal no mandó el resto.');
     if (o.w) x = { w: 1, v: x.v };
     if (x.w && x.v && !o.v) return es('wa', 'Vio el teléfono y tocó WhatsApp', 'No figura ninguna consulta escrita.');
     if (x.w && !o.v) return es('wa', 'Tocó el botón de WhatsApp', 'No dejó ninguna consulta escrita en el portal.');
     if (x.v || o.v) return es('tel', 'Solo vio el teléfono', 'No dejó ninguna consulta escrita.');
-    return sabe ? es('no', 'No dejó ningún mensaje') : es('nd', 'No sabemos qué consultó', 'Acá no figura si dejó un mensaje. Fijate en Tokko.');
+    /* sin el detalle, en las primeras horas todavía puede llegar; después ya no: en la bandeja de Tokko no hay nada de esa persona */
+    return sabe ? es('no', 'No dejó ningún mensaje') : vieja ? es('nd', 'No figura ningún mensaje', 'El portal no mandó nada escrito.') : es('nd', 'Falta el detalle', 'Lo que escribió todavía no llegó. Se completa solo.');
   }

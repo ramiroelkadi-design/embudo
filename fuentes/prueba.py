@@ -49,6 +49,9 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-31mcons', t: 'Consultas: lo que escribió cada persona, sin entrar a Tokko', items: [
+    ['El mensaje, en la plataforma', 'Llega solo, en un minuto o dos. Si no escribió nada, también lo dice.'],
+    ['Se completaron las que faltaban', 'Desde el 20 de diciembre los mensajes no llegaban. Ya están.']] },
     { id: '2026-12-31lmisops', t: 'Mis operaciones, más corta y más clara', items: [
     ['Las que están en curso', 'Vienen plegadas: días para la firma, por dónde va, qué hacer ahora y cuánto se cobra. Un toque abre la tarjeta entera.'],
     ['Las que ya se firmaron', 'Ventas y alquileres por separado, con los doce meses. Se toca un mes o un tipo para ver solo eso, y cada operación para ver la cuenta.'],

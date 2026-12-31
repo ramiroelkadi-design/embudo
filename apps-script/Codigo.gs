@@ -475,7 +475,8 @@ function sincronizarTokko() {
   try { rbPublica_(); rbTrabaja_(); rbDatos_(); } catch (e) { console.error(e); }   // por si algo aprobado no quedó anotado en la cola
   if (est && Date.now() - t0 < 60000) try { autLeeTk_(); } catch (e) { console.error(e); }   // con las estadísticas del día ya hechas
   if (Date.now() - t0 < 60000) try { motLeeTk_(); } catch (e) { console.error(e); }
-  if (Date.now() - t0 < 90000) try { rbMiraPortales_(); } catch (e) { console.error(e); }
+  if (Date.now() - t0 < 90000) try { rbPonerse_(); } catch (e) { console.error(e); }
+  if (Date.now() - t0 < 150000) try { pubPasada_(); } catch (e) { console.error(e); }
 }
 function sincronizarTokko_() {
   var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim();
@@ -757,6 +758,7 @@ function consultasNuevas() {
   } catch (e) { console.warn('Consultas al instante: ' + e.message); }
   finally { c.put(kg, String(gasto + Date.now() - t0 + 200), 21600); }
   if (cola) colaHace_(cola);
+  try { rbFalta_(); } catch (e) { console.warn('Detalle de consultas: ' + e.message); }
   try { avMinuto_(); } catch (e) { console.warn('Avisos: ' + e.message); }
 }
 function consultasMinuto_(r, key, c, ya) {

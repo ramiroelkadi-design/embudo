@@ -72,7 +72,7 @@ function rbEntra_() {
 function rbYo_() { var x = rbPide_('/api3/users/me'); if (x.cod !== 200 || rbAfuera_(x)) return null; try { return JSON.parse(x.r.getContentText()).user_data || null; } catch (e) { return null; } }
 
 /* ---------- lecturas: lista cerrada ---------- */
-var LEER_ = [/^\/portals\/api\/v1\/publication\/\?portal_id=\d+&limit=\d+&offset=\d+$/, /^\/portals\/\d+\/publication\/\d+\/stats_detail\/$/, /^\/marketing\/webcontact\/(assigned|new)\/\?$/, /^\/marketing\/more_webcontact_(assigned|new)\/\?last_id=\d+$/, /^\/search\/\?searchword=[^&]+$/, /^\/(user|branch)\/list_json\?default=0$/, /^\/multiuploader\/property\/\d+\/photo\/list$/, /^\/property\/\d+\/$/, /^\/properties\/pre_search\/\?order_by=-?(id|price)&page=\d{1,3}&data=[^&]+$/, /^\/multiuploader\/main\/\d+\/\?type=files&get_files=true$/];
+var LEER_ = [/^\/portals\/api\/v1\/publication\/\?portal_id=\d+&limit=\d+&offset=\d+$/, /^\/portals\/\d+\/publication\/\d+\/stats_detail\/$/, /^\/marketing\/webcontact\/(assigned|new)\/\?(branches=%5B(\d|%2C)*%5D&teams=%5B%5D)?$/, /^\/marketing\/more_webcontact_(assigned|new)\/\?last_id=\d+(&branches=%5B(\d|%2C)*%5D&teams=%5B%5D)?$/, /^\/user\/get_user_branches_config$/, /^\/portals\/api\/v1\/publication\/\?property_id=\d+&limit=\d+&offset=\d+$/, /^\/search\/\?searchword=[^&]+$/, /^\/(user|branch)\/list_json\?default=0$/, /^\/multiuploader\/property\/\d+\/photo\/list$/, /^\/property\/\d+\/$/, /^\/properties\/pre_search\/\?order_by=-?(id|price)&page=\d{1,3}&data=[^&]+$/, /^\/multiuploader\/main\/\d+\/\?type=files&get_files=true$/];
 function rbLee_(u, json) {
   if (!LEER_.some(function (r) { return r.test(u); })) throw rbErr_('Consulta no permitida.', 'candado');
   for (var i = 0; ; i++) {
@@ -389,7 +389,7 @@ function colaBorra_(L) { if (L.length) pedir_(base_().replace(/\/documents\/$/, 
 function colaHace_(r) {
   var L = []; try { L = JSON.parse(r.getContentText()).filter(function (x) { return x.document; }).map(function (x) { var o = doc_(x.document); o._doc = x.document.name; return o; }); } catch (e) { return; } if (!L.length) return;   // ojo: «id» es de lo que hay que mirar, no del pedido
   colaBorra_(L); /* primero se sacan: si algo falla, no se repite todos los minutos */ var tk = false;
-  L.forEach(function (x) { try { if (x.k === 'cred') rbConecta_(x); else if (x.k === 'tk') tk = true; else if (x.k === 'push') pushCola_(x); else if (x.k === 'avd') CacheService.getScriptCache().remove('avDisp'); else if (x.k === 'apr' || x.k === 'rsv' || x.k === 'ret' || x.k === 'des') avPedido_(x); else if (x.k === 'leg') legDrive_(x.id); else if (x.k === 'vis') agVisita_(x.id); } catch (e) { console.warn('Cola ' + x.k + ': ' + e.message); } });
+  L.forEach(function (x) { try { if (x.k === 'cred') rbConecta_(x); else if (x.k === 'tk') tk = true; else if (x.k === 'push') pushCola_(x); else if (x.k === 'avd') CacheService.getScriptCache().remove('avDisp'); else if (x.k === 'apr' || x.k === 'rsv' || x.k === 'ret' || x.k === 'des') avPedido_(x); else if (x.k === 'leg') legDrive_(x.id); else if (x.k === 'vis') agVisita_(x.id); else if (x.k === 'pub') pubPide_(x.id); } catch (e) { console.warn('Cola ' + x.k + ': ' + e.message); } });
   if (tk) rbTrabaja_();
 }
 /* el usuario que se escribió en la plataforma: se abre, se prueba y queda guardado acá */

@@ -14,7 +14,7 @@ let n = 0, mal = 0;
 async function debe(que, puede, hace) { const s = await hace(), ok = (s !== 403) === puede; n++; if (!ok) mal++; console.log((ok ? 'ok   ' : 'MAL  ') + (puede ? 'puede     ' : 'no puede  ') + que + (ok ? '' : '  (respondió ' + s + ')')); }
 
 // punto de partida, cargado como administrador
-const base = { 'accesos/ana@prueba.test': { asesorId: 'a1' }, 'accesos/beto@prueba.test': { asesorId: 'b1' }, 'tkfichas/100': { ase: 'a1', st: 2, j: '{}' }, 'tkfichas/101': { ase: 'a1', st: 4, j: '{}' }, 'tkfichas/102': { ase: 'a1', j: '{}' }, 'tkfichas/103': { ase: 'a1', st: 1, j: '{}' }, 'tkfichas/200': { ase: 'b1', st: 2, j: '{}' },
+const base = { 'accesos/ana@prueba.test': { asesorId: 'a1' }, 'accesos/beto@prueba.test': { asesorId: 'b1' }, 'publi/100': { ase: 'a1', j: '[]' }, 'publi/200': { ase: 'b1', j: '[]' }, 'captaciones/tk100': { ase: 'a1' }, 'captaciones/tk200': { ase: 'b1' }, 'tkfichas/100': { ase: 'a1', st: 2, j: '{}' }, 'tkfichas/101': { ase: 'a1', st: 4, j: '{}' }, 'tkfichas/102': { ase: 'a1', j: '{}' }, 'tkfichas/103': { ase: 'a1', st: 1, j: '{}' }, 'tkfichas/200': { ase: 'b1', st: 2, j: '{}' },
   'consultas/c1': { ase: 'a1', i: { x: '1' } }, 'reservas/r1': { ase: 'a1' }, 'cierres/z1': { x: 1 }, 'honorarios/2026': { x: 1 }, 'uso/a1_2026-12-22': { asesorId: 'a1', fecha: '2026-12-22' }, 'ajustes/gestion': { x: 1 }, 'captaciones/k1': { ase: 'a1' }, 'guardias/g1': { aseId: 'a1' } };
 const pon = async () => { for (const k in base) await poner('admin', k, base[k]); };
 await pon();
@@ -66,6 +66,8 @@ await debe('el asesor pide la lista de las de otro', false, () => lista('ana', '
 await debe('el asesor pide todas', false, () => lista('ana', 'cargas'));
 
 console.log('\n— Fichas y consultas de Tokko');
+await debe('el asesor lee los avisos de su propiedad', true, () => leer('ana', 'publi/100')); await debe('los de la de otro', false, () => leer('ana', 'publi/200')); await debe('no los escribe', false, () => poner('ana', 'publi/100', { ase: 'a1', j: '[1]' }));
+await debe('pide que se miren los de la suya', true, () => poner('ana', 'cola/pb1', { k: 'pub', id: 'tk100', t: 'x' })); await debe('no los de la de otro', false, () => poner('ana', 'cola/pb2', { k: 'pub', id: 'tk200', t: 'x' }));
 await debe('el asesor lee su ficha', true, () => leer('ana', 'tkfichas/100'));
 await debe('el asesor lee la de otro', false, () => leer('ana', 'tkfichas/200'));
 await debe('el asesor escribe su ficha', false, () => poner('ana', 'tkfichas/101', { ase: 'a1', st: 2 }));
