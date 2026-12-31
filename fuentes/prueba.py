@@ -49,6 +49,11 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-30zzalq', t: 'Los alquileres, en el histórico y para tasar', items: [
+    ['Tasación de alquiler', 'Al empezar una tasación se elige venta o alquiler. Compara con los contratos que cerró la oficina y con los avisos, y el informe sale con lo que se paga por mes.'],
+    ['Llevados a hoy', 'Los contratos en pesos de meses anteriores se actualizan con la inflación, así se pueden comparar con lo que se publica ahora.'],
+    ['Vendidos y alquilados', 'En Captaciones, ventas y alquileres por separado, con el valor por m² de cada uno.'],
+    ['La duración del contrato', 'Para saber cuánto se paga por mes hace falta: en Cierres → «Alquileres sin duración» se completan todos en una sola pantalla.']] },
     { id: '2026-12-30zuni', t: 'Las reservas y los cierres encuentran su captación', items: [
     ['Se unen solos', 'Aunque en Tokko la altura esté redondeada, el asesor ya no esté o la propiedad figure No disponible. Si algo no coincide, elegís cuál es en Cierres → «Ver».'],
     ['Lo que dice Tokko', 'Si al darla de baja se eligió «Nosotros vendimos/alquilamos», pasa a vendida o alquilada, también en el informe del mes, y avisa si falta cargar el cierre.']] },

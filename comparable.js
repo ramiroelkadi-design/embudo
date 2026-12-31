@@ -1,7 +1,7 @@
 /* Lo usa el favorito «★ Enviar a Juntos». Sale de bmMain (index.html): se cambia allá y se arma con armar.py */
 var juntosComp = function bmMain(B) {
     var d = document, VER = /^(?:ver|leer|mostrar)(?: la)? (?:más|mas)(?: (?:texto|info|informaci[oó]n|detalles?|descripci[oó]n|caracter[ií]sticas))?[ .…]*$|descripci[oó]n completa|^ver (?:la )?descripci[oó]n/;
-    var PR = /(US\$|U\$S|USD|u\$s)\s*[\d.]{4,}/i, PRG = /(US\$|U\$S|USD|u\$s)\s*[\d.]{4,}/gi;
+    var AL = /alquil/i.test(location.href + ' ' + d.title), PR = AL ? /(US\$|U\$S|USD|u\$s|\$)\s*\d[\d.]{2,}(?![\d.]|\s*(?:de\s+)?expensas)/i : /(US\$|U\$S|USD|u\$s)\s*[\d.]{4,}/i, PRG = new RegExp(PR.source, 'gi');
     var R = /https?:\/\/[^"'\s()<>\\,]+?\.(?:jpe?g|webp|png)(?:\?[^"'\s()<>\\,]*)?/gi;
     var box = d.getElementById('jg-bm') || d.createElement('div');
     box.id = 'jg-bm';

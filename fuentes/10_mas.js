@@ -136,14 +136,6 @@
 
   /* ===================== Alquileres: duración y vencimientos ===================== */
   function alqSinDur() { return cReal().filter(function (c) { return /alquiler/.test(c.operacion || '') && !/temp/i.test(c.operacion || '') && !alqVence(c) && c.fecha && haceD(c.fecha) < 1100 && !c.sinDur; }); }
-  function alqDurTodas() {
-    var L = alqSinDur().sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; });
-    showModal('¿De cuántos meses es cada contrato?', el('div', { class: 'vto-l' }, el('p', { class: 'sm', text: 'Con esto, 90 días antes de que venza le avisamos al asesor para renovar o volver a publicar. Se guarda solo.' }), L.map(function (c) {
-      var ok = el('span', { class: 'vto-ok', hidden: true }, icon('check', 15)), i = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'Meses', 'aria-label': 'Meses del contrato de ' + (c.direccion || ''), style: 'width:84px' }), B = [12, 24, 36].map(function (m) { return el('button', { type: 'button', class: 'chip', text: String(m), onclick: function () { g(m); } }); });
-      function g(m) { m = Math.round(+m); if (!(m > 0 && m < 121)) return; gUpd('cierres', c.id, { meses: m }); i.value = m; ok.hidden = false; B.forEach(function (b) { b.classList.toggle('on', +b.textContent === m); }); } i.addEventListener('change', function () { g(i.value); });
-      return el('div', { class: 'vto-r' }, el('div', {}, el('b', { text: dirCorta(c.direccion || 'Sin dirección') }), el('span', { class: 'sm', text: dmy(c.fecha) + ' · ' + cParts(c).map(function (x) { return aseName(x.id); }).join(' y ') })), el('div', { class: 'vto-c' }, B, i, el('button', { type: 'button', class: 'linkbtn', text: 'No aplica', onclick: function (ev) { gUpd('cierres', c.id, { sinDur: true }); ev.currentTarget.closest('.vto-r').remove(); } }), ok));
-    })), [el('button', { type: 'button', class: 'btn primary', text: 'Listo', onclick: function () { closeModal(true); } })]).then(function () { gRenderView(); });
-  }
   function alqVer(L) {
     showModal('Alquileres que vencen', el('div', { class: 'cs-list' }, L.sort(function (a, b) { return a.d - b.d; }).map(function (x) { var a = cParts(x.c)[0], as = a && gGet('asesores', a.id), wa = as && waLink(as.tel, 'Hola ' + pri(aseFull(as)) + ', el ' + dmy(alqVence(x.c)) + ' vence el alquiler de ' + dirCorta(x.c.direccion || '') + '. ¿Hablaste con el propietario para renovarlo o volver a publicarla?'); return el('div', { class: 'ofr-r' }, el('div', {}, el('b', { text: dirCorta(x.c.direccion || '') }), el('span', { class: 'sm', text: (x.d < 0 ? 'Venció ' + haceTx(-x.d) : 'Vence en ' + x.d + ' días, el ' + dmy(alqVence(x.c))) + (as ? ' · ' + aseFull(as) : '') })), wa ? el('a', { class: 'btn sm-btn', href: wa, target: '_blank', rel: 'noopener' }, icon('chat', 15), 'Avisarle') : null); })), [el('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: function () { closeModal(null); } })]);
   }

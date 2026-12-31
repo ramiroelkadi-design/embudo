@@ -2,7 +2,7 @@
   var CAP_TK = ['cons', 'est', 'carga'];
   function carPend() { return G.cargas.filter(function (c) { return !c.virt && (c.estado === 'revision' || c.estado === 'aprobada'); }).length; }
   function capTabsLista(nAct, nHist) {
-    return [['act', 'Publicadas', nAct], ['cons', 'Consultas', null], ['est', 'Estadísticas', null], ['carga', 'Cargar y cambiar', carPend() || null], ['hist', 'Historial', nHist], ['vend', 'Vendidos', null], ['m2', 'Valores por m²', null]].filter(function (t) { return t[0] !== 'carga' || canGestion(); });
+    return [['act', 'Publicadas', nAct], ['cons', 'Consultas', null], ['est', 'Estadísticas', null], ['carga', 'Cargar y cambiar', carPend() || null], ['hist', 'Historial', nHist], ['vend', 'Vendidos y alquilados', null], ['m2', 'Valores por m²', null]].filter(function (t) { return t[0] !== 'carga' || canGestion(); });
   }
   renderCap = (function (o) { return function (box) {
     var t = gF.capTab;

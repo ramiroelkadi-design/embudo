@@ -22,6 +22,8 @@
     if (!str(d.localidad)) F.push(['loc', 'la localidad']); F = F.concat(hisFaltaProp(propOf(d), hisAlq(d)));
     if (hisOtra(d) && !hisDirecto(d) && !hisInmob(d)) F.push(['inm', 'la inmobiliaria que la tenía']); return F;
   }
+  /* para guardar el cierre de un alquiler hace falta, además, la duración: con el total del contrato solo no se sabe cuánto se paga por mes */
+  function hisFaltaCie(d) { var F = hisFalta(d); if (d.operacion === 'alquiler' && !hisEsRes(d) && !d.sinDur && !(+d.meses > 0 || +d.duracion > 0)) F.push(['meses', 'la duración del contrato']); return F; }
   function hisLista(L) { L = L.map(function (x) { return typeof x === 'string' ? x : x[1]; }); return L.length > 1 ? L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1] : L[0] || ''; }
 
   /* ----- unirlo a nuestra captación ----- */
@@ -38,20 +40,20 @@
   /* ----- los controles, al guardar y al confirmar. Devuelven true si puede seguir ----- */
   function hisPasa(d, err) {
     var p = hisMatch(d), F; if (p) { hisPregunta(d, p); return false; }
-    F = hisFalta(d); if (F.length && !d.borrador) { hisMarca(F, true); err('No se puede guardar el cierre: ' + (F.length > 1 ? 'faltan ' : 'falta ') + hisLista(F) + '.'); return false; } return true;
+    F = hisFaltaCie(d); if (F.length && !d.borrador) { hisMarca(F, true); err('No se puede guardar el cierre: ' + (F.length > 1 ? 'faltan ' : 'falta ') + hisLista(F) + '.'); return false; } return true;
   }
   async function hisPregunta(d, p) {
     var g = gOpen, si = await confirmBox('¿Es esta captación?', hisCapTx(p) + '. Si es la misma, el cierre queda unido y toma de ahí los datos, las fotos y la ubicación.', 'Sí, es esa', false);
     if (gOpen !== g || !g || g.draft !== d) return; if (si) hisUne(d, p); else d.capNo = String(p.tid); saveNewCie();
   }
   function hisConfirma(d) {
-    var F = hisFalta(d); if (!F.length) return true;
+    var F = hisFaltaCie(d); if (!F.length) return true;
     hisMarca(F, true); toast('No se puede confirmar el cierre: ' + (F.length > 1 ? 'faltan ' : 'falta ') + hisLista(F) + '.', { kind: 'error' }); return false;
   }
   /* lo que se guarda: los datos completos, también los que venían de la captación, para que no dependan de que siga en Tokko */
   function hisFoto(o) { var pr = propOf(o), r = {}; Object.keys(pr).forEach(function (k) { if (pr[k] != null && pr[k] !== '') r[k] = pr[k]; }); return r; }
   /* pinta en rojo lo que falta y, si se pidió, va hasta el primero */
-  var HIS_L = { tipo: /^Tipo$/, amb: /^Ambientes/, m2c: /^m² cubiertos/, m2t: /^m² totales/, dir: /^(Dirección|Propiedad)$/, loc: /^Localidad/, inm: /^Inmobiliaria que la tenía/ };
+  var HIS_L = { tipo: /^Tipo$/, amb: /^Ambientes/, m2c: /^m² cubiertos/, m2t: /^m² totales/, dir: /^(Dirección|Propiedad)$/, loc: /^Localidad/, inm: /^Inmobiliaria que la tenía/, meses: /^Duración del contrato/ };
   function hisMarca(F, va) {
     var L = Array.prototype.slice.call(document.querySelectorAll('#gpBody .field')), P = null;
     F.forEach(function (x) { var f = L.filter(function (n) { var s = n.firstElementChild; return s && HIS_L[x[0]].test(s.textContent.trim()); })[0]; if (f) { f.classList.add('his-f'); if (!P) P = f; } });
@@ -72,7 +74,7 @@
   propSec = (function (o) { return function (d, set, isCie) {
     var s = o.apply(this, arguments); if (window.ASE_MODE) return s;
     try {
-      var pr = propOf(d), F = hisFalta(d), otra = hisOtra(d), k = hisTipo(pr.tipo), cp = capOf(d.tokko), nuevo = isCie && !d.id, m = hisMatch(d), h = s.querySelector('.g-sec-h');
+      var pr = propOf(d), F = isCie && (!d.id || d.borrador) ? hisFaltaCie(d) : hisFalta(d), otra = hisOtra(d), k = hisTipo(pr.tipo), cp = capOf(d.tokko), nuevo = isCie && !d.id, m = hisMatch(d), h = s.querySelector('.g-sec-h');
       function up(f) { set({ prop: Object.assign({}, d.prop || {}, f) }); }
       function campo(q, num, ph) { var i = el('input', { type: 'text', inputmode: num ? 'decimal' : null, value: pr[q] != null ? String(pr[q]).replace('.', num ? ',' : '.') : '', placeholder: ph || '', autocomplete: 'off' }); i.addEventListener('change', function () { var x = {}; x[q] = num ? numIn(i.value) : i.value.trim(); up(x); }); return i; }
       var foto = (pr.fotos || []).length || pr.url || (cp && (cp.foto || (cp.fotos || []).length)), B;
@@ -100,13 +102,14 @@
   }; })(openCie);
 
   /* ----- las fotos que sube la oficina (tasfotos) -----
-     Las leen los asesores solo si están elegidas para comparables (prop.fok) en un cierre de venta confirmado: ahí la foto lleva com: 1, que es lo que miran las
+     Las leen los asesores solo si están elegidas para comparables (prop.fok) en un cierre confirmado, de venta o de alquiler: ahí la foto lleva com: 1, que es lo que miran las
      reglas. Las que se suben en el cierre quedan elegidas; las que vienen de la reserva y las de antes, no, hasta que la oficina las marque. */
   function hisTf(pr) { return ((pr || {}).fotos || []).filter(function (f) { return /^tf:/.test(f); }); }
   function hisFok(pr) { var k = (pr || {}).fok || []; return hisTf(pr).filter(function (f) { return k.indexOf(f) >= 0; }); }
   function hisFotoVa(pr) { var k = hisFok(pr); return ((pr || {}).fotos || []).filter(function (f) { return !/^tf:/.test(f) || k.indexOf(f) >= 0; }); }
-  function hisFotoPend(c) { return hisAlq(c) || capOf(c.tokko) ? 0 : hisTf(c.prop).length - hisFok(c.prop).length; }
-  function hisFotoCom(c) { return c && !c.borrador && !hisAlq(c) ? hisFok(c.prop) : []; }
+  function hisTemp(c) { return /temp/i.test(c.operacion || ''); }
+  function hisFotoPend(c) { return hisTemp(c) || capOf(c.tokko) ? 0 : hisTf(c.prop).length - hisFok(c.prop).length; }
+  function hisFotoCom(c) { return c && !c.borrador && !hisTemp(c) ? hisFok(c.prop) : []; }
   function hisFotoDif(a, b) {
     var db = tfDb(); if (!db || window.ASE_MODE) return;
     function pon(L, v) { L.forEach(function (f) { db.collection('tasfotos').doc(f.slice(3)).update({ com: v }).catch(function (e) { console.warn(e); toast(v ? 'Una foto del cierre no se pudo mostrar a los asesores. Desmarcala y marcala de nuevo.' : 'Una foto del cierre no se pudo ocultar a los asesores. Marcala y desmarcala de nuevo.', { kind: 'error' }); }); }); }
@@ -116,7 +119,7 @@
   gSet = hisFotoMira(gSet); gUpd = hisFotoMira(gUpd); gDel = hisFotoMira(gDel);
   /* en la sección de la propiedad: cuáles se usan */
   function hisFotoSec(s, d, up) {
-    var pr = d.prop || {}, T = hisTf(pr), K = hisFok(pr), C = s.querySelectorAll('.ficha-f'); if (!T.length || !C.length || hisAlq(d)) return;
+    var pr = d.prop || {}, T = hisTf(pr), K = hisFok(pr), C = s.querySelectorAll('.ficha-f'); if (!T.length || !C.length || hisTemp(d)) return;
     (pr.fotos || []).forEach(function (f, i) {
       if (!C[i] || T.indexOf(f) < 0) return; var on = K.indexOf(f) >= 0;
       C[i].classList.add('his-fo'); C[i].append(el('button', { type: 'button', class: 'his-fb' + (on ? ' on' : ''), 'aria-pressed': String(on), title: on ? 'La ven los asesores y puede salir en el ACM. Tocá para que no.' : 'Hoy la ve solo la oficina. Tocá para usarla en las tasaciones.', text: on ? '✓ En el ACM' : 'Usar', onclick: function () { up({ fok: on ? K.filter(function (x) { return x !== f; }) : K.concat([f]) }); } }));
@@ -151,9 +154,7 @@
   /* ----- las vendidas llegan a la tasación con todo lo que se sabe ----- */
   /* Tokko separa los monoambientes de los departamentos; para comparar son lo mismo */
   function hisTasTipo(t) { return /^(monoambiente|loft)$/i.test(String(t || '').trim()) ? 'Departamento' : t; }
-  tasBaseItems = (function (o) { return function () {
-    var L = o.apply(this, arguments); if (aseLive()) return L;
-    L.forEach(function (c) {
+  function hisLlena(c) {
       if (c.src !== 'base-v') return;
       try {
         var id = String(c.key).slice(1), cie = c.key.charAt(0) === 'c' ? gGet('cierres', id) : null, p = cie ? capOf(cie.tokko) : gGet('captaciones', id), pr = cie ? propOf(cie) : {};
@@ -167,20 +168,20 @@
         }
         c.cap = hisOrigen(cie, p); if (c.cap.o === 'otra') c.publica = c.cap.inm; else if (c.cap.o === 'dir') c.publica = 'Dueño directo';
       } catch (e) { console.error(e); }
-    }); return L;
-  }; })(tasBaseItems);
+  }
+  tasBaseItems = (function (o) { return function () { var L = o.apply(this, arguments); if (!aseLive()) L.forEach(hisLlena); return L; }; })(tasBaseItems);
   /* en los ya sumados: el origen se busca en la base de hoy, así también lo muestran los de antes */
   var HIS_C = { t: 0, m: {} };
-  function hisDeComp(c) { if (c.src !== 'base-v' || !c.key) return null; if (Date.now() - HIS_C.t > 1500) { HIS_C = { t: Date.now(), m: {} }; tasBaseItems().forEach(function (x) { if (x.cap) HIS_C.m[x.key] = x.cap; }); } return HIS_C.m[c.key] || c.cap || null; }
+  function hisDeComp(c) { if (c.src !== 'base-v' || !c.key) return null; if (Date.now() - HIS_C.t > 1500) { HIS_C = { t: Date.now(), m: {} }; tasBaseItems().concat(alqBaseItems()).forEach(function (x) { if (x.cap) HIS_C.m[x.key] = x.cap; }); } return HIS_C.m[c.key] || c.cap || null; }
   /* una fila de «Sugeridos de nuestra base» */
   function tasCandFila(t, c, cf) {
-    var u = compUSD(c), h = m2Hom(c.m2c, c.m2t, cf.coef), v = c.src === 'base-v', F = [], n1 = function (x) { return String(x).replace('.', ','); };
-    if (!compDir(c)) F.push('el domicilio'); F = F.concat(hisFaltaProp(c, false).map(function (x) { return x[1]; }));
+    var u = compUSD(c, cf), h = m2Hom(c.m2c, c.m2t, cf.coef), v = c.src === 'base-v', A = cf.alq, F = [], n1 = function (x) { return String(x).replace('.', ','); };
+    if (!compDir(c)) F.push('el domicilio'); F = F.concat(hisFaltaProp(c, !!A).map(function (x) { return x[1]; }));
     var D = [c.loc, c.tipo, c.amb ? c.amb + ' amb.' : '', c.dorm ? c.dorm + ' dorm.' : '', c.banos ? c.banos + (+c.banos === 1 ? ' baño' : ' baños') : '', c.m2c ? n1(c.m2c) + ' m² cub.' : '', c.m2t && +c.m2t !== +c.m2c ? n1(c.m2t) + ' m² tot.' : '', c.antig != null && c.antig !== '' ? (+c.antig ? c.antig + ' años' : 'a estrenar') : '', c.km != null ? 'a ' + c.km.toFixed(1).replace('.', ',') + ' km' : ''].filter(Boolean).join(' · ');
     return el('div', { class: 'tas-cand' }, (c.fotos || [])[0] ? fotoImg(c.fotos[0], 'tas-cimg') : el('span', { class: 'tas-cimg ph' }, icon('home', 18)),
-      el('span', { class: 'tas-cmain his-c' }, el('b', { text: compNom(c) }), el('span', { class: 'his-l' }, el('span', { class: 'tag ' + (v ? 'ok' : 'soon'), text: v ? 'Vendida' : 'Publicada' }), F.length ? el('span', { class: 'tag warn', text: (F.length > 1 ? 'Faltan ' : 'Falta ') + hisLista(F) }) : null),
+      el('span', { class: 'tas-cmain his-c' }, el('b', { text: compNom(c) }), el('span', { class: 'his-l' }, el('span', { class: 'tag ' + (v ? 'ok' : 'soon'), text: v ? (A ? 'Alquilada' : 'Vendida') : 'Publicada' }), F.length ? el('span', { class: 'tag warn', text: (F.length > 1 ? 'Faltan ' : 'Falta ') + hisLista(F) }) : null),
         el('span', { class: 'sm', text: D }), c.nota ? el('span', { class: 'sm', text: c.nota }) : null, v ? hisLinea(c.cap) : null, c.url ? el('a', { class: 'sm', href: c.url, target: '_blank', rel: 'noopener', text: 'Ver el aviso' }) : null),
-      el('span', { class: 'tas-cp' }, el('b', { text: u ? usdK(u) : '–' }), el('span', { class: 'sm', text: u && h ? usd(u / h) + '/m²' : '' })),
+      el('span', { class: 'tas-cp' }, el('b', { text: u ? (A ? money(u, cf.mon) : usdK(u)) : '–' }), el('span', { class: 'sm', text: u && h ? tasM2(cf, u / h) + '/m²' : '' })),
       el('button', { type: 'button', class: 'btn sm-btn', text: 'Agregar', onclick: function () { tasAdd(t, [c]); } }));
   }
 
