@@ -45,8 +45,14 @@
     ['building', 'Todo junto', 'Las de la oficina, la Red Coldwell, la Red Tokko y Zonaprop, en una sola búsqueda.'],
     ['send', 'Se las mandás en un toque', 'Elegís las que le sirven y se arma el mensaje, con el link de cada ficha a tu nombre.'],
     ['user', 'Queda anotado', 'En Oportunidades ves cuáles le mandaste a cada uno. Desde su ficha, la búsqueda arranca con lo que quiere.']] };
+  var NOV_OPE = { id: 'ope1', t: 'Tus operaciones, hasta la firma', items: [
+    ['flag', 'Por dónde va cada una', 'De la reserva a la firma: cuántos días faltan, qué falta y cuánto cobrás.'],
+    ['check', 'Se marca con un toque', 'Refuerzo, informes, garantía, escribanía: tocás el círculo y queda listo. La oficina lo ve al momento.'],
+    ['send', 'Contarle al cliente', 'El mensaje sale armado con lo que ya está y lo que falta. Vos lo leés y lo mandás.'],
+    ['chat', 'Todo con la oficina, ahí mismo', 'Avisás que la aceptaron, que cambió la fecha o que se firmó, y lo demás se anota en la operación.']] };
   function novAse() {
     var M = window.ASE_MODE, F = document.activeElement; if (!M || M.preview || !aseLive() || document.querySelector('dialog[open]') || !gOpen || gOpen.tab !== 'resumen' || (F && /^(INPUT|TEXTAREA|SELECT)$/.test(F.tagName))) return; /* a quien ya está en otra cosa no se lo interrumpe: se muestra la próxima vez */ if (lsGet('juntos-novase') !== NOV_ASE.id) { lsSet('juntos-novase', NOV_ASE.id); novMira(NOV_ASE); return; }
+    if (lsGet('juntos-novope') !== NOV_OPE.id && G.reservas.some(oprViva)) { lsSet('juntos-novope', NOV_OPE.id); novMira(NOV_OPE, 'Verlas', diaIr('ops')); return; }
     if (lsGet('juntos-novbus') !== NOV_BUS.id) { lsSet('juntos-novbus', NOV_BUS.id); novMira(NOV_BUS, 'Probarlo', diaIr('bus')); return; }
     if (lsGet('juntos-novcap') !== NOV_CAP.id && (M.portal && M.portal.cap || []).some(function (p) { return p.estado !== 'baja'; })) { lsSet('juntos-novcap', NOV_CAP.id); novMira(NOV_CAP, 'Verlas', diaIr('cap')); return; }
     if (lsGet('juntos-novpln') !== NOV_PLN.id) { lsSet('juntos-novpln', NOV_PLN.id); novMira(NOV_PLN, 'Armar mi plan', diaIr('neg', 'pla')); return; }

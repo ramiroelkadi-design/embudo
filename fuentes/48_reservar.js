@@ -126,7 +126,7 @@
   function rsvCarga(p) {
     var u = rsvPend(p), x = (u && u.d) || {}, aid = capAse(p) || ''; closePanels(); setView('res'); openRes(null); var d = gOpen.draft, L = { v: { nos: true, ase: aid, pct: +gConf.pctVend, inmob: '' }, c: x.c === 'yo' ? { nos: true, ase: aid, pct: +gConf.pctComp, inmob: '', pctOtra: null } : x.c === 'otra' ? { nos: false, ase: '', pct: +gConf.pctComp, inmob: '', pctOtra: null } : { nos: true, ase: '', pct: +gConf.pctComp, inmob: '', pctOtra: null } };
     Object.assign(d, capFill(d, p, aid), { lados: L, asesorIds: rAseIds(L), punta: puntaDe(L), capAse: aid }); if (x.op) d.operacion = x.op === 'a' ? 'alquiler' : 'venta';
-    if (x.op === 'a' && !x.p) { var al = edOpsDe(p).a; d.precio = al.p; d.precioMon = al.m; } if (d.operacion === 'alquiler') { d.alqMes = x.p || d.precio; d.precio = null; } else if (x.p) d.precio = x.p; if (x.p) d.precioMon = x.m || d.precioMon; if (u) { d.fecha = dayStr(new Date(u.t)); if (u.x) d.notas = u.x; } gFill();
+    if (x.op === 'a' && !x.p) { var al = edOpsDe(p).a; d.precio = al.p; d.precioMon = al.m; } if (d.operacion === 'alquiler') { d.alqMes = x.p || d.precio || d.alqMes; d.precio = null; } else if (x.p) d.precio = x.p; if (x.p) d.precioMon = x.m || d.precioMon; if (u) { d.fecha = dayStr(new Date(u.t)); if (u.x) d.notas = u.x; } gFill();
   }
 
   /* ----- cómo está en Tokko, arriba de la reserva ----- */

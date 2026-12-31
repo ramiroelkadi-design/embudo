@@ -49,6 +49,13 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-31ioper', t: 'Las operaciones en curso, hasta la firma', items: [
+    ['Una tarjeta por reserva', 'En el portal del asesor, en «Mis operaciones»: por dónde va, cuántos días faltan, cuánto cobra y qué conviene hacer ahora. Reemplaza a la planilla con desplegables.'],
+    ['Se marca con un toque', 'Venta y alquiler llevan cada uno lo suyo. Lo mismo está adentro de cada reserva: lo que marca uno lo ve el otro.'],
+    ['El asesor avisa y vos resolvés', 'Que la aceptaron, que se firmó, que cambió la fecha o que se cayó: te aparece en Inicio con el botón para resolverlo.'],
+    ['Notas de los dos lados', 'Lo que anota el asesor llega a la campanita, y lo que anotás vos, a sus Avisos.'],
+    ['Para su cliente', 'Tiene un mensaje armado con lo que ya está y lo que falta. Lo manda él, desde su WhatsApp.'],
+    ['Cargar una reserva', 'Las captaciones que ya no están publicadas aparecen también al escribir la dirección. En los alquileres, el precio publicado va al alquiler por mes.']] },
     { id: '2026-12-31hcompite', t: 'Informe al propietario: la competencia se busca ahí mismo', items: [
     ['Busca sola', 'En «PDF detallado» → «Con quién compite», al tocar «Elegir» trae las parecidas que están publicadas en la zona: Red Tokko, Red Coldwell y Zonaprop.'],
     ['Se suman con un toque', 'Van al PDF con la foto, el precio y el link al aviso. Entran hasta nueve.'],
