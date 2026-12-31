@@ -56,7 +56,7 @@ function rbExactas_(V, ix) {
     for (var k = 0, last = 0; k < (tope ? 12 : 3); k++) {
       var H = rbLee_(k ? '/marketing/more_webcontact_' + cola + '/?last_id=' + last : '/marketing/webcontact/' + cola + '/?'), N = nodos_(arbol_(H), function (n) { return /^webcontact_container_\d+$/.test(n.a.id || ''); }), min = 0, nue = 0, bien = 0, alto = 0;
       N.forEach(function (n) { var w = +/(\d+)$/.exec(n.a.id)[1], o = rbConsulta_(n); if (!min || w < min) min = w; if (w > alto) alto = w; if (o) bien++; if (o && w > tope) { if (!out[w]) nue++; out[w] = o; if (w > max) max = w; } });
-      (An.q[cola] = An.q[cola] || []).push([H.length, N.length, bien, nue, min, alto]); if (!k && !N.length) An.f = rbForma_(H);
+      (An.q[cola] = An.q[cola] || []).push([H.length, N.length, bien, nue, min, alto]);
       if (N.length < 20 || !min || (last && min >= last) || !nue) break; last = min;
     }
   });
@@ -68,9 +68,8 @@ function rbExactas_(V, ix) {
   if (W.length) pedir_(base_().replace(/\/documents\/$/, '/documents:commit'), { method: 'post', payload: JSON.stringify({ writes: W }) }); if (max > (+pr.getProperty('exMax') || 0)) pr.setProperty('exMax', String(max));
   An.max = max; An.n = L.length; An.m = L.filter(function (x) { return x.m; }).length; An.c = L.filter(function (x) { return x.c; }).length; An.v = L.filter(function (x) { return x.c && V[x.c]; }).length; rbAnda_('con', An); return out;
 }
-/* cómo viene cada lectura, en números, para mostrarlo al lado de la cuenta conectada (tkdatos/anda). De una pantalla que cambió se anotan solo los nombres de sus partes, nunca lo que dice */
+/* cómo viene cada lectura, en números, para mostrarlo al lado de la cuenta conectada (tkdatos/anda). */
 function rbAnda_(k, o) { try { pedir_(base_() + 'tkdatos/anda?updateMask.fieldPaths=' + k, { method: 'patch', payload: JSON.stringify({ fields: Object.assign({}, { [k]: { stringValue: JSON.stringify(o).slice(0, 60000) } }) }) }); } catch (e) { console.warn('Estado de la lectura: ' + e.message); } }
-function rbForma_(h) { var S = {}, re = /<([a-z0-9]+)([^>]*)>/gi, m, k; while ((m = re.exec(h))) { var i = /\bid\s*=\s*["']([^"']+)/.exec(m[2]), c = /\bclass\s*=\s*["']([^"']+)/.exec(m[2]); k = m[1] + (i ? '#' + i[1] : '') + (c ? '.' + c[1].trim().replace(/\s+/g, '.') : ''); k = k.replace(/\d+/g, 'N').slice(0, 90); S[k] = (S[k] || 0) + 1; } return Object.keys(S).sort(function (a, b) { return S[b] - S[a]; }).slice(0, 120).map(function (x) { return x + '×' + S[x]; }); }
 function rbSesion_(ms) { if (!rbPr_().getProperty('rbCred') || rbPr_().getProperty('rbMal')) return false; RB.ini = Date.now(); RB.fin = RB.ini + ms; RB.entro = 0; RB.leve = 1; return true; }
 /* con cada tanda de consultas nuevas: por qué propiedad es cada una y qué dice el mensaje (sale en el aviso al celular) */
 function rbDetalle_(L, V, ix) {

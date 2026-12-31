@@ -49,6 +49,10 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-31lmisops', t: 'Mis operaciones, más corta y más clara', items: [
+    ['Las que están en curso', 'Vienen plegadas: días para la firma, por dónde va, qué hacer ahora y cuánto se cobra. Un toque abre la tarjeta entera.'],
+    ['Las que ya se firmaron', 'Ventas y alquileres por separado, con los doce meses. Se toca un mes o un tipo para ver solo eso, y cada operación para ver la cuenta.'],
+    ['La planilla sigue estando', 'Con todas las columnas, y ahora se ordena tocando el título de cada una. La oficina la ve en la ficha del asesor.']] },
     { id: '2026-12-31kpend', t: 'Cierres: lo que falta se pide desde diciembre de 2026', items: [
     ['De noviembre para atrás, nada', 'BlueSoft, fecha de firma, fecha de reserva, datos de la propiedad y duración del contrato ya no se piden. No figuran en los avisos ni en Inicio.'],
     ['Falta liquidar', 'Muestra los de todos los meses, también cuando cambia el año.']] },
