@@ -106,7 +106,7 @@
   function uniUnidasRes() { return G.reservas.filter(function (r) { return r.uni && r.tokko && r.tokko.id != null; }).sort(function (x, y) { return String(x.uni.t) < String(y.uni.t) ? 1 : -1; }); }
   /* en Tokko dice que la vendimos o alquilamos nosotros y acá no hay ni cierre ni reserva: falta cargarla */
   /* alguien eligió acá «Vendida por nosotros» o «Alquilada por nosotros», en el último año */
-  function uniMano(p) { return /^(vendida|alquilada)$/.test(p.resultado || '') && p.baja && !capAprox(p) && !capAntes(p) && uniDias(todayStr(), p.baja) <= 365; }
+  function uniMano(p) { return /^(vendida|alquilada)$/.test(p.resultado || '') && p.baja && !capAprox(p) && uniDias(todayStr(), p.baja) <= 365; }
   function uniFaltan() {
     return mientras('unifaltan', function () {
       if (!uniListo() || !(UNI.ok & 2)) return []; var D = {}; traMira().duda.concat(uniMiraRes().duda).forEach(function (x) { x.L.forEach(function (y) { D[y.p.id] = 1; }); }); traMira().si.concat(uniMiraRes().si).forEach(function (x) { D[x.p.id] = 1; });
@@ -141,10 +141,21 @@
     if (c.uni) gUpd('cierres', c.id, { uni: null }); if (v && v.cierre && v.cierre.id === c.id) gUpd('captaciones', v.id, { cierre: null, resultado: (a.uni && a.uni.r) || null }); if (n) capOnCierre(c.id, gGet('cierres', c.id) || c);
   }
   function cieRenombra(id, de, a) { if (!str(de) || !str(a) || de === a) return; G.movimientos.forEach(function (m) { var t = String(m.detalle || ''); if (m.cierreId === id && t.indexOf(de) >= 0) gUpd('movimientos', m.id, { detalle: t.split(de).join(a) }); }); }
+  function resSuelta(a, tx) { gUpd('reservas', a.id, { cierreId: null, cerradaEl: '', reabiertaT: new Date().toISOString(), estado: a.estado !== 'cerrada' ? a.estado : a.estadoPrev && a.estadoPrev !== 'cerrada' ? a.estadoPrev : 'aceptada', historial: gLog(a, tx) }); }
   function cieReserva(id, va, vn) {   /* va: la reserva que tenía; vn: la que se eligió */
     var c = gGet('cierres', id), a = va && va !== vn && gGet('reservas', va), b = vn && va !== vn && gGet('reservas', vn); if (!c || window.ASE_MODE) return;
     if (b) gUpd('reservas', b.id, c.borrador ? { cierreId: id } : { cierreId: id, estado: 'cerrada', estadoPrev: b.estado || 'aceptada', cerradaEl: c.fecha || todayStr(), historial: gLog(b, 'Pasó a cierre (firma ' + dmy(c.fecha) + ')') });
     if (!a || (a.cierreId && a.cierreId !== id)) return;
-    gUpd('reservas', a.id, { cierreId: null, cerradaEl: '', reabiertaT: new Date().toISOString(), estado: a.estado !== 'cerrada' ? a.estado : a.estadoPrev && a.estadoPrev !== 'cerrada' ? a.estadoPrev : 'aceptada', historial: gLog(a, 'Se separó del cierre de ' + (dirCorta(c.direccion || '') || 'otra propiedad')) });
+    resSuelta(a, 'Se separó del cierre de ' + (dirCorta(c.direccion || '') || 'otra propiedad'));
     toast('La reserva de ' + (dirCorta(a.propiedad || '') || 'esa propiedad') + ' volvió a estar aceptada.', { action: { label: 'Ver', fn: function () { openRes(a.id); } } });
   }
+  /* al borrar un cierre, su captación y su reserva quedan libres. Si se deshace, vuelven como estaban */
+  var CIE_BORR = {};
+  delRec = (function (o) { return async function (n, rec) {
+    var a = n === 'cierres' && rec && !window.ASE_MODE ? Object.assign({}, rec) : null, x = await o.apply(this, arguments); if (!a || gGet('cierres', a.id)) return x;
+    var p = capOf(a.tokko), r = a.reservaId && gGet('reservas', a.reservaId), b = CIE_BORR[a.id] = {};
+    if (p && p.cierre && p.cierre.id === a.id) { b.p = { id: p.id, f: { cierre: p.cierre, resultado: p.resultado || null } }; gUpd('captaciones', p.id, { cierre: null, resultado: (a.uni && a.uni.r) || null }); }
+    if (r && r.cierreId === a.id) { b.r = { id: r.id, f: { cierreId: a.id, estado: r.estado, cerradaEl: r.cerradaEl || '' } }; resSuelta(r, 'Se borró el cierre'); }
+    render(); return x;
+  }; })(delRec);
+  gSet = (function (o) { return function (n, id) { var y = o.apply(this, arguments), b = n === 'cierres' && CIE_BORR[id]; if (b) { delete CIE_BORR[id]; if (b.p) gUpd('captaciones', b.p.id, b.p.f); if (b.r) gUpd('reservas', b.r.id, b.r.f); } return y; }; })(gSet);
