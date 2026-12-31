@@ -1,5 +1,5 @@
   /* ===================== Lo que cobró y lo que viene, contra el objetivo =====================
-     Va arriba de todo en «Mis operaciones» y en la solapa «Planilla» de la oficina. Es un solo gráfico: hasta «Hoy», lo que ya se firmó; después, lo que está reservado, en el mes en que
+     Va arriba de todo en «Mis operaciones», en «Mi negocio» y, en la oficina, en las solapas «Planilla» y «Negocio y reunión» (y en la hoja que se imprime). Es un solo gráfico: hasta «Hoy», lo que ya se firmó; después, lo que está reservado, en el mes en que
      se calcula que se firma. El casillero es el objetivo: lo lleno es lo cobrado y lo rayado, lo reservado. Ventas y alquileres van siempre con su color. Tiene dos vistas:
        mes a mes    el objetivo del año repartido con los pesos de Ajustes. Estrella llena, cumplido; vacía, cubierto con lo reservado
        acumulado    lo mismo sumado desde enero: en qué porcentaje del año va, en cuál tendría que ir, y si un mes flojo se compensó con otros. En enero arranca de nuevo
@@ -87,8 +87,10 @@
   }
   /* de cada operación se va a su detalle, más abajo */
   function pryVer(x, a) {
-    var sel; if (x.k === 'c') { Object.assign(OPC, { a: a.id, y: +x.f.slice(0, 4), f: '', q: '', m: +x.f.slice(5, 7), ab: x.id, mas: 0 }); if (opcModo() === 'pl') { OPC.v = 'li'; lsSet('juntos-opc', 'li'); } var s = document.querySelector('.g-sec.mop'); if (s) s.replaceWith(opcSec(a, OPC.y)); sel = '.mop-r[data-o="' + x.id + '"]'; } else { oprAbre(x.o, true); sel = '.opr[data-opr="' + x.id + '"]'; }
-    setTimeout(function () { var n = document.querySelector(sel); if (!n) return; try { n.focus({ preventScroll: true }); } catch (e) {} n.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 60);
+    var s = document.querySelector('.g-sec.mop'), va = !s, ce = x.k === 'c', sel = ce ? '.mop-r[data-o="' + x.id + '"]' : '.opr[data-opr="' + x.id + '"]', U;
+    if (ce) { Object.assign(OPC, { a: a.id, y: +x.f.slice(0, 4), f: '', q: '', m: +x.f.slice(5, 7), ab: x.id, mas: 0 }); if (opcModo() === 'pl') { OPC.v = 'li'; lsSet('juntos-opc', 'li'); } } else { U = oprU(x.id); U.on = U.ver = true; }
+    if (va) { if (window.ASE_MODE) diaIr('ops')(); else { gOpen.tab = 'ops'; gOpen.sub = ''; gFill(); } } else if (ce) s.replaceWith(opcSec(a, OPC.y)); else oprAbre(x.o, true);
+    setTimeout(function () { var n = document.querySelector(sel); if (!n) return; try { n.focus({ preventScroll: true }); } catch (e) {} n.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, va ? 260 : 60);
   }
   function pryNav(T, m, pon, t) {
     var i = T.M.indexOf(m), ir = function (d, r) { var x = T.M[i + d]; return el('button', { type: 'button', class: 'pry-ir' + (d < 0 ? ' an' : ''), disabled: !x, 'aria-label': r, onclick: function () { pon(x.k); } }, icon('chev', 18)); };
@@ -147,11 +149,11 @@
     })), [el('button', { type: 'button', class: 'btn primary', text: 'Listo', onclick: function () { closeModal(true); } })]);
   }
 
-  /* ----- todo junto ----- */
-  function prySec(a) {
+  /* ----- todo junto. En «Mi negocio» y en la reunión lleva además el link al plan ----- */
+  function prySec(a, neg) {
     var T = pryTodo(a), M = window.ASE_MODE; if (!T.R.length && !T.M.some(function (m) { return m.b.t > 0 || (m.ob.b > 0 && a.activo !== false); })) return null; if (PRY.a !== a.id) Object.assign(PRY, { a: a.id, k: '', hv: '', t: 0 }); if (PRY.k && !T.M.some(function (m) { return m.k === PRY.k; })) PRY.k = '';
     if (M && aseLive()) try { plnTrae(a.id); } catch (e) { console.error('Gastos', e); }
-    var box = el('div', { class: 'pry' }), pv = el('div', { class: 'pry-v' }), pd = el('div', { class: 'pry-d' }), pan = el('div', { class: 'pry-p' }, pv, pd), sec = el('section', { class: 'g-sec pry-sec' }, box); sec.__a = a.id;
+    var box = el('div', { class: 'pry' }), pv = el('div', { class: 'pry-v' }), pd = el('div', { class: 'pry-d' }), pan = el('div', { class: 'pry-p' }, pv, pd), sec = el('section', { class: neg ? 'pry-sec' : 'g-sec pry-sec' }, box); sec.__a = a.id; sec.__neg = neg;
     /* el resumen queda siempre, guardando el lugar, y el mes se ve encima: así la tarjeta no cambia de alto al pasar por los meses */
     function panel() { var k = PRY.hv || PRY.k, m = k ? T.M.filter(function (x) { return x.k === k; })[0] : null; if (m) { pd.replaceChildren.apply(pd, pryV() === 'a' ? pryHasta(T, m, pryQ(), pon, cual) : pryUno(T, m, pryQ(), pon)); pd.scrollTop = 0; } pan.classList.toggle('uno', !!m); pan.classList.toggle('mira', !!PRY.hv && PRY.hv !== PRY.k); }
     function pon(k) { PRY.k = k; PRY.hv = ''; box.querySelectorAll('.pry-m').forEach(function (n) { var on = n.getAttribute('data-k') === k; n.classList.toggle('on', on); n.setAttribute('aria-pressed', String(on)); }); panel(); }
@@ -166,15 +168,32 @@
           el('div', { class: 'pry-q', role: 'group', 'aria-label': 'Qué se ve' }, [['m', 'Mes a mes'], ['a', 'Acumulado']].map(function (z) { var on = pryV() === z[0]; return el('button', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), text: z[1], onclick: function () { cual(z[0]); box.querySelector('.pry-q .on').focus({ preventScroll: true }); } }); }))),
         el('div', { class: 'pry-c' }, PRY.t ? pryTabla(T, q, ac) : pryGraf(T, q, ac, pon, mira),
           el('div', { class: 'pry-le' }, hay(function (m) { return m.b.cv || m.b.rv; }) ? ley('v', 'Ventas') : null, hay(function (m) { return m.b.ca || m.b.ra; }) ? ley('a', 'Alquileres') : null, hay(function (m) { return m.b.r; }) ? ley('r', 'Reservado') : null, hay(function (m) { return m.ob.b; }) ? ley('l', 'Objetivo') : null, hay(function (m) { return de(m).ok; }) ? el('span', {}, icon('star', 13), ac ? 'Al día' : 'Cumplido') : null, hay(function (m) { return de(m).cub; }) ? el('span', { class: 've' }, icon('star', 13), ac ? 'Al día con lo reservado' : 'Cubierto') : null, g ? ley('g', 'Tus gastos') : null),
-          el('p', { class: 'pry-pv' }, el('span', { text: 'Importes: ' + (q === 'b' ? 'comisiones.' : M ? 'lo que te queda.' : 'la parte del asesor.') }), link(q === 'b' ? (M ? 'Ver lo que me queda' : 'Ver la parte del asesor') : 'Verlos en comisiones', function () { PRY.q = q === 'b' ? 'n' : 'b'; lsSet('juntos-pry', PRY.q); }, 'q'), link(PRY.t ? 'Ver el gráfico' : 'Ver los números', function () { PRY.t = PRY.t ? 0 : 1; }, 't')),
-          pr ? el('p', { class: 'pry-pv' }, el('span', { text: pr.O.de === 'prop' ? 'Para ' + pr.y + ' se usa el objetivo que ' + (M ? 'propusiste' : 'propuso') + ', ' + usd(Math.round(pr.O.v)) + ' en comisiones. Falta que ' + (M ? 'lo confirme la oficina.' : 'lo confirmes.') : 'Para ' + pr.y + ' todavía no hay objetivo: se usa el de ' + (pr.y - 1) + '.' }), M ? pr.O.de === 'prop' || !aseLive() ? null : el('button', { type: 'button', class: 'pry-li', text: 'Armar mi plan ' + pr.y, onclick: diaIr('neg', 'pla') }) : canGestion() ? el('button', { type: 'button', class: 'pry-li', text: pr.O.de === 'prop' ? 'Verlo' : 'Definirlo', onclick: function () { plnAbre(a.id); } }) : null) : null), pan]);
+          el('p', { class: 'pry-pv' }, el('span', { text: 'Importes: ' + (q === 'b' ? 'comisiones.' : M ? 'lo que te queda.' : 'la parte del asesor.') }), link(q === 'b' ? (M ? 'Ver lo que me queda' : 'Ver la parte del asesor') : 'Verlos en comisiones', function () { PRY.q = q === 'b' ? 'n' : 'b'; lsSet('juntos-pry', PRY.q); }, 'q'), link(PRY.t ? 'Ver el gráfico' : 'Ver los números', function () { PRY.t = PRY.t ? 0 : 1; }, 't'), neg ? el('button', { type: 'button', class: 'pry-li', text: M ? 'Qué hacer para llegar' : 'Ver su plan', onclick: ngIr('pla') }) : null),
+          pr ? el('p', { class: 'pry-pv' }, el('span', { text: pr.O.de === 'prop' ? 'Para ' + pr.y + ' se usa el objetivo que ' + (M ? 'propusiste' : 'propuso') + ', ' + usd(Math.round(pr.O.v)) + ' en comisiones. Falta que ' + (M ? 'lo confirme la oficina.' : 'lo confirmes.') : 'Para ' + pr.y + ' todavía no hay objetivo: se usa el de ' + (pr.y - 1) + '.' }), M ? pr.O.de === 'prop' || !aseLive() ? null : el('button', { type: 'button', class: 'pry-li', text: 'Armar mi plan ' + pr.y, onclick: diaIr('neg', 'pla') }) : canGestion() ? el('button', { type: 'button', class: 'pry-li', text: pr.O.de === 'prop' ? 'Verlo' : 'Definirlo', onclick: function () { plnAbre(a.id); } }) : null)
+            : !hay(function (m) { return m.ob.b; }) ? el('p', { class: 'pry-pv' }, el('span', { text: M ? 'Todavía no tenés un objetivo. Sale de tus gastos y de lo que querés ahorrar.' : 'No tiene un objetivo cargado.' }), M ? aseLive() ? el('button', { type: 'button', class: 'pry-li', text: 'Armar mi plan', onclick: diaIr('neg', 'pla') }) : null : canGestion() ? el('button', { type: 'button', class: 'pry-li', text: 'Definirlo', onclick: function () { plnAbre(a.id); } }) : null) : null), pan]);
       pv.replaceChildren.apply(pv, ac ? pryAnio(T, q) : pryViene(T, q, pon)); panel(); PRY.ya[a.id + pryV()] = 1;
       if (PRY.t) requestAnimationFrame(function () { var t = box.querySelector('.pry-ta'), f = t && t.querySelector('.hoy'); if (f) t.scrollTop = Math.max(0, f.offsetTop - t.clientHeight + f.offsetHeight * 3); });
     }
     pinta(); return sec;
   }
-  function pryRepinta() { var n = document.querySelector('.pry-sec'), a = n && (gGet('asesores', n.__a) || ((window.ASE_MODE || {}).portal || {}).a); if (!a) return; try { var m = prySec(a); if (m) n.replaceWith(m); else n.remove(); } catch (e) { console.error('Lo que viene', e); } }
+  function pryRepinta() { var n = document.querySelector('.pry-sec'), a = n && (gGet('asesores', n.__a) || ((window.ASE_MODE || {}).portal || {}).a); if (!a) return; try { var m = prySec(a, n.__neg); if (m) n.replaceWith(m); else n.remove(); } catch (e) { console.error('Lo que viene', e); } }
   aseOps = (function (o) { return function (a) { var r = o.apply(this, arguments); try { var P = $('#gpBody .g-pane'), s = P && prySec(a); if (s) P.prepend(s); } catch (e) { console.error('Lo que viene', e); } return r; }; })(aseOps);
   /* cambia si se corre la firma de una operación o cuando llegan los gastos del asesor */
   oprPinta = (function (o) { return function () { var r = o.apply(this, arguments); pryRepinta(); return r; }; })(oprPinta);
   plnListo = (function (o) { return function () { var r = o.apply(this, arguments); if (gOpen && gOpen.tab === 'ops') pryRepinta(); return r; }; })(plnListo);
+
+  /* ----- en la hoja de la reunión: las dos vistas, una al lado de la otra, en comisiones. Devuelve cuánto ocupa ----- */
+  function pryHoja(doc, a, X, Y, W) {
+    var T = pryTodo(a), L = T.M, h = 30, w = (W - 8) / 2, c = w / L.length, VE = [31, 85, 208], AL = [26, 159, 181], cl = function (C) { return C.map(function (v) { return Math.round(v + (255 - v) * 0.62); }); }, letra = function (n, b, C) { doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(n); doc.setTextColor.apply(doc, C || [27, 36, 64]); }; if (!L.some(function (m) { return m.b.t || m.ob.b; })) return 0;
+    [0, 1].forEach(function (ac) {
+      var x0 = X + ac * (w + 8), de = function (m) { return ac ? m.ac : m; }, mo = Math.max.apply(null, L.map(function (m) { return de(m).ob.b; })), mt = Math.max.apply(null, L.map(function (m) { return de(m).b.t; })), mx = !ac && mo && mt > mo * 2.6 ? mo * 2.6 : Math.max(mo, mt, 1), ba = Y + 6 + h, al = function (v) { return Math.min(1, v / mx) * (h - 4); }; letra(9, 1); doc.text(ac ? 'Acumulado del a\u00f1o' : 'Mes a mes', x0, Y + 2.5);
+      L.forEach(function (m, i) {
+        var z = de(m).b, o = de(m).ob.b, x = x0 + i * c, y = ba; if (m.hoy) { doc.setFillColor(224, 231, 247); doc.rect(x, Y + 5, c, h + 5, 'F'); } if (o) { doc.setFillColor(238, 241, 248); doc.rect(x + c * 0.12, ba - al(o), c * 0.76, al(o), 'F'); }
+        var fa = z.t > mx ? mx / z.t : 1; [[z.cv, VE], [z.ca, AL], [z.rv, cl(VE)], [z.ra, cl(AL)]].forEach(function (s) { var g = al(s[0] * fa); if (s[0] > 0) { doc.setFillColor.apply(doc, s[1]); doc.rect(x + c * 0.24, y - g, c * 0.52, g, 'F'); y -= g; } }); if (o) { doc.setFillColor(27, 36, 64); doc.rect(x + c * 0.06, ba - al(o) - 0.25, c * 0.88, 0.5, 'F'); }
+        letra(6.5, m.hoy, m.hoy ? null : [110, 118, 140]); doc.text(MES3[m.i % 12].charAt(0), x + c / 2, ba + 3.2, { align: 'center' }); if (!i || m.i % 12 === 0) doc.text(String(m.y), x + c / 2, ba + 6, { align: 'center' });
+        if (ac && m.hoy && m.O.v) { letra(7, 1); doc.text(Math.round(m.ac.p * 100) + '%', x + c / 2, ba - al(z.t) - 1.2, { align: 'center' }); if (al(o) - al(z.t) > 5) { letra(6.5); doc.text(Math.round(m.ac.e * 100) + '%', x + c / 2, ba - al(o) - 1.2, { align: 'center' }); } }
+      }); doc.setDrawColor(170, 178, 198); doc.line(x0, ba, x0 + w, ba);
+    });
+    var lx = X, ly = Y + h + 16; [['Ventas', VE], ['Alquileres', AL], ['Reservado, m\u00e1s claro', cl(VE)], ['Objetivo', null]].forEach(function (l) { if (l[1]) { doc.setFillColor.apply(doc, l[1]); doc.rect(lx, ly - 2.2, 2.4, 2.4, 'F'); } else { doc.setFillColor(27, 36, 64); doc.rect(lx, ly - 1.2, 4, 0.5, 'F'); } letra(8, 0, [80, 88, 110]); doc.text(l[0], lx + (l[1] ? 3.6 : 5.2), ly); lx += doc.getTextWidth(l[0]) + 10; });
+    if (T.R.length) { letra(8, 0, [80, 88, 110]); doc.text('Para cobrar: ' + usd(Math.round(T.R.reduce(function (t, x) { return t + (x.b || 0); }, 0))) + ' en comisiones', X + W, ly, { align: 'right' }); } return h + 21;
+  }

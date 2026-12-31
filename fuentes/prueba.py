@@ -53,7 +53,8 @@ rep("var NOVEDADES = [","""var NOVEDADES = [
     ['El año en un solo gráfico', 'Cada mes contra su objetivo: lo que ya se firmó y lo que está reservado para los que vienen.'],
     ['El acumulado', 'En qué porcentaje del año va, en cuál tendría que ir, y si un mes flojo se compensó con otros.'],
     ['Los gastos del mes', 'El asesor que cargó sus gastos en «Mi plan» ve si lo que entra le alcanza. La oficina no los ve.'],
-    ['Las reservas sin fecha', 'Se les puede poner un mes aproximado para que entren en la cuenta.']] },
+    ['Las reservas sin fecha', 'Se les puede poner un mes aproximado para que entren en la cuenta.'],
+    ['También en la reunión con cada asesor', 'Está arriba de todo en «Negocio y reunión», en «Mi negocio» del asesor y en la hoja que se imprime.']] },
     { id: '2026-12-31nlinks', t: 'Captaciones: los links de todos los portales', items: [
     ['Cómo quedó en cada uno', 'Debajo de la dirección, «En 17 portales» abre Zonaprop, Argenprop, Mercado Libre y los demás. Si en uno no salió, dice por qué.'],
     ['Los links, para el propietario', 'Cuando se publica una propiedad, en Inicio aparece el mensaje escrito con los links. También sale en PDF.'],
