@@ -49,6 +49,11 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-31nlinks', t: 'Captaciones: los links de todos los portales', items: [
+    ['Cómo quedó en cada uno', 'Debajo de la dirección, «En 14 portales» abre Zonaprop, Argenprop, Mercado Libre y los demás. Si en uno no salió, dice por qué.'],
+    ['Los links, para el propietario', 'Cuando se publica una propiedad, en Inicio aparece el mensaje escrito con los links. También sale en PDF.'],
+    ['Cuántos días le quedan a la autorización', 'En cada tarjeta, para cuando el propietario pregunte. No va en su informe.'],
+    ['Si hace mucho que no pasa nada', 'Un cartelito naranja dice cuántos días lleva sin consultas ni visitas.']] },
     { id: '2026-12-31mcons', t: 'Consultas: lo que escribió cada persona, sin entrar a Tokko', items: [
     ['El mensaje, en la plataforma', 'Llega solo, en un minuto o dos. Si no escribió nada, también lo dice.'],
     ['Se completaron las que faltaban', 'Desde el 20 de diciembre los mensajes no llegaban. Ya están.']] },

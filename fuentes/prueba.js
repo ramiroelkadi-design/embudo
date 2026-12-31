@@ -6,7 +6,7 @@ window.JuntosPrueba = async function (X) {
   'use strict';
   var VER = 18, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
   var hoy = X.hoy(), anio = +hoy.slice(0, 4);
-  var COLS = ['asesores', 'candidatos', 'reservas', 'cierres', 'movimientos', 'captaciones', 'guardias', 'tasaciones', 'prelistings', 'actividad', 'consultas', 'llamados', 'cargas', 'cararch', 'legajos', 'destacados', 'papeles', 'retiros', 'resseg', 'dia', 'propis', 'negocio', 'tkfichas', 'tkdatos', 'planes', 'equipo', 'portal', 'duenos', 'dispositivos', 'cola', 'adjuntos', 'tasfotos', 'ajustes', 'honorarios', 'uso', 'accesos', 'opiniones', 'tarjetas', 'emprend', 'relaciones', 'relaciones/prueba/contactos', 'relaciones/prueba/campanas'];
+  var COLS = ['asesores', 'candidatos', 'reservas', 'cierres', 'movimientos', 'captaciones', 'guardias', 'tasaciones', 'prelistings', 'actividad', 'consultas', 'llamados', 'cargas', 'cararch', 'legajos', 'destacados', 'papeles', 'retiros', 'resseg', 'dia', 'propis', 'negocio', 'tkfichas', 'tkdatos', 'planes', 'equipo', 'portal', 'duenos', 'dispositivos', 'cola', 'adjuntos', 'tasfotos', 'ajustes', 'honorarios', 'uso', 'accesos', 'opiniones', 'tarjetas', 'emprend', 'relaciones', 'relaciones/prueba/contactos', 'relaciones/prueba/campanas', 'publi'];
 
   /* ---------- fechas y ayudas ---------- */
   function D(n) { return X.masDias(hoy, n); }
@@ -117,6 +117,12 @@ window.JuntosPrueba = async function (X) {
     });
     /* una reservada: la oficina cargó la reserva y salió de los portales */
     Object.assign(S['captaciones/tk99000010'], { estado: 'baja', baja: D(-2), hist: [{ t: I(-2), k: 'res', por: 'Vero', c: 'h1', rs: 'r5' }] });
+    /* dónde está publicada cada una (72_publicada.js): los links son de ejemplo y llevan a la portada de cada portal */
+    Object.keys(S).filter(function (k) { return /^captaciones\/tk\d+$/.test(k) && S[k].estado !== 'baja' && S[k].tid; }).forEach(function (k, i) {
+      var f = String(S[k].alta || hoy).slice(0, 10), L = [['Zonaprop', 'www.zonaprop.com.ar'], ['Argenprop', 'www.argenprop.com'], ['Mercado Libre', 'inmuebles.mercadolibre.com.ar'], ['Clarín Inmuebles', 'www.inmuebles.clarin.com'], ['Buscainmueble', 'www.buscainmueble.com'], ['Properati', 'www.properati.com.ar'], ['iCasas', 'www.icasas.com.ar'], ['Trovit', 'casas.trovit.com.ar'], ['Mitula', 'casas.mitula.com.ar'], ['Nestoria', 'www.nestoria.com.ar'], ['Terrenos y Quintas', 'www.terrenosyquintas.com'], ['Mubia', 'www.mubia.com.ar']].map(function (x) { return { n: x[0], u: 'https://' + x[1] + '/', f: f, s: '' }; }), pb;
+      if (i % 4 === 1) { L.push({ n: 'Kasafinder', s: 'e', f: f, e: 'No se pudo confirmar la dirección. Revisá la calle, el número y la localidad.' }); L[2].s = 'a'; L[2].e = 'Agregá un video a tu publicación.'; }
+      pb = { n: L.filter(function (x) { return x.u; }).length, g: 3, t: I(0, '05:20') }; if (i % 4 === 1) { pb.e = 1; pb.a = 1; } S[k].pb = pb; p('publi/' + S[k].tid, { ase: S[k].ase || '', t: I(0, '05:20'), j: JSON.stringify(L) });
+    });
     (function (f) { var j = jota(f.j); j.status = 4; f.st = 4; f.j = JSON.stringify(j); })(S['tkfichas/99000010']);
     var E = {}; PRO.forEach(function (x, i) { var v = Math.round(x[13] * (6 + x[14] * 4)); E[x[0]] = { z: { e: v * 11, v: v, i: Math.round(x[14] * x[13] / 14), f: i % 4, w: Math.round(x[14] * x[13] / 25), s: 1, pf: ['Bajo', 'Medio', 'Alto'][Math.min(2, Math.floor(x[14] / 3))], sv: 240 + i * 20, si: 8 }, m: { v: Math.round(v * 0.7), i: Math.round(x[14] * x[13] / 30), w: Math.round(x[14] * x[13] / 30) } }; });
     /* avisos destacados: uno por terminar, uno pedido y uno que solo figura en Tokko */

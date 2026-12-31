@@ -86,8 +86,8 @@
     D.forEach(function (x) { T.push(el('span', { class: 'tag ' + (desFin(x) <= 5 ? 'warn' : 'soon') }, icon('star', 12), desTx(x) + (x.hasta ? ' hasta el ' + dmy(x.hasta).slice(0, 5) : ''))); }); if (pe) T.push(el('span', { class: 'tag muted', text: pe.tipo === 'nuevo' ? 'Destacado pedido' : 'Pedido a la oficina' }));
     if (d) T.push(el('span', { class: 'tag muted', text: d.main === p.id ? 'Publicada ' + d.all.length + ' veces' : 'Aviso repetido' })); if (av) T.push(av); if (ch) T.push(ch); return T.length ? el('div', { class: 'cpt-t' }, T) : null;
   }
-  /* la autorización, en corto: el detalle y los días están al pasar el mouse y en «Más» */
-  function cptAut(x) { var a = x.a; if (x.falta || a.v === 'no' || !a.v) return x.v; return 'Autorización: ' + (a.r ? 'se renueva' : dayDiff(a.v) < 0 ? 'venció' : 'vence') + ' el ' + autCorta(a.v); }
+  /* la autorización, con la cuenta regresiva: los propietarios lo preguntan. No va en el informe. El detalle está al pasar el mouse y en «Más» */
+  function cptAut(x) { var a = x.a; if (x.falta || a.v === 'no' || !a.v) return x.v; var q = dayDiff(a.v), f = autCorta(a.v); return 'Autorización: ' + (q > 0 ? (q === 1 ? 'queda 1 día' : 'quedan ' + q + ' días') + '. ' + (a.r ? 'Se renueva' : 'Vence') + ' el ' + f : q ? 'venció el ' + f + ', hace ' + autN(-q) : (a.r ? 'se renueva' : 'vence') + ' hoy'); }
   function capTarjeta(p, vj) {
     var k = cptDe(p), n = dirCorta(p.dir || p.titulo || 'Sin dirección'), s = k.s, x = k.x, av = vj && vj.querySelector('.g-av'), li = cptLista(), cl = 'cpt e-' + k.e + (li ? ' li' : '');
     var fo = el('div', { class: 'cpt-f' }, cptFoto(p.foto, !li && window.matchMedia('(max-width: 699px)').matches), CPT_E[k.e] && !(li && k.e === 'ok') ? el('span', { class: 'cpt-e', text: CPT_E[k.e] }) : null, k.x.n != null ? el('span', { class: 'cpt-d', title: x.t, text: x.n ? autN(x.n) : 'desde hoy' }) : null);
