@@ -35,8 +35,14 @@
     ['calc', 'Cuánto querés ganar', 'Cargás tus gastos y lo que querés ahorrar, y te dice cuánto tenés que facturar. Eso lo ves solo vos.'],
     ['target', 'Qué hacer para llegar', 'Cuántas operaciones, captaciones, prelistings y contactos por semana, en tres escenarios.'],
     ['trend', 'Con tus números', 'Lo compara con lo que venís haciendo, y tu meta de cada semana sale de ahí.']] };
+  var NOV_CAP = { id: 'cap1', t: 'Tus captaciones, con otra cara', items: [
+    ['building', 'Todo de un vistazo', 'El precio contra la zona, cuántos la vieron, cuántos consultaron y cuántos la visitaron.'],
+    ['target', 'Qué hacer ahora', 'Cada propiedad te dice lo más importante de hoy, con el botón para hacerlo.'],
+    ['wallet', 'Cuánto te deja', 'Tu comisión si se vende y, si el comprador es tuyo, también esa parte.'],
+    ['share', 'Compartir', 'Mandás la ficha con tus datos con un toque.']] };
   function novAse() {
     var M = window.ASE_MODE, F = document.activeElement; if (!M || M.preview || !aseLive() || document.querySelector('dialog[open]') || !gOpen || gOpen.tab !== 'resumen' || (F && /^(INPUT|TEXTAREA|SELECT)$/.test(F.tagName))) return; /* a quien ya está en otra cosa no se lo interrumpe: se muestra la próxima vez */ if (lsGet('juntos-novase') !== NOV_ASE.id) { lsSet('juntos-novase', NOV_ASE.id); novMira(NOV_ASE); return; }
+    if (lsGet('juntos-novcap') !== NOV_CAP.id && (M.portal && M.portal.cap || []).some(function (p) { return p.estado !== 'baja'; })) { lsSet('juntos-novcap', NOV_CAP.id); novMira(NOV_CAP, 'Verlas', diaIr('cap')); return; }
     if (lsGet('juntos-novpln') !== NOV_PLN.id) { lsSet('juntos-novpln', NOV_PLN.id); novMira(NOV_PLN, 'Armar mi plan', diaIr('neg', 'pla')); return; }
     if (lsGet('juntos-novneg') !== NOV_NEG.id) { lsSet('juntos-novneg', NOV_NEG.id); novMira(NOV_NEG, 'Ver Mi negocio', diaIr('neg')); return; }
     if (lsGet('juntos-novopo') !== NOV_OPO.id) { lsSet('juntos-novopo', NOV_OPO.id); novMira(NOV_OPO, 'Verlas', diaIr('opo')); return; }

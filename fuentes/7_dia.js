@@ -17,7 +17,7 @@
   function diaDe(aid) { return gGet('dia', aid) || {}; }
   function diaPuede() { var M = window.ASE_MODE; if (!M || aseLive()) return true; toast('Es una vista previa: no se guarda nada.'); return false; }
   function diaPon(aid, campo, k, v) {
-    if (!aid || (window.ASE_MODE && !aseLive())) return Promise.resolve();
+    if (!aid || (window.ASE_MODE && !aseLive())) return Promise.resolve(); try { if (window.__usoDia && v != null) window.__usoDia(campo, k); } catch (e) {}
     var o = gGet('dia', aid); if (!o) { o = { id: aid, ase: aid }; G.dia = G.dia.concat([o]); }
     var m = Object.assign({}, o[campo] || {}), db = window.ASE_MODE ? aseDb : gDb, f = { ase: aid, t: new Date().toISOString() };
     if (v == null) delete m[k]; else m[k] = v; o[campo] = m; f[campo] = {}; f[campo][k] = v == null ? null : v;
@@ -424,7 +424,7 @@
   /* ----- barra de abajo en el celular y campanita arriba ----- */
   NAV_FIJAS = ['resumen', 'con', 'cap', 'tas'];
   aseSideItems = (function (o) { return function () {
-    var L = o.apply(this, arguments), ORD = ['resumen', 'onb', 'con', 'cap', 'tas', 'opo', 'ops', 'cc', 'guard', 'neg', 'avisos'];
+    var L = o.apply(this, arguments), ORD = ['resumen', 'onb', 'con', 'cap', 'tas', 'opo', 'bus', 'ops', 'cc', 'guard', 'neg', 'avisos'];
     return L.map(function (x, i) { var k = ORD.indexOf(x[0]); return [k < 0 ? 50 + i : k, x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
   }; })(aseSideItems);
   aseSideSync = (function (o) { return function () {

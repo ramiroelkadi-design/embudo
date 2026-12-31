@@ -89,6 +89,8 @@
 
   /* ----- los contratos cerrados ----- */
   var ALQ_FQ = { propia: 'Captación propia', 'propia-st': 'Propia (sin Tokko)', busqueda: 'Búsqueda (captación de otra inmobiliaria)', 'propia-sc': 'Captación propia (sin cierre cargado)', 'propia-otro': 'Captación propia, la alquiló otro' };
+  /* «Nuñez», «Núñez» y «CABA», «Caba» son una sola en el filtro */
+  function locUna(n) { var c = locCanon(n); return c ? c.n : norm(n) === 'caba' ? 'CABA' : String(n || '').trim().replace(/^./, function (x) { return x.toUpperCase(); }); }
   function alquiladosDB() { return mientras('alquilados', alqArma); }
   function alqArma() {
     var R = [], ya = {};
@@ -153,8 +155,8 @@
   m2Section = (function (o) { return function (L) { return el('div', { class: 'alq-m2' }, alqChips(), gF.vdOp === 'a' ? alqM2Sec() : o.apply(this, arguments)); }; })(m2Section);
   function alqNota() { var S = alqSerie(); return S ? 'En pesos, a valor de hoy: cada contrato se actualiza con la inflación (INDEC) desde el mes en que se firmó hasta ' + merMes(S.f) + '.' : 'No se pudo leer la inflación: los contratos en pesos figuran con el valor del mes en que se firmaron.'; }
   function alquiladosView() {
-    alqDatos(); var all = alquiladosDB(), y = gF.vdY || '', LO = {}, YY = {}, q = norm(gF.vdQ || ''); all.forEach(function (v) { if (v.loc) LO[v.loc] = 1; if (v.fecha) YY[String(v.fecha).slice(0, 4)] = 1; });
-    var L = all.filter(function (v) { return !(y && String(v.fecha).slice(0, 4) !== y) && !(gF.vdL && v.loc !== gF.vdL) && !(gF.capT && v.tipo !== gF.capT) && !(gF.vdF && v.fuente !== gF.vdF) && !(gF.vdM2 && !v.m2) && !(q && norm([v.dir, v.loc, v.tipo].join(' ')).indexOf(q) < 0); });
+    alqDatos(); var all = alquiladosDB(), y = gF.vdY || '', LO = {}, YY = {}, q = norm(gF.vdQ || ''); all.forEach(function (v) { if (v.loc) LO[locUna(v.loc)] = 1; if (v.fecha) YY[String(v.fecha).slice(0, 4)] = 1; });
+    var L = all.filter(function (v) { return !(y && String(v.fecha).slice(0, 4) !== y) && !(gF.vdL && locUna(v.loc) !== gF.vdL) && !(gF.capT && v.tipo !== gF.capT) && !(gF.vdF && v.fuente !== gF.vdF) && !(gF.vdM2 && !v.m2) && !(q && norm([v.dir, v.loc, v.tipo].join(' ')).indexOf(q) < 0); });
     var ng = L.map(function (v) { return v.neg; }).filter(function (x) { return x != null; }), H = L.filter(function (v) { return v.m2 >= 15 && v.M && !alqSinConf(v); }).map(function (v) { var h = alqHoy(v); return h ? { mon: h.mon, v: h.v / v.m2 } : null; }).filter(Boolean), P = H.filter(function (h) { return h.mon === '$'; }).map(function (h) { return h.v; }), D = H.filter(function (h) { return h.mon !== '$'; }).map(function (h) { return h.v; });
     var sm = all.filter(function (v) { return !v.m2; }).length, sd = alqSinDur().length, tools = el('div', { class: 'onb-tools' },
       searchBox(gF.vdQ, 'Buscar dirección o localidad', function (v) { gF.vdQ = v; keepFocusRender(function () { gRenderView(); }); }),
