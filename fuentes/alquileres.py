@@ -118,7 +118,7 @@ repi("F('light', 10, MUT); doc.text(doc.splitTextToSize((A ?","F('light', 10, MU
 repi("' y ' + money(r.hi) + '.' : ''), CW - vw - 10), M + vw + 8, y - 8,","' y ' + money(r.hi) + '.' : ''), CW - vw - 10)), M + vw + 8, y - 8,")
 # la ayuda de cada sección
 rep("cap: ['adm-lista', 'adm-carga',","cap: ['adm-lista', 'adm-vend', 'adm-carga',")
-rep("tas: ['adm-tas', 'ase-tas-boton', 'ase-tas']","tas: ['adm-tas', 'adm-tas-alq', 'ase-tas-boton', 'ase-tas']")
-rep("tas: ['ase-tas', 'ase-tas-boton', 'ase-tas-bs']","tas: ['ase-tas', 'ase-tas-alq', 'ase-tas-boton', 'ase-tas-bs']")
+rep("tas: ['adm-tas', 'ase-tas-boton', 'ase-tas']","tas: ['adm-tas', 'adm-tas-bus', 'adm-tas-alq', 'ase-tas-boton', 'ase-tas']")
+rep("tas: ['ase-tas', 'ase-tas-boton', 'ase-tas-bs']","tas: ['ase-tas', 'ase-tas-bus', 'ase-tas-alq', 'ase-tas-boton', 'ase-tas-bs']")
 rep("    all.forEach(function (v) { if (v.loc) locs[v.loc] = 1; });","    all.forEach(function (v) { if (v.loc) locs[locUna(v.loc)] = 1; });")
 rep("      if (gF.vdL && v.loc !== gF.vdL) return false;","      if (gF.vdL && locUna(v.loc) !== gF.vdL) return false;")

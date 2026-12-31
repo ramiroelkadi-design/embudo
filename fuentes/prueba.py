@@ -49,6 +49,11 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-31gcomp', t: 'Tasaciones: los comparables se buscan ahí mismo', items: [
+    ['Un solo botón', '«Buscar comparables» usa el tipo, los ambientes, los metros y la zona del inmueble, y busca en la Red Tokko, la Red Coldwell y Zonaprop.'],
+    ['Se suman con un toque', 'Con precio, metros y foto. De los que están en Tokko se completan solos las demás fotos, los años y desde cuándo están cargados.'],
+    ['Avisa si puede ser la misma', 'Cuando otra inmobiliaria ya publica una en la misma cuadra y con los mismos metros.'],
+    ['Los otros portales siguen', 'Mercado Libre, Argenprop y BlueSoft están plegados un poco más abajo, con «★ Enviar a Juntos».']] },
     { id: '2026-12-31femp', t: 'Emprendimientos: varias unidades, manejadas juntas', items: [
     ['La lista del constructor', 'La subís (Excel, PDF, foto o texto pegado), ves el antes y el después de cada unidad y se cambian todos los precios juntos.'],
     ['Las que ya no están', 'Si la lista las marca como vendidas, quedan propuestas para dar de baja. Las que no publicaste se cargan con los datos ya copiados.'],
