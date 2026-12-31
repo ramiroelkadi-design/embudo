@@ -304,3 +304,14 @@
   compDeCopiado = (function (o) { return async function () { var t = tasActiva(); ALQ_X = tasAlq(t && gGet('tasaciones', t)) ? 1 : 0; try { return await o.apply(this, arguments); } finally { ALQ_X = 0; } }; })(compDeCopiado);
   /* el aviso va a la que se elige, y queda como la activa: así se lee como lo que es */
   tasElegir = (function (o) { return async function () { var id = await o.apply(this, arguments); if (id) try { localStorage.setItem('juntos-tas-activa', id); } catch (e) {} return id; }; })(tasElegir);
+
+  /* ----- la comisión de un alquiler de vivienda de Capital: 4,15% del propietario y nada del inquilino -----
+     Se propone al cargar una reserva o un cierre nuevos, mientras nadie haya tocado los porcentajes. Si deja de ser ese caso, vuelven los de siempre. */
+  function alqPct() {
+    var g = gOpen, d = g && !g.id && g.draft; if (!d || d.reservaId || window.ASE_MODE || !/^(res|cie)$/.test(g.t)) return;
+    var cie = g.t === 'cie', L = cie ? null : JSON.parse(JSON.stringify(rLados(d))), va = d.operacion === 'alquiler' && (d.juris || jurisDe(d.localidad)) === 'CABA' && !/^(Local|Oficina|Cochera|Terreno)$/.test((d.prop || {}).tipo || '');
+    if (va === !!g.alqP) return; var N = [+gConf.pctVend, +gConf.pctComp], C = [0.0415, 0], de = va ? N : C, a = va ? C : N, x = cie ? [d.pctVend, d.pctComp] : [L.v.pct, L.c.pct];
+    if (!x.every(function (y, i) { return y == null || Math.abs(+y - de[i]) < 1e-9; })) return; g.alqP = va;
+    if (cie) { d.pctVend = a[0]; d.pctComp = a[1]; } else { delete L.legacy; L.v.pct = a[0]; L.c.pct = a[1]; d.lados = L; }
+  }
+  gFill = (function (o) { return function () { try { alqPct(); } catch (e) { console.error('Comisión del alquiler', e); } return o.apply(this, arguments); }; })(gFill);
