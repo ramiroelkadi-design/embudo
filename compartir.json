@@ -1,6 +1,74 @@
 {
-  "hecho": "2026-12-28",
+  "hecho": "2026-12-31",
   "ideas": [
+    {
+      "i": "261231-1",
+      "f": "2026-12-31",
+      "k": "noticia",
+      "e": "Alquileres",
+      "t": "Alquileres: cuánto suben en enero los contratos que ajustan cada cuatro meses",
+      "c": "Cerca de 7,5% si el contrato va por IPC y 8,39% si va por ICL.",
+      "x": "Si tu alquiler se actualiza en enero y ajusta cada cuatro meses, sube cerca de 7,5% por IPC, el índice de inflación, o 8,39% por ICL, el del Banco Central. Si ajusta cada tres meses, es alrededor de 5,7% por IPC y 6% por ICL.\n\nEl índice y la frecuencia que valen son los que figuran en tu contrato, así que lo primero es buscar esa cláusula. ¿Alquilás o tenés una propiedad en alquiler y no te cierra la cuenta? Escribime y la vemos.",
+      "h": [
+        "Alquileres",
+        "Contrato De Alquiler",
+        "Inquilinos y Propietarios"
+      ],
+      "s": "La Nación",
+      "u": "https://www.lanacion.com.ar/propiedades/casas-y-departamentos/alquileres-cuanto-aumentaran-los-contratos-en-enero-de-2027-nid30122026/",
+      "n": "2026-12-30"
+    },
+    {
+      "i": "261231-2",
+      "f": "2026-12-31",
+      "k": "noticia",
+      "e": "Para vender",
+      "t": "Tres ambientes, lo más buscado para comprar en 2026, según una plataforma",
+      "c": "Fueron el 43% de las búsquedas de compra. Para alquilar, ganaron los dos ambientes, con 44%.",
+      "x": "Los tres ambientes reunieron el 43% de las búsquedas de compra de 2026 en Roomix, una plataforma inmobiliaria que analizó unas 900.000 consultas. Las casas aparecieron en casi una de cada tres búsquedas de quienes querían comprar.\n\nSon consultas en un solo sitio, no ventas cerradas. Igual, sirven para pensar a quién le puede interesar tu propiedad y qué conviene mostrar primero en el aviso. ¿Estás pensando en vender? Contame cómo es y lo charlamos.",
+      "h": [
+        "Vender Propiedad",
+        "Tres Ambientes",
+        "Mercado Inmobiliario"
+      ],
+      "s": "El Economista",
+      "u": "https://eleconomista.com.ar/negocios/donde-buscaron-propiedades-argentinos-2026-cuanto-estaban-dispuestos-pagar-n100927",
+      "n": "2026-12-29"
+    },
+    {
+      "i": "261231-3",
+      "f": "2026-12-31",
+      "k": "consejo",
+      "e": "Precio de salida",
+      "t": "Cómo pensar el precio de salida de tu propiedad",
+      "c": "Lo que piden otros avisos es una referencia, no el valor de la tuya.",
+      "x": "El precio con el que publicás define quién va a ver tu aviso. Antes de elegirlo:\n\n• Compará con propiedades parecidas en ubicación, metros y estado.\n• Recordá que el precio publicado no siempre es el de cierre.\n• Separá lo que gastaste en arreglos de lo que un comprador pagaría por ellos.\n• Decidí de antemano cuándo vas a revisar el precio si no hay consultas.\n\nEl cariño por la casa es real, pero el comprador la compara con otras. ¿Querés una referencia para la tuya? Escribime.",
+      "h": [
+        "Vender Propiedad",
+        "Tasación",
+        "Consejos Inmobiliarios"
+      ],
+      "s": "",
+      "u": "",
+      "n": ""
+    },
+    {
+      "i": "261231-4",
+      "f": "2026-12-31",
+      "k": "zona",
+      "e": "Vicente López",
+      "t": "El Paseo de la Costa de Vicente López, sin autos hasta el lunes 4",
+      "c": "Hasta las 7 de la mañana de ese día, solo se puede circular a pie o en bici.",
+      "x": "El Paseo de la Costa de Vicente López está cerrado al tránsito por las fiestas. Hasta el lunes 4 de enero a las 7 de la mañana se puede recorrer solo a pie o en bicicleta.\n\nEs un buen plan para estos días, y también una forma de conocer la zona con calma si estás pensando en mudarte cerca del río. ¿Buscás casa o departamento por acá? Contame qué necesitás y te paso opciones.",
+      "h": [
+        "Vicente López",
+        "Paseo De La Costa",
+        "Zona Norte"
+      ],
+      "s": "Que Pasa Web",
+      "u": "https://www.quepasaweb.com.ar/fin-de-ano-en-vicente-lopez-la-costa-sera-100-peatonal-y-los-servicios-de-recoleccion-funcionaran-diferenciados-szn1/",
+      "n": "2026-12-29"
+    },
     {
       "i": "261228-1",
       "f": "2026-12-28",
