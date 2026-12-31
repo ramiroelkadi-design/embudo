@@ -22,7 +22,7 @@ function busResponde_(b) {
     var J; try { busSesion_(c); J = rbLista0_(falta.map(function (p) { return p.u; })); c.put('busSes', '1', 1200); } catch (e) { c.remove('busSes'); throw e; } finally { rbGuardaCk_(); }
     falta.forEach(function (p, i) { var x = busLista_(J[i], p.k); R[p.k] = x; if (!x.e) try { c.put(p.c, JSON.stringify(x), 600); } catch (e) {} });
   }
-  var u = busUsu_(d.ase, d.nom); return { r: R, u: u[0], uo: u[1] };
+  var u = busUsu_(d.ase, d.nom); var o = { r: R, u: u[0], uo: u[1] }; if (!u[0]) o.du = BUS_D_; return o;
 }
 /* si hace rato que nadie busca, la sesión se revisa de a uno: dos ingresos a la vez se cierran entre sí */
 function busSesion_(c) {
@@ -60,8 +60,9 @@ function busUna_(x, k) {
   if (+x.geo_lat && +x.geo_long) o.g = [Math.round(x.geo_lat * 1e5) / 1e5, Math.round(x.geo_long * 1e5) / 1e5]; if (x.is_mine) o.mia = 1; return o;
 }
 /* el número de usuario de Tokko de quien busca: con eso la ficha para el cliente sale con sus datos. Si todavía no tiene usuario, va con los de la cuenta conectada (y se avisa) */
+var BUS_D_ = '';
 function busUsu_(ase, nom) {
-  var c = CacheService.getScriptCache(), L; try { L = JSON.parse(c.get('busUsu2') || 'null'); } catch (e) {} if (!L) { try { var tx = rbLee_('/user/list_json?default=0'); L = { L: rbLista_('user'), yo: (rbYo_() || {}).name || '' }; rbGuardaCk_(); if (L.L.length) c.put('busUsu2', JSON.stringify(L), 21600); else console.warn('Buscador: la lista de usuarios vino vacía. Largo ' + tx.length + ', empieza ' + JSON.stringify(tx.slice(0, 40).replace(/[a-záéíóúñ]{3,}/gi, 'x')) + ', yo ' + (L.yo ? 'sí' : 'no')); } catch (e) { console.warn('Buscador, usuarios: ' + e.message); return [0, 0]; } }
+  var c = CacheService.getScriptCache(), L; try { L = JSON.parse(c.get('busUsu2') || 'null'); } catch (e) {} if (!L) { try { var tx = rbLee_('/user/list_json?default=0'); L = { L: rbLista_('user'), yo: (rbYo_() || {}).name || '' }; rbGuardaCk_(); if (L.L.length) c.put('busUsu2', JSON.stringify(L), 21600); else BUS_D_ = ('vacía. Largo ' + tx.length + ', empieza ' + JSON.stringify(tx.slice(0, 40).replace(/[a-záéíóúñ]{3,}/gi, 'x')) + ', yo ' + (L.yo ? 'sí' : 'no')); } catch (e) { BUS_D_ = 'usuarios: ' + e.message; return [0, 0]; } }
   var a = ase ? asesor_(ase) : {}, x = rbQuien_(L.L, [a.nombre, a.apodo, ase ? '' : nom].filter(Boolean)), y = x || rbQuien_(L.L, [L.yo].filter(Boolean)); return [y ? +y.id : 0, x ? 0 : 1];
 }
 /* la dirección de esta página, para que la plataforma sepa a dónde llamar. __WEB_ID__ lo completa la publicación (apps-script.yml) */
