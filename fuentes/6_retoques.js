@@ -45,3 +45,6 @@
     } catch (e) {}
     return L;
   }; })(paraHoy);
+  /* con una ventana abierta, los mensajes quedaban tapados atrás: van adentro de la ventana y, al cerrarla, vuelven a su lugar */
+  toast = (function (o) { return function () { var b = $('#toasts'), d = $('#modal'), c = d && d.open ? d : document.body; if (b && b.parentNode !== c) c.append(b); return o.apply(this, arguments); }; })(toast);
+  $('#modal').addEventListener('close', function () { var b = $('#toasts'); if (b && b.parentNode !== document.body) document.body.append(b); });

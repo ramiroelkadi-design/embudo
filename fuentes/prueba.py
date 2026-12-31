@@ -49,6 +49,11 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-31hcompite', t: 'Informe al propietario: la competencia se busca ahí mismo', items: [
+    ['Busca sola', 'En «PDF detallado» → «Con quién compite», al tocar «Elegir» trae las parecidas que están publicadas en la zona: Red Tokko, Red Coldwell y Zonaprop.'],
+    ['Se suman con un toque', 'Van al PDF con la foto, el precio y el link al aviso. Entran hasta nueve.'],
+    ['Avisa si cambiaron el precio', 'En el informe siguiente, al volver a buscar, muestra cuánto pedía antes cada una.'],
+    ['También en alquiler', 'El informe de una propiedad en alquiler ahora puede traer con quién compite y lo que se alquiló cerca.']] },
     { id: '2026-12-31gcomp', t: 'Tasaciones: los comparables se buscan ahí mismo', items: [
     ['Un solo botón', '«Buscar comparables» usa el tipo, los ambientes, los metros y la zona del inmueble, y busca en la Red Tokko, la Red Coldwell y Zonaprop.'],
     ['Se suman con un toque', 'Con precio, metros y foto. De los que están en Tokko se completan solos las demás fotos, los años y desde cuándo están cargados.'],
