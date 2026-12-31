@@ -40,8 +40,14 @@
     ['target', 'Qué hacer ahora', 'Cada propiedad te dice lo más importante de hoy, con el botón para hacerlo.'],
     ['wallet', 'Cuánto te deja', 'Tu comisión si se vende y, si el comprador es tuyo, también esa parte.'],
     ['share', 'Compartir', 'Mandás la ficha con tus datos con un toque.']] };
+  var NOV_BUS = { id: 'bus1', t: 'Nuevo: buscá propiedades para tus clientes', items: [
+    ['search', 'Escribilo como te lo dijo', '«3 ambientes en Olivos hasta 200 mil, con cochera». O elegí los filtros.'],
+    ['building', 'Todo junto', 'Las de la oficina, la Red Coldwell, la Red Tokko y Zonaprop, en una sola búsqueda.'],
+    ['send', 'Se las mandás en un toque', 'Elegís las que le sirven y se arma el mensaje, con el link de cada ficha a tu nombre.'],
+    ['user', 'Queda anotado', 'En Oportunidades ves cuáles le mandaste a cada uno. Desde su ficha, la búsqueda arranca con lo que quiere.']] };
   function novAse() {
     var M = window.ASE_MODE, F = document.activeElement; if (!M || M.preview || !aseLive() || document.querySelector('dialog[open]') || !gOpen || gOpen.tab !== 'resumen' || (F && /^(INPUT|TEXTAREA|SELECT)$/.test(F.tagName))) return; /* a quien ya está en otra cosa no se lo interrumpe: se muestra la próxima vez */ if (lsGet('juntos-novase') !== NOV_ASE.id) { lsSet('juntos-novase', NOV_ASE.id); novMira(NOV_ASE); return; }
+    if (lsGet('juntos-novbus') !== NOV_BUS.id) { lsSet('juntos-novbus', NOV_BUS.id); novMira(NOV_BUS, 'Probarlo', diaIr('bus')); return; }
     if (lsGet('juntos-novcap') !== NOV_CAP.id && (M.portal && M.portal.cap || []).some(function (p) { return p.estado !== 'baja'; })) { lsSet('juntos-novcap', NOV_CAP.id); novMira(NOV_CAP, 'Verlas', diaIr('cap')); return; }
     if (lsGet('juntos-novpln') !== NOV_PLN.id) { lsSet('juntos-novpln', NOV_PLN.id); novMira(NOV_PLN, 'Armar mi plan', diaIr('neg', 'pla')); return; }
     if (lsGet('juntos-novneg') !== NOV_NEG.id) { lsSet('juntos-novneg', NOV_NEG.id); novMira(NOV_NEG, 'Ver Mi negocio', diaIr('neg')); return; }

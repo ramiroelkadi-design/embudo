@@ -49,10 +49,15 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-31ebus', t: 'Buscar propiedades, sin salir de la plataforma', items: [
+    ['Todo en una búsqueda', 'Las de la oficina, la Red Coldwell, la Red Tokko y Zonaprop. Está en el menú, debajo de Captaciones.'],
+    ['Escribiendo o con filtros', '«Casa en Martínez con pileta, hasta 600 mil», o zona, tipo, ambientes, precio, crédito y todo lo que tiene que tener.'],
+    ['Para mandar', 'Elegís varias y se arma el mensaje con el link de cada ficha.'],
+    ['Los asesores', 'La tienen en su portal. Cuando buscan para un cliente, queda anotado qué le mandaron, y la ficha sale con los datos de cada uno.']] },
     { id: '2026-12-31cap', t: 'Las captaciones de cada asesor, con otro diseño', items: [
     ['Una tarjeta por propiedad', 'En el portal del asesor: el precio contra la zona, las vistas, consultas y visitas en una sola línea, y su comisión si se vende.'],
     ['Lo que conviene hacer', 'Cada una muestra lo más importante de hoy, con su botón: responder, contar una visita, mandar el informe o renovar la autorización.'],
-    ['Con muchas propiedades', 'Se pueden ver en lista y filtrar las que necesitan algo.'],
+    ['Con muchas propiedades', 'Se pueden ver en lista y filtrar las que tienen algo para hacer.'],
     ['Para verlo', 'En Asesores, abrí uno y tocá «Ver como lo ve».']] },
     { id: '2026-12-30zzalq', t: 'Los alquileres, en el histórico y para tasar', items: [
     ['Tasación de alquiler', 'Al empezar una tasación se elige venta o alquiler. Compara con los contratos que cerró la oficina y con los avisos, y el informe sale con lo que se paga por mes.'],
