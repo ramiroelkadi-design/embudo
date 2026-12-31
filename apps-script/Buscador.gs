@@ -63,7 +63,9 @@ function busUna_(x, k) {
 var BUS_D_ = '';
 function busUsu_(ase, nom) {
   var c = CacheService.getScriptCache(), L; try { L = JSON.parse(c.get('busUsu2') || 'null'); } catch (e) {} if (!L) { try { var tx = rbLee_('/user/list_json?default=0'); L = { L: rbLista_('user'), yo: (rbYo_() || {}).name || '' }; rbGuardaCk_(); if (L.L.length) c.put('busUsu2', JSON.stringify(L), 21600); else BUS_D_ = ('vacía. Largo ' + tx.length + ', empieza ' + JSON.stringify(tx.slice(0, 40).replace(/[a-záéíóúñ]{3,}/gi, 'x')) + ', yo ' + (L.yo ? 'sí' : 'no')); } catch (e) { BUS_D_ = 'usuarios: ' + e.message; return [0, 0]; } }
-  var a = ase ? asesor_(ase) : {}, x = rbQuien_(L.L, [a.nombre, a.apodo, ase ? '' : nom].filter(Boolean)), y = x || rbQuien_(L.L, [L.yo].filter(Boolean)); return [y ? +y.id : 0, x ? 0 : 1];
+  /* la oficina puede entrar con un nombre corto («Ramiro»): alcanza si en Tokko hay uno solo que empiece así */
+  function corto(t) { var p = rbNorm_(t).split(' ')[0], y = p.length > 2 ? L.L.filter(function (z) { return rbNorm_(z.n).split(' ')[0] === p; }) : []; return y.length === 1 ? y[0] : null; }
+  var a = ase ? asesor_(ase) : {}, x = rbQuien_(L.L, [a.nombre, a.apodo, ase ? '' : nom].filter(Boolean)) || (ase ? null : corto(nom)), y = x || rbQuien_(L.L, [L.yo].filter(Boolean)) || (L.yo ? corto(L.yo) : null); if (!y) BUS_D_ = L.L.length + ' usuarios, ' + rbNorm_(ase ? a.nombre : nom).split(' ').length + ' palabras, yo ' + (L.yo ? 'sí' : 'no') + ', ase ' + (ase ? 'sí' : 'no'); return [y ? +y.id : 0, x ? 0 : 1];
 }
 /* la dirección de esta página, para que la plataforma sepa a dónde llamar. __WEB_ID__ lo completa la publicación (apps-script.yml) */
 var BUS_WEB_ = '__WEB_ID__';
