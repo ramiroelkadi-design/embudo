@@ -102,6 +102,20 @@ await debe('el asesor guarda ahí datos de más', false, () => poner('ana', 'due
 await debe('el asesor se queda con uno que otro guardó hace poco', false, () => poner('ana', 'duenos/nuevo', { a: 'a1', n: 'Ana', t: hoyT }));
 await debe('el asesor toma uno de hace más de 90 días', true, () => poner('ana', 'duenos/viejo', { a: 'a1', n: 'Ana', t: hoyT }));
 await debe('el asesor renueva el suyo', true, () => poner('ana', 'duenos/propio', { a: 'a1', n: 'Ana', t: hoyT }));
+// los emprendimientos: los manejan los que tienen unidades ahí
+const emp = (x) => Object.assign({ n: 'Terrazas', dir: 'Rawson 100', u: { 100: { a: 'a1' } }, ases: ['a1'], creadoAse: 'a1', list: [] }, x || {}), dos = emp({ u: { 100: { a: 'a1' }, 200: { a: 'b1' } }, ases: ['a1', 'b1'] }), ofe = emp({ ...dos, creadoAse: '' });
+const enEmp = (antes, hace) => async () => { const id = 'emprend/x' + (++i); await poner('admin', id, antes); return hace(id); };
+const listaEmp = (q, ase) => pide(q, 'POST', ':runQuery', { structuredQuery: { from: [{ collectionId: 'emprend' }], where: { fieldFilter: { field: { fieldPath: 'ases' }, op: 'ARRAY_CONTAINS', value: { stringValue: ase } } } } });
+console.log('\n— Emprendimientos');
+await debe('el asesor arma uno', true, () => poner('ana', 'emprend/e1', emp())); await debe('el asesor arma uno a nombre de otro', false, () => poner('ana', 'emprend/e2', emp({ creadoAse: 'b1' }))); await debe('el asesor arma uno sin él', false, () => poner('ana', 'emprend/e3', emp({ ases: ['b1'] })));
+await debe('el asesor lo lee', true, enEmp(emp(), (id) => leer('ana', id))); await debe('otro asesor lee uno que no lleva', false, enEmp(emp(), (id) => leer('beto', id))); await debe('el otro lo lee si lleva una unidad', true, enEmp(dos, (id) => leer('beto', id)));
+await debe('el asesor pide los suyos', true, () => listaEmp('ana', 'a1')); await debe('el asesor pide los de otro', false, () => listaEmp('ana', 'b1')); await debe('el asesor pide todos', false, () => lista('ana', 'emprend'));
+await debe('el asesor suma una unidad', true, enEmp(emp(), (id) => cambiar('ana', id, { u: { 100: { a: 'a1' }, 103: { a: 'a1' } }, ases: ['a1'] }))); await debe('el que lleva una unidad anota la lista', true, enEmp(dos, (id) => cambiar('beto', id, { list: [{ x: '1 precio' }] }))); await debe('otro asesor lo toca', false, enEmp(emp(), (id) => cambiar('beto', id, { n: 'Otro' })));
+await debe('un asesor saca al otro', false, enEmp(dos, (id) => cambiar('beto', id, { ases: ['b1'] }))); await debe('un asesor se lo adueña', false, enEmp(dos, (id) => cambiar('beto', id, { creadoAse: 'b1' }))); await debe('un asesor le borra el nombre', false, enEmp(dos, (id) => cambiar('beto', id, { n: '' })));
+await debe('el que lo armó lo separa', true, enEmp(dos, (id) => sacar('ana', id))); await debe('el otro lo separa', false, enEmp(dos, (id) => sacar('beto', id))); await debe('un asesor separa el que armó la oficina', false, enEmp(ofe, (id) => sacar('ana', id)));
+await debe('la oficina arma, cambia y separa', true, async () => { const id = 'emprend/of1', a = await poner('oficina', id, ofe), c = await cambiar('oficina', id, { n: 'Otro' }), d = await sacar('oficina', id); return [a, c, d].find((x) => x === 403) || 200; });
+await debe('recepción lee emprendimientos', false, enEmp(ofe, (id) => leer('recepcion', id))); await debe('el usuario de prueba lee los de verdad', false, enEmp(ofe, (id) => leer('prueba', id)));
+
 // el buscador de Tokko: cada uno deja su pedido y nadie lo lee
 const bus = { k: 'k'.repeat(30), q: '{"op":"v"}', f: 'mis,red', p: 0, ase: 'a1', nom: 'Ana' };
 await debe('el asesor deja su búsqueda', true, () => poner('ana', 'busca/a1', bus)); await debe('y la pisa con otra', true, () => poner('ana', 'busca/a1', { ...bus, p: 1 }));
