@@ -115,13 +115,12 @@
       var dt = hijo(box, '.g-per'); if (T === 'lista') { kp.classList.add('tira'); kp.querySelectorAll('.kpi').forEach(function (k) { if (/promedio|compartidas/i.test(k.textContent)) k.hidden = true; }); N.forEach(function (x) { x.hidden = true; }); var cm = hijo(box, '.cie-mes'); if (cm) cm.hidden = true; }
       else { ['.onb-tools', '.g-table', '.leyenda', '.cie-faltas', '.cie-blue-link'].forEach(function (s) { box.querySelectorAll(':scope > ' + s).forEach(function (n) { n.hidden = true; }); }); var tp = hijo(box, '.g-tiempos'); if (tp) kp.after(tp); }
       if (T === 'lista') {
-        var bl = hijo(box, '.cie-blue-link'), fa = hijo(box, '.cie-faltas'), C = el('div', { class: 'onb-chips al-f' }), nb = bluePend().length, sq = cReal().filter(function (c) { return yearOf(c.fecha) === gF.cieY && !c.liquidado && !c.sinFirma; }).length, sd = alqSinDur().length;
+        var bl = hijo(box, '.cie-blue-link'), fa = hijo(box, '.cie-faltas'), C = el('div', { class: 'onb-chips al-f' }), nb = bluePend().length, sq = cieSinLiq().length, sd = alqSinDur().length;
         if (nb) C.append(chipAl('Sin cargar en BlueSoft', nb, gF.cieBlue, function () { gF.cieBlue = !gF.cieBlue; re(); }));
         if (fa) { Array.prototype.slice.call(fa.querySelectorAll('.chip')).forEach(function (c) { c.classList.add('al', 'w'); C.append(c); }); fa.remove(); } if (bl) bl.hidden = true;
-        if (sq) C.append(chipAl('Falta liquidar', sq, gF.cieAl === 'liq', function () { gF.cieAl = gF.cieAl === 'liq' ? '' : 'liq'; re(); }));
+        if (sq) C.append(chipAl('Falta liquidar', sq, gF.cieFalta === 'liq', function () { gF.cieFalta = gF.cieFalta === 'liq' ? '' : 'liq'; re(); }));
         if (sd) C.append(chipAl('Alquileres sin duración', sd, false, function () { alqDurTodas(); }));
         if (C.children.length) kp.after(C);
-        if (gF.cieAl === 'liq') box.querySelectorAll('.g-table .g-tr[data-focus]').forEach(function (n) { var c = gGet('cierres', n.getAttribute('data-focus').slice(4)); if (c && (c.liquidado || c.sinFirma)) n.hidden = true; });
         var tl = hijo(box, '.onb-tools'); if (tl) tl.classList.add('una'); if (dt) dt.hidden = false;
       }
     } catch (e) { console.error(e); }

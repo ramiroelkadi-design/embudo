@@ -49,6 +49,9 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-31kpend', t: 'Cierres: lo que falta se pide desde diciembre de 2026', items: [
+    ['De noviembre para atrás, nada', 'BlueSoft, fecha de firma, fecha de reserva, datos de la propiedad y duración del contrato ya no se piden. No figuran en los avisos ni en Inicio.'],
+    ['Falta liquidar', 'Muestra los de todos los meses, también cuando cambia el año.']] },
     { id: '2026-12-31jcotiza', t: 'La cotización provisoria se actualiza sola', items: [
     ['Todos los días', 'Las reservas y los cierres en pesos usan el dólar mayorista del día, hasta que se carga la definitiva de Coldwell.'],
     ['La definitiva, una vez por mes', 'Se carga en un cierre y te ofrece ponerla en todos los de ese mes. Los que cargues después ya la traen.'],

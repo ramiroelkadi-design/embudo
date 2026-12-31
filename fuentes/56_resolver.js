@@ -39,9 +39,8 @@
   }
   /* ----- liquidaciones ----- */
   function rslLiq(ir) {
-    var y = new Date().getFullYear();
     rslLista({ tit: 'Cierres sin liquidar', sub: 'Primero, los más viejos. Antes de marcarlo ves el detalle.', ir: ['Ver en Cierres', ir], L: function () {
-      return cReal().filter(function (c) { return yearOf(c.fecha) === y && !c.liquidado && !c.sinFirma; }).sort(function (a, b) { return String(a.fecha) < String(b.fecha) ? -1 : 1; }).map(function (c) { return { k: c.id, t: c.direccion || 'Sin dirección', s: rslOp(c) + ' · ' + aseNames(cParts(c).map(function (p) { return p.id; })), ir: rslCie(c), b: function (A) { var x = this; return rslBt('Liquidar', function () { A.va(x, function () { return liqConfirm(c); }, 'Liquidado'); }, true); } }; });
+      return cieSinLiq().map(function (c) { return { k: c.id, t: c.direccion || 'Sin dirección', s: rslOp(c) + ' · ' + aseNames(cParts(c).map(function (p) { return p.id; })), ir: rslCie(c), b: function (A) { var x = this; return rslBt('Liquidar', function () { A.va(x, function () { return liqConfirm(c); }, 'Liquidado'); }, true); } }; });
     } });
   }
   /* ----- comprobantes: uno por pago, de recepción o de entrega ----- */

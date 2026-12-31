@@ -135,7 +135,7 @@
   }; })(diaTop);
 
   /* ===================== Alquileres: duración y vencimientos ===================== */
-  function alqSinDur() { return cReal().filter(function (c) { return /alquiler/.test(c.operacion || '') && !/temp/i.test(c.operacion || '') && !alqVence(c) && c.fecha && haceD(c.fecha) < 1100 && !c.sinDur; }); }
+  function alqSinDur() { return cReal().filter(function (c) { return !cieViejo(c) && /alquiler/.test(c.operacion || '') && !/temp/i.test(c.operacion || '') && !alqVence(c) && c.fecha && haceD(c.fecha) < 1100 && !c.sinDur; }); }
   function alqVer(L) {
     showModal('Alquileres que vencen', el('div', { class: 'cs-list' }, L.sort(function (a, b) { return a.d - b.d; }).map(function (x) { var a = cParts(x.c)[0], as = a && gGet('asesores', a.id), wa = as && waLink(as.tel, 'Hola ' + pri(aseFull(as)) + ', el ' + dmy(alqVence(x.c)) + ' vence el alquiler de ' + dirCorta(x.c.direccion || '') + '. ¿Hablaste con el propietario para renovarlo o volver a publicarla?'); return el('div', { class: 'ofr-r' }, el('div', {}, el('b', { text: dirCorta(x.c.direccion || '') }), el('span', { class: 'sm', text: (x.d < 0 ? 'Venció ' + haceTx(-x.d) : 'Vence en ' + x.d + ' días, el ' + dmy(alqVence(x.c))) + (as ? ' · ' + aseFull(as) : '') })), wa ? el('a', { class: 'btn sm-btn', href: wa, target: '_blank', rel: 'noopener' }, icon('chat', 15), 'Avisarle') : null); })), [el('button', { type: 'button', class: 'btn primary', text: 'Cerrar', onclick: function () { closeModal(null); } })]);
   }

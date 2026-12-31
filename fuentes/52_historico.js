@@ -186,7 +186,10 @@
   }
 
   /* ----- Cierres: los que quedaron sin datos, venta y alquiler por separado ----- */
-  function hisSin(alq) { return cReal().filter(function (c) { return hisAlq(c) === !!alq && hisFalta(c).length; }); }
+  /* de noviembre de 2026 para atrás no se pide nada: lo que falte no se va a completar. No figura en los avisos, en los filtros ni en Inicio */
+  function cieViejo(c) { var f = String(c.fecha || c.fechaReserva || '').slice(0, 10); return !!f && f < '2026-12-01'; }
+  function cieSinLiq() { return cReal().filter(function (c) { return !c.liquidado && !c.sinFirma && !cieViejo(c); }).sort(function (a, b) { return String(a.fecha) < String(b.fecha) ? -1 : 1; }); }
+  function hisSin(alq) { return cReal().filter(function (c) { return !cieViejo(c) && hisAlq(c) === !!alq && hisFalta(c).length; }); }
   cieRow = (function (o) { return function (c) {
     var n = o.apply(this, arguments); try { if (/^p[va]$/.test(gF.cieFalta || '') && !c.borrador) { var F = hisFalta(c), b = n.querySelector('.g-prop b'); if (F.length && b) b.after(el('span', { class: 'sm his-q', text: (F.length > 1 ? 'Faltan ' : 'Falta ') + hisLista(F) })); } } catch (e) {} return n;
   }; })(cieRow);

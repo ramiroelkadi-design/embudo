@@ -102,7 +102,7 @@
         x = uniDeCie(c); var L = P.filter(function (p) { return no.indexOf(String(p.tid)) < 0 && (p.estado === 'baja' || haceD(f) < 60); }).map(function (p) { return uniVe(x, p); }).filter(Boolean).sort(function (y, z) { return z.s - y.s; }).slice(0, 5);
         if (c.sinFirma) L.forEach(function (y) { y.por.push('el cierre no tiene la fecha de firma'); }); if (L.length) { X.push({ c: c, L: L }); L.forEach(function (y) { veces[y.p.id] = (veces[y.p.id] || 0) + 1; }); }
       });
-      X.forEach(function (x) { if (x.L.length === 1 && !x.L[0].por.length && veces[x.L[0].p.id] === 1) S.si.push({ c: x.c, p: x.L[0].p }); else { x.L.forEach(function (y) { if (!y.por.length) y.por = [x.L.length > 1 ? 'hay más de una que puede ser' : 'también puede ser de otro cierre']; }); S.duda.push(x); } });
+      X.forEach(function (x) { if (x.L.length === 1 && !x.L[0].por.length && veces[x.L[0].p.id] === 1) S.si.push({ c: x.c, p: x.L[0].p }); else { x.L.forEach(function (y) { if (!y.por.length) y.por = [x.L.length > 1 ? 'hay más de una que puede ser' : 'también puede ser de otro cierre']; }); if (!cieViejo(x.c)) S.duda.push(x); } });
       S.duda.sort(function (x, y) { return String(x.c.fecha) < String(y.c.fecha) ? 1 : -1; }); return S;
     });
   }

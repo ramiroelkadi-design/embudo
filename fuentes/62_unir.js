@@ -91,7 +91,7 @@
         var x = uniDeRes(r), viva = r.estado !== 'caida' && r.estado !== 'rechazada', L = G.captaciones.filter(function (p) { return !capEsDup(p) && no.indexOf(String(p.tid)) < 0 && !(viva && (usada[p.id] || (p.cierre && p.cierre.id && p.cierre.id !== r.cierreId))) && (!p.baja || p.estado !== 'baja' || uniDias(p.baja, r.fecha) > -120); }).map(function (p) { return uniVe(x, p); }).filter(Boolean).sort(function (y, z) { return z.s - y.s; }).slice(0, 5);
         if (!L.length || (!rActive(r) && r.estado !== 'cerrada' && (L.length > 1 || L[0].por.length))) return; if (rActive(r)) L.forEach(function (y) { if (y.p.estado !== 'baja') y.por.push('al unirla sale de los portales'); }); X.push({ c: r, L: L }); if (viva) L.forEach(function (y) { veces[y.p.id] = (veces[y.p.id] || 0) + 1; });
       });
-      X.forEach(function (x) { if (x.L.length === 1 && !x.L[0].por.length && (veces[x.L[0].p.id] || 0) <= 1) S.si.push({ c: x.c, p: x.L[0].p }); else { x.L.forEach(function (y) { if (!y.por.length) y.por = [x.L.length > 1 ? 'hay más de una que puede ser' : 'también puede ser de otra reserva']; }); S.duda.push(x); } });
+      X.forEach(function (x) { if (x.L.length === 1 && !x.L[0].por.length && (veces[x.L[0].p.id] || 0) <= 1) S.si.push({ c: x.c, p: x.L[0].p }); else { x.L.forEach(function (y) { if (!y.por.length) y.por = [x.L.length > 1 ? 'hay más de una que puede ser' : 'también puede ser de otra reserva']; }); if (rActive(x.c) || !cieViejo(x.c)) S.duda.push(x); } });
       S.duda.sort(function (x, y) { return String(x.c.fecha) < String(y.c.fecha) ? 1 : -1; }); return S;
     });
   }
@@ -110,7 +110,7 @@
   function uniFaltan() {
     return mientras('unifaltan', function () {
       if (!uniListo() || !(UNI.ok & 2)) return []; var D = {}; traMira().duda.concat(uniMiraRes().duda).forEach(function (x) { x.L.forEach(function (y) { D[y.p.id] = 1; }); }); traMira().si.concat(uniMiraRes().si).forEach(function (x) { D[x.p.id] = 1; });
-      return capUnicas(G.captaciones).filter(function (p) { return p.estado === 'baja' && !p.sinCie && !D[p.id] && (p.resultado ? uniMano(p) : (uniMot(p) || {}).m === 'nos') && !(p.cierre && p.cierre.id) && !capRes(p) && !G.cierres.some(function (c) { return c.tokko && +c.tokko.id === +p.tid; }); }).sort(function (a, b) { return String(a.baja) < String(b.baja) ? 1 : -1; });
+      return capUnicas(G.captaciones).filter(function (p) { return p.estado === 'baja' && !cieViejo({ fecha: p.baja }) && !p.sinCie && !D[p.id] && (p.resultado ? uniMano(p) : (uniMot(p) || {}).m === 'nos') && !(p.cierre && p.cierre.id) && !capRes(p) && !G.cierres.some(function (c) { return c.tokko && +c.tokko.id === +p.tid; }); }).sort(function (a, b) { return String(a.baja) < String(b.baja) ? 1 : -1; });
     });
   }
 
