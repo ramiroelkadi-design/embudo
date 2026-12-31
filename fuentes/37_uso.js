@@ -10,6 +10,7 @@
                 h lo que guardó · p de qué propiedad. De un cliente o de un contacto no se guarda ningún nombre: solo cuántos
     Los registros sin «v» son de antes del 24/12/2026: tienen «sesiones» (una por cada carga de la página) y «acciones» (una por cada guardado). */
 var USO_DUENO = ['zcfQpUFPjeXXCUdWtLufzer5em33', 'a3poPcaHXuW4GlM18eCQeAQ9Us53'], USO_DE = '2026-12-17';
+function usoEntro() { try { return !!(window.__usoUid && window.__usoUid()); } catch (e) { return false; } }
 function usoEsDueno() { try { return !!window.__usoUid && USO_DUENO.indexOf(window.__usoUid()) >= 0; } catch (e) { return false; } }
 var USO_H = { tasaciones: ['tasación', 'tasaciones'], prelistings: ['prelisting', 'prelistings'], cargas: ['propiedad cargada o cambiada', 'propiedades cargadas o cambiadas'], guardias: ['guardia', 'guardias'], retiros: ['pedido de retiro', 'pedidos de retiro'], resseg: ['reserva actualizada', 'reservas actualizadas'], actividad: ['reunión, visita o búsqueda', 'reuniones, visitas o búsquedas'], consultas: ['consulta atendida', 'consultas atendidas'], llamados: ['llamado atendido', 'llamados atendidos'], dia: ['seguimiento', 'seguimientos'], duenos: ['dueño directo', 'dueños directos'], relaciones: ['contacto de su base', 'contactos de su base'], papeles: ['documento', 'documentos'], legajos: ['carpeta de papeles', 'carpetas de papeles'], destacados: ['pedido de destacado', 'pedidos de destacados'], opiniones: ['testimonio pedido', 'testimonios pedidos'],
   inf: ['informe al propietario', 'informes al propietario'], aut: ['autorización anotada', 'autorizaciones anotadas'], post: ['publicación en redes', 'publicaciones en redes'], perfil: ['cambio en su perfil', 'cambios en su perfil'], wa: ['mensaje de WhatsApp', 'mensajes de WhatsApp'], tel: ['llamada', 'llamadas'], arch: ['archivo bajado', 'archivos bajados'], bus: ['búsqueda de propiedades', 'búsquedas de propiedades'], bco: ['búsqueda de comparables', 'búsquedas de comparables'] };
@@ -74,7 +75,8 @@ var USO_DIA = { inf: 'inf', vto: 'aut', aui: 'aut', post: 'post', perfil: 'perfi
     if (document.visibilityState === 'visible' && !sola()) toca(); setTimeout(flush, 3000);
     return true;
   }
-  var tries = 0, tm = setInterval(function () { if (arrancar() || ++tries > 120) clearInterval(tm); }, 5000);
+  /* en la pantalla de ingreso se puede estar un rato largo: las vueltas se cuentan desde que entró */
+  var tries = 0, tm = setInterval(function () { if (arrancar() || (usoEntro() && ++tries > 120)) clearInterval(tm); }, 5000);
 })();
 
 saveFile = (function (o) { return function () { try { if (window.__usoHizo) window.__usoHizo('arch'); } catch (e) {} return o.apply(this, arguments); }; })(saveFile);

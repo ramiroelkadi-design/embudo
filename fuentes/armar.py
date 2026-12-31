@@ -541,6 +541,8 @@ rep("return cReal().filter(function (c) { return !c.bluesoft && (String(c.creado
 rep("out.liq = cReal().filter(function (c) { return yearOf(c.fecha) === y && !c.liquidado && !c.sinFirma; }).sort(function (a, b) { return String(a.fecha) < String(b.fecha) ? -1 : 1; });","out.liq = cieSinLiq();")
 rep("sinLiq = cReal().filter(function (c) { return yearOf(c.fecha) === y && !c.liquidado && !c.sinFirma; });","sinLiq = cieSinLiq();")
 rep("var L = cReal().filter(function (c) { return String(c.creado || '').slice(0, 10) >= lim; }).sort(function (a, b) { return String(b.creado) < String(a.creado) ? -1 : 1; });\n      if (!L.length) return;\n      var falta","var L = cReal().filter(function (c) { return !cieViejo(c) && String(c.creado || '').slice(0, 10) >= lim; }).sort(function (a, b) { return String(b.creado) < String(a.creado) ? -1 : 1; });\n      if (!L.length) return;\n      var falta")
+# «Uso» y «Mis honorarios» se ponen en el menú cuando entra Ramiro, aunque la pantalla de ingreso haya estado abierta un rato largo (antes se buscaba solo el primer minuto)
+rep("  var n = 0, t = setInterval(function () { poner(); if (++n > 40) clearInterval(t); }, 1500);","  var n = 0, t = setInterval(function () { poner(); if (usoEntro() && ++n > 40) clearInterval(t); }, 1500);",2)
 # «Salir de la vista previa»: un segundo toque, ya afuera, no tiene que cerrar la sesión
 rep("asePreviewEnd(); return; } if (window.claude && window.claude.standalone) window.claude.standalone.signOut();","asePreviewEnd(); return; } if (window.ASE_MODE && window.claude && window.claude.standalone) window.claude.standalone.signOut();")
 # leer las autorizaciones, igual en la página y en la tarea automática (58_autoriz.js)
