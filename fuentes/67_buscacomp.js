@@ -112,7 +112,8 @@
     else if (est === 'falta') H.push(el('p', { class: 'sm warn', text: (tbuNom(t).length ? 'No encontré «' + tbuNom(t).join(', ') + '» en la lista de zonas de Tokko.' : 'No se pudo saber en qué barrio está.') + ' Elegí la zona arriba y tocá «Buscar comparables».' }));
     else if (est === 'mal') { var X = { cuenta: window.ASE_MODE ? 'La cuenta de Tokko se desconectó. Avisale a la oficina para que la vuelva a conectar.' : 'La cuenta de Tokko se desconectó. Volvé a conectarla en Captaciones → «Cargar y cambiar».', nada: 'El buscador se está activando. Probá de nuevo en unos minutos.', off: 'No hay conexión a internet.' }[TBU.mal] || 'Tokko no contestó. Suele ser un momento: probá de nuevo.'; H.push(el('p', { class: 'sm warn', text: X + ' Mientras tanto podés traer avisos de los portales, más abajo.' })); }
     else if (est === 'ok' || est === 'mas') H = H.concat(tbuLista(t, cf, Z));
-    var B = []; try { B = falta ? [] : tasCands(t); } catch (e) { console.error(e); } var bv = B.filter(function (c) { return c.src === 'base-v'; }).length;
+    /* de nuestra base se cuentan solo las que sirven para comparar: con precio y metros */
+    var B = []; try { B = falta ? [] : tasCands(t).filter(function (c) { return +c.precio && (+c.m2c || +c.m2t); }); } catch (e) { console.error(e); } var bv = B.filter(function (c) { return c.estado === 'vendida'; }).length;
     if (B.length) H.push(el('p', { class: 'sm' }, 'En nuestra base hay ' + (B.length === 1 ? 'una parecida' : B.length + ' parecidas') + (bv ? bv === B.length ? ', con el precio ' + (al ? 'del contrato' : 'de cierre') : ', ' + bv + ' con el precio ' + (al ? 'del contrato' : 'de cierre') : '') + '. ', el('button', { type: 'button', class: 'linkbtn', text: B.length === 1 ? 'Verla' : 'Verlas', onclick: function () { tbuIr('.tas-cands'); } })));
     return el('section', { class: 'tas-step tbu' }, H.filter(Boolean));
   }
