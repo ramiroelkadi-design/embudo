@@ -49,6 +49,10 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-31jcotiza', t: 'La cotización provisoria se actualiza sola', items: [
+    ['Todos los días', 'Las reservas y los cierres en pesos usan el dólar mayorista del día, hasta que se carga la definitiva de Coldwell.'],
+    ['La definitiva, una vez por mes', 'Se carga en un cierre y te ofrece ponerla en todos los de ese mes. Los que cargues después ya la traen.'],
+    ['Alquileres de Capital', 'Al cargarlos propone 4,15% del propietario y nada del inquilino. Se puede cambiar.']] },
     { id: '2026-12-31ioper', t: 'Las operaciones en curso, hasta la firma', items: [
     ['Una tarjeta por reserva', 'En el portal del asesor, en «Mis operaciones»: por dónde va, cuántos días faltan, cuánto cobra y qué conviene hacer ahora. Reemplaza a la planilla con desplegables.'],
     ['Se marca con un toque', 'Venta y alquiler llevan cada uno lo suyo. Lo mismo está adentro de cada reserva: lo que marca uno lo ve el otro.'],

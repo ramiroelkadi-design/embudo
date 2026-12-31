@@ -656,3 +656,5 @@ button.cpt-p { cursor: pointer; border-radius: 6px; } button.cpt-p:hover > span:
 .grid.g-capblk { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); } .g-capblk .g-caplink > select { flex: 1 1 100%; min-width: 0; } @media (max-width: 699px) { .grid.g-capblk { grid-template-columns: minmax(0, 1fr); } }
 /* la planilla: las dos primeras columnas van a la izquierda. En el portal, sin rojo mes a mes */
 .g-plan > thead > tr > th:nth-child(-n+2), .g-plan > tbody > tr > td:first-child { text-align: left; } body.ase-mode .g-plan-m .late-t { color: var(--ink-2); font-weight: 600; }
+/* la cotización del día en una operación en pesos */
+.g-cot { align-items: flex-start; } .g-cot > input { width: 100%; } .cot-h { font-size: 17px; font-variant-numeric: tabular-nums; }

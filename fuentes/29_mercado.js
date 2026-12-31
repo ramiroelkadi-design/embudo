@@ -114,8 +114,8 @@
   }
   /* El dólar de hoy: el oficial, a la venta, que se actualiza solo. Lo usan los gastos y las cuentas del asesor (Mi plan, Tu hora, lo que invierte en cada propiedad).
      Al fijar el objetivo queda guardado el de ese momento (plnC, en 47_plan.js) y no se mueve hasta que cambie sus números.
-     Si la fuente no contesta queda el último que se consiguió, con su fecha, y si nunca hubo uno, el de Ajustes. Las operaciones NO lo usan: toman su propia
-     cotización o la de Ajustes (gConf.cot), para que lo ya cargado no cambie de un día para el otro. */
+     Si la fuente no contesta queda el último que se consiguió, con su fecha, y si nunca hubo uno, el de Ajustes. Las operaciones en pesos no
+     lo usan: toman el mayorista del día hasta que está la definitiva (70_cotizacion.js). */
   var COT = { u: 0, p: 0 };
   function cotDia() {
     cotTrae(); var L = [(merJ('ind') || {}).dol]; try { L.push((JSON.parse(lsGet('juntos-ind') || 'null') || {}).dol); } catch (e) {}
