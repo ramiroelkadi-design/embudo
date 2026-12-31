@@ -182,7 +182,7 @@ function comun_(G, gConf) {
     if (b.nota != null && c.nota != null) it('nota', 'doc', 'Notas internas', b.nota, c.nota);
     var OR = ['dat', 'car', 'txt', 'fot', 'doc']; return L.map(function (x, i) { return [OR.indexOf(x.s) * 100 + i, x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; });
   }
-  function edResumen(c, max) { var D = c.log ? c.log.map(function (x) { return { k: x.k, n: x.n, d: x.d }; }) : edDif(c.b, c), T = D.map(function (x) { return x.k === 'est' ? ((c.estM || {}).m === 'reserva' ? 'Reservada' : +c.est === 4 ? 'Baja: ' + (edMotivo(c) || 'sin motivo').toLowerCase() : edPideOk(c) ? 'Volver a publicar' : x.n + ': ' + x.d.toLowerCase()) : /^op/.test(x.k) ? x.n + ': ' + x.d : x.k === 'fotos' ? 'Fotos: ' + x.d : x.n; }), m = max || 4; return T.slice(0, m).join(' · ') + (T.length > m ? ' y ' + (T.length - m) + ' más' : ''); }
+  function edResumen(c, max) { var D = c.log ? c.log.map(function (x) { return { k: x.k, n: x.n, d: x.d }; }) : edDif(c.b, c), T = D.map(function (x) { return x.k === 'est' ? ((c.estM || {}).m === 'reserva' ? 'Reservada' : +c.est === 4 ? 'Baja: ' + (edMotivo(c) || 'sin motivo').toLowerCase() : edPideOk(c) ? (+((c.b || {}).est) === 1 ? 'Publicarla' : 'Volver a publicar') : x.n + ': ' + x.d.toLowerCase()) : /^op/.test(x.k) ? x.n + ': ' + x.d : x.k === 'fotos' ? 'Fotos: ' + x.d : x.n; }), m = max || 4; return T.slice(0, m).join(' · ') + (T.length > m ? ' y ' + (T.length - m) + ' más' : ''); }
   function edPend(c, cur) {
     var R = {}, X = {}, F = edFotoOps(c, cur); edDif(cur, c).forEach(function (x) { R[x.k] = x; }); edDif(c.b, cur).forEach(function (x) { X[x.k] = x; });
     return edDif(c.b, c).map(function (x) {

@@ -256,7 +256,7 @@ function rbCrea_(c, J) {
   hay(20000); rbVa_(c, 'Control'); Utilities.sleep(1500); var v = null, j = null; for (i = 0; i < 3 && !v; i++) { try { j = rbFicha_(RN.id); v = rbVerifica_(M, j); if (v.mal.length && i < 2) { v = null; Utilities.sleep(1500); } } catch (e) { Utilities.sleep(1200); } } if (!v && j) v = rbVerifica_(M, j);
   if (v) v.mal.forEach(function (x) { if (mal.indexOf(x) < 0 && !(/^Fotos \(/.test(x) && mal.some(function (y) { return /^Foto \d/.test(y); }))) mal.push(x); }); else mal.push('No se pudo controlar: mirala en Tokko');
   var est = 1; if (M.publica && !mal.length) { if (uno('Pasarla a Disponible', function () { ['verify_change', 'save_change'].forEach(function (a) { var t = rbEscribe_('/properties/reservation/' + a + '?property_id=' + RN.id + '&value=2'); if (/option['"]?\s*:\s*['"]error/.test(t)) throw rbErr_(rbDicho_(t) || 'Tokko no dejó publicarla'); }); })) est = 2; }
-  rbSet_(c, { estado: 'tokko', tid: RN.id, tkT: new Date().toISOString(), tkPor: 'Juntos Gestión', tkOk: true, tkMal: mal.slice(0, 30), tkEst: est, pasa: null, dup: null, rbE: '', leg: rbPapeles_(c, RN.id) }); pr.deleteProperty(kE); console.log('Tokko: creada N.º ' + RN.id + (est === 2 ? ', disponible' : ', en tasación') + (mal.length ? ' · falta: ' + mal.join(', ') : ''));
+  rbSet_(c, { estado: 'tokko', tid: RN.id, tkT: new Date().toISOString(), tkPor: 'Juntos Gestión', tkOk: true, tkMal: mal.slice(0, 30), tkEst: est, pasa: null, dup: null, rbE: '', leg: rbPapeles_(c, RN.id) }); pr.deleteProperty(kE); try { ppuAdv_(c, RN.id, J.edTitulo(c)); } catch (e) { console.warn('Advertencia: ' + e.message); } console.log('Tokko: creada N.º ' + RN.id + (est === 2 ? ', disponible' : ', en tasación') + (mal.length ? ' · falta: ' + mal.join(', ') : ''));
   RN.id = 0;
 }
 /* se lee por la conexión y se compara dato por dato */
@@ -347,7 +347,8 @@ function rbCambio_(c, J) {
 }
 /* quedó igual que lo aprobado: se cierra el cambio y se actualiza la captación en el momento */
 function rbHecho_(c, j, J) {
-  var cp = null; try { cp = doc_(pedir_(base_() + 'captaciones/tk' + c.ed)); } catch (e) {}
+  var cp = null, eti = ''; if (+c.est === 2 && +((c.b || {}).est) === 1) { try { eti = ppuSaca_(c.ed); } catch (e) { eti = 'sacarle «Para Publicar»'; console.warn('Etiqueta: ' + e.message); } }   /* estaba en tasación: si tenía «Para Publicar», se le saca */
+  try { cp = doc_(pedir_(base_() + 'captaciones/tk' + c.ed)); } catch (e) {}
   if (cp) {
     var p = tkSlim_(j), hoy = Utilities.formatDate(new Date(), ZONA_AR_, 'yyyy-MM-dd'), f = {}, key = function (o) { return (o || []).map(function (x) { return x.op + ':' + x.mon + ':' + (x.precio || 0); }).join('|'); };
     if (+p.st === 2) { if (cp.estado === 'baja') { f.estado = 'activa'; f.baja = ''; } if (key(cp.ops) !== key(p.ops)) { f.ops = p.ops; f.precios = (cp.precios || []).concat([{ f: hoy, ops: p.ops }]); } ['titulo', 'dir', 'loc', 'tipo', 'foto', 'fotos', 'antig', 'desc', 'sup', 'supCub', 'supTot', 'amb'].forEach(function (k) { if (p[k] != null && JSON.stringify(p[k]) !== JSON.stringify(cp[k])) f[k] = p[k]; }); }
@@ -356,7 +357,7 @@ function rbHecho_(c, j, J) {
   }
   if (c.ase) { try { var o = ficha_(j); delete o._m; pedir_(base_() + 'tkfichas/' + c.ed, { method: 'patch', payload: JSON.stringify({ fields: { ase: enc_(c.ase), t: enc_(new Date().toISOString()), st: enc_(+j.status || 0), j: enc_(JSON.stringify(o)) } }) }); } catch (e) { console.warn('Copia de la ficha: ' + e.message); } }
   if (c.ase && (c.b || {}).ase !== c.ase) { try { legAse_('tk' + c.ed, c.ase); } catch (e) { console.warn('Papeles: ' + e.message); } }
-  rbSet_(c, { estado: 'tokko', tkT: new Date().toISOString(), tkPor: 'Juntos Gestión', tkOk: true, tkMal: [], pasa: null, choque: null, rbE: '', log: J.edLog(c), foto0: (((c.b || {}).fotos || [])[0] || {}).th || (cp && cp.foto) || '' }); console.log('Tokko: cambio hecho en ' + J.edTitulo(c));
+  rbSet_(c, { estado: 'tokko', tkT: new Date().toISOString(), tkPor: 'Juntos Gestión', tkOk: true, tkMal: eti ? [eti] : [], pasa: null, choque: null, rbE: '', log: J.edLog(c), foto0: (((c.b || {}).fotos || [])[0] || {}).th || (cp && cp.foto) || '' }); console.log('Tokko: cambio hecho en ' + J.edTitulo(c));
   try { rsvAvisa_(c, J); } catch (e) { console.warn('Aviso de reserva: ' + e.message); }
 }
 
@@ -388,9 +389,9 @@ function colaPedido_() { return { url: base_().replace(/\/documents\/$/, '/docum
 function colaBorra_(L) { if (L.length) pedir_(base_().replace(/\/documents\/$/, '/documents:commit'), { method: 'post', payload: JSON.stringify({ writes: L.map(function (x) { return { delete: x._doc }; }) }) }); }
 function colaHace_(r) {
   var L = []; try { L = JSON.parse(r.getContentText()).filter(function (x) { return x.document; }).map(function (x) { var o = doc_(x.document); o._doc = x.document.name; return o; }); } catch (e) { return; } if (!L.length) return;   // ojo: «id» es de lo que hay que mirar, no del pedido
-  colaBorra_(L); /* primero se sacan: si algo falla, no se repite todos los minutos */ var tk = false;
-  L.forEach(function (x) { try { if (x.k === 'cred') rbConecta_(x); else if (x.k === 'tk') tk = true; else if (x.k === 'push') pushCola_(x); else if (x.k === 'avd') CacheService.getScriptCache().remove('avDisp'); else if (x.k === 'apr' || x.k === 'rsv' || x.k === 'ret' || x.k === 'des') avPedido_(x); else if (x.k === 'leg') legDrive_(x.id); else if (x.k === 'vis') agVisita_(x.id); else if (x.k === 'pub') pubPide_(x.id); } catch (e) { console.warn('Cola ' + x.k + ': ' + e.message); } });
-  if (tk) rbTrabaja_();
+  colaBorra_(L); /* primero se sacan: si algo falla, no se repite todos los minutos */ var tk = false, ppu = false;
+  L.forEach(function (x) { try { if (x.k === 'cred') rbConecta_(x); else if (x.k === 'tk') tk = true; else if (x.k === 'push') pushCola_(x); else if (x.k === 'avd') CacheService.getScriptCache().remove('avDisp'); else if (x.k === 'apr' || x.k === 'rsv' || x.k === 'ret' || x.k === 'des') { avPedido_(x); if (x.k === 'apr') ppu = true; /* por si tiene archivos en Tokko */ } else if (x.k === 'leg') legDrive_(x.id); else if (x.k === 'vis') agVisita_(x.id); else if (x.k === 'pub') pubPide_(x.id); else if (x.k === 'ppu') ppu = true; else if (x.k === 'obs') ppuObs_(x.id); } catch (e) { console.warn('Cola ' + x.k + ': ' + e.message); } });
+  if (tk) rbTrabaja_(); if (ppu) ppuVa_();
 }
 /* el usuario que se escribió en la plataforma: se abre, se prueba y queda guardado acá */
 function rbConecta_(x) {

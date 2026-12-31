@@ -49,6 +49,12 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-31paprob', t: 'Captaciones: aprobar todo en un solo lugar', items: [
+    ['«Para aprobar»', 'Una pestaña con todo lo que espera el visto de la oficina: lo que se carga acá y lo que quedó en Tokko en tasación con «Para publicar».'],
+    ['Los papeles, a la vista', 'Se leen ahí mismo, sin bajarlos ni entrar a Tokko, con los datos al lado para comparar.'],
+    ['Aprobada, sale sola', 'En un minuto queda disponible en Tokko y en los portales.'],
+    ['Si falta algo', 'Al asesor le llega por mail lo que hay que corregir. Cuando lo arregla, vuelve sola a la oficina.'],
+    ['Los asesores', 'Las que tienen en tasación ahora se mandan a aprobar desde «Mis captaciones».']] },
     { id: '2026-12-31oproy', t: 'Mis operaciones: lo que se cobró y lo que viene', items: [
     ['El año en un solo gráfico', 'Cada mes contra su objetivo: lo que ya se firmó y lo que está reservado para los que vienen.'],
     ['El acumulado', 'En qué porcentaje del año va, en cuál tendría que ir, y si un mes flojo se compensó con otros.'],

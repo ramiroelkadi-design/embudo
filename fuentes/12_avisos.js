@@ -74,7 +74,7 @@
   /* ----- a dónde lleva cada aviso ----- */
   function pushIr(u) {
     if (!u) return; var M = window.ASE_MODE; if (M) { var t = { con: 'con', lla: 'con', ops: 'ops', gua: 'guard', car: 'cap', cap: 'cap', cc: 'cc', tas: 'tas', opi: 'opi' }[u]; if (t) { try { closeModal(null); } catch (e) {} diaIr(t)(); } return; }
-    try { closePanels(); } catch (e) {} if (u === 'car' || u === 'dest') { gF.capTab = u === 'car' ? 'carga' : 'dest'; setView('cap'); } else if (u === 'rsv' || u === 'hist') { gF.capTab = u === 'rsv' ? 'res' : 'hist'; setView('cap'); } else if (u === 'con') { gF.capTab = 'cons'; setView('cap'); } else if (u === 'vto') { gF.capTab = 'act'; gF.capAl = 'vto'; setView('cap'); } else if (G_VIEWS[u] || u === 'hoy') setView(u);
+    try { closePanels(); } catch (e) {} if (u === 'car' || u === 'dest' || u === 'apr') { gF.capTab = u === 'car' ? 'carga' : u; setView('cap'); } else if (u === 'rsv' || u === 'hist') { gF.capTab = u === 'rsv' ? 'res' : 'hist'; setView('cap'); } else if (u === 'con') { gF.capTab = 'cons'; setView('cap'); } else if (u === 'vto') { gF.capTab = 'act'; gF.capAl = 'vto'; setView('cap'); } else if (G_VIEWS[u] || u === 'hoy') setView(u);
   }
   try { PU.ir = new URLSearchParams(location.search).get('ir') || ''; if (PU.ir) history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
   function pushLlega() { if (!PU.ir) return; var M = window.ASE_MODE; if (M ? !gOpen : !gReady.reservas && !esRecep()) return; var u = PU.ir; PU.ir = ''; setTimeout(function () { pushIr(u); }, 60); }

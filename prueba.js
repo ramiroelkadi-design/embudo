@@ -4,7 +4,7 @@
    los números de la oficina, ni sale por mail, ni llega a Tokko. Personas, teléfonos y operaciones son inventados. */
 window.JuntosPrueba = async function (X) {
   'use strict';
-  var VER = 18, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
+  var VER = 19, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
   var hoy = X.hoy(), anio = +hoy.slice(0, 4);
   var COLS = ['asesores', 'candidatos', 'reservas', 'cierres', 'movimientos', 'captaciones', 'guardias', 'tasaciones', 'prelistings', 'actividad', 'consultas', 'llamados', 'cargas', 'cararch', 'legajos', 'destacados', 'papeles', 'retiros', 'resseg', 'dia', 'propis', 'negocio', 'tkfichas', 'tkdatos', 'planes', 'equipo', 'portal', 'duenos', 'dispositivos', 'cola', 'adjuntos', 'tasfotos', 'ajustes', 'honorarios', 'uso', 'accesos', 'opiniones', 'tarjetas', 'emprend', 'relaciones', 'relaciones/prueba/contactos', 'relaciones/prueba/campanas', 'publi'];
 
@@ -31,6 +31,19 @@ window.JuntosPrueba = async function (X) {
   function hoja(t) {   /* un papel de ejemplo, para abrir desde la carga */
     var r = ''; for (var i = 0; i < 14; i++) r += '<rect x="80" y="' + (220 + i * 44) + '" width="' + (i % 5 === 4 ? 260 : 540 - i % 3 * 40) + '" height="12" rx="4" fill="#d9dee8"/>';
     return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 990" width="700" height="990"><rect width="700" height="990" fill="#fff"/><text x="80" y="120" font-family="Arial" font-size="28" font-weight="700" fill="#1f2a44">' + t + '</text><text x="80" y="164" font-family="Arial" font-size="18" fill="#6d28d9">Documento inventado, para practicar</text>' + r + '</svg>');
+  }
+
+  /* un PDF de ejemplo, de varias hojas */
+  function pdf(t, n) {
+    var O = [], K = [], s = '%PDF-1.4\n', P = [], i, j, c; function l1(x) { return x.replace(/[áàä]/g, '\\341').replace(/é/g, '\\351').replace(/í/g, '\\355').replace(/ó/g, '\\363').replace(/ú/g, '\\372').replace(/ñ/g, '\\361'); }
+    O[1] = '<< /Type /Catalog /Pages 2 0 R >>'; O[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    for (i = 0; i < n; i++) {
+      c = 'BT /F1 19 Tf 60 770 Td (' + l1(t) + ') Tj ET\n0.43 0.16 0.85 rg BT /F1 11 Tf 60 748 Td (' + l1('Documento inventado, para practicar') + ') Tj ET\n0.85 0.87 0.91 rg\n'; for (j = 0; j < 17; j++) c += '60 ' + (700 - j * 30) + ' ' + (j % 6 === 5 ? 210 : 470 - (j + i) % 3 * 36) + ' 8 re f\n';
+      if (i === n - 1) c += '0.2 0.25 0.35 RG 60 130 m 230 130 l S 300 130 m 470 130 l S\n0.2 0.25 0.35 rg BT /F1 10 Tf 60 116 Td (Firma) Tj ET BT /F1 10 Tf 300 116 Td (' + l1('Aclaración') + ') Tj ET\n'; c += '0.4 0.45 0.55 rg BT /F1 9 Tf 270 40 Td (Hoja ' + (i + 1) + ' de ' + n + ') Tj ET';
+      O[4 + i * 2] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ' + (5 + i * 2) + ' 0 R >>'; O[5 + i * 2] = '<< /Length ' + c.length + ' >>\nstream\n' + c + '\nendstream'; P.push(4 + i * 2 + ' 0 R');
+    }
+    O[2] = '<< /Type /Pages /Count ' + n + ' /Kids [' + P.join(' ') + '] >>'; for (i = 1; i < O.length; i++) { K[i] = s.length; s += i + ' 0 obj\n' + O[i] + '\nendobj\n'; } j = s.length; s += 'xref\n0 ' + O.length + '\n0000000000 65535 f \n'; for (i = 1; i < O.length; i++) s += ('000000000' + K[i]).slice(-10) + ' 00000 n \n';
+    return 'data:application/pdf;base64,' + btoa(s + 'trailer\n<< /Size ' + O.length + ' /Root 1 0 R >>\nstartxref\n' + j + '\n%%EOF');
   }
 
   /* ---------- la gente y las propiedades ---------- */
@@ -128,7 +141,7 @@ window.JuntosPrueba = async function (X) {
     /* avisos destacados: uno por terminar, uno pedido y uno que solo figura en Tokko */
     [99000003, 99000005, 99000010].forEach(function (t) { E[t].z.n = 'Super Destacado'; }); function des(k, t, ase, est, x) { var y = PRO.filter(function (z) { return z[0] === t; })[0]; p('destacados/' + k, Object.assign({ ase: ase, aseNom: ASE[ase], tid: t, prop: X.carDir(carDePro(y)).split(',')[0], tipo: 'nuevo', p: 'z', n: 'super', ref: '', deTid: null, deProp: '', nota: '', estado: est, creado: I(-27), por: ASE[ase] }, x)); }
     des('d1', 99000003, YO, 'activo', { desde: D(-26), hasta: D(4), respT: I(-26), respPor: 'Vero', movs: [] }); des('d2', 99000005, 'a1', 'activo', { desde: D(-9), hasta: D(21), respT: I(-9), respPor: 'Vero', movs: [] }); des('d3', 99000009, 'a3', 'pendiente', { n: 'dest', creado: I(0, '08:40'), nota: 'El dueño quiere darle un empujón antes de las fiestas.' });
-    p('tkdatos/stats', { t: I(-1, '14:20'), por: 'Modo prueba', j: JSON.stringify(E) }); p('tkdatos/estados', { t: I(0, '06:00'), j: JSON.stringify(PRO.reduce(function (m, x) { m[x[0]] = 2; return m; }, {})) });
+    p('tkdatos/stats', { t: I(-1, '14:20'), por: 'Modo prueba', j: JSON.stringify(E) }); p('tkdatos/estados', { t: I(0, '06:00'), j: JSON.stringify(PRO.reduce(function (m, x) { m[x[0]] = 2; return m; }, { 99000020: 1, 99000021: 1 })) });
     /* consultas */
     var NOM = ['Virginia Robles', 'Damián Ibarra', 'Alejandra Núñez', 'Sofía Peralta', 'Lucas Bustos', 'Fernando Lago', 'Mercedes Quiroga', 'Laura Benítez', 'Iván Barrios', 'Juan Manuel Vera', 'Paula Godoy', 'Esteban Luna'], POR = ['Zonaprop', 'Mercadolibre', 'Argenprop', 'Zonaprop', 'Proppit'], C = {};
     var MEN = ['Hola, ¿sigue disponible? Me gustaría coordinar una visita.', '¿Es apta crédito? Gracias.', 'Buenas tardes, quisiera saber las expensas.', '¿Aceptan permuta por un departamento más chico?', 'Me interesa. ¿Puedo verla el sábado?'];
@@ -245,6 +258,12 @@ window.JuntosPrueba = async function (X) {
     var TI = ['tit', 'Título'], DN = ['dni', 'DNI']; nueva('g1', YO, 'borrador', { z: 'Olivos', t: '2', p: 121000, d: { calle: 'Salta', nro: '2250', piso: '2', depto: 'C' }, s: { cub: 45, semi: 3 }, a: 2, n: 'Departamento 2 ambientes en venta en Olivos' });
     nueva('g2', YO, 'observada', { z: 'Florida', t: '13', p: 169000, d: { calle: 'Warnes', nro: '1840', piso: '', depto: '' }, s: { cub: 82, terr: 90 }, a: 4, n: 'PH 4 ambientes en venta en Florida', h: [TI, DN], x: { lec: { dg20: LT('Warnes 1840', { cub: 78.4, semi: 6, terr: 90 }, 'UF 2'), dg21: LD }, obs: [{ t: I(-1), por: 'Eri', x: 'Falta la autorización firmada y una foto del frente.' }] } });
     nueva('g3', 'a3', 'revision', { z: 'Munro', t: '3', p: 235000, d: { calle: 'Armenia', nro: '2870', piso: '', depto: '' }, s: { cub: 140, terr: 210 }, a: 5, n: 'Casa 5 ambientes en venta en Munro', h: [['aut', 'Autorización de venta'], TI, DN], x: { envT: I(-1), lec: { dg30: { t: I(-1), tipo: 'autorizacion', aut: { fir: 1, quien: ['Rubén Darío Acosta'], f: D(-4), vto: D(86), hon: '3% + IVA', excl: 'si' } }, dg31: LT('Armenia 2870', { cub: 138, terr: 210 }, ''), dg32: LD } } });
+    [[99000020, 'Superí', '1830', '4', 'A', 'Belgrano', '2', 'a1', 'v', 164000, 62, 3, 2, 2, 0], [99000021, 'Laprida', '1275', '', '', 'La Lucila', '3', YO, 'v', 298000, 165, 5, 3, 3, 0]].forEach(function (x, i) {
+      var b = Object.assign(carDePro(x), { est: 1, ase: x[7], prod: ASE[x[7]] }), t = x[0], D0 = i ? [] : [['aut', 'Autorización de venta', 3], ['tit', 'Escritura', 2], ['dni', 'DNI', 0], ['', 'IMG_2231', 0]]; 
+      p('tkfichas/' + t, { ase: x[7], st: 1, t: I(0, '06:00'), j: JSON.stringify(Object.assign(ficha(b, t, { created_at: T(-2) + ':00' }), { status: 1 })) }); if (i) return;
+      p('legajos/tk' + t, { tid: t, dir: X.carDir(b), ase: x[7], docs: D0.map(function (h, k) { p('cararch/dt' + k + '_0', { car: 'tk' + t, ase: x[7], d: h[2] ? pdf(h[1], h[2]) : hoja(h[1]), i: 0, n: 1, k: 'doc', t: I(-1) }); return { id: 'dt' + k, n: 1, t: h[0], nom: h[1] + (h[2] ? '.pdf' : '.jpg'), kb: h[2] ? 412 : 180, f: I(-1), por: 'Tokko', tk: 501 + k }; }), u: I(-1), por: 'Juntos Gestión' });
+      p('cargas/ppu' + t, Object.assign(JSON.parse(JSON.stringify(b)), { ed: t, ref: 'PRU' + String(t).slice(-5), est: 2, estM: null, res: 'Publicarla', b: b, ppu: 'si', estado: 'revision', creado: I(-1), envT: I(0, '09:10'), actualizado: I(0, '09:10'), creadoPor: ASE[x[7]], docs: [], obs: [], prop: {}, arT: I(0, '09:11'), arN: {}, arC: 4 }));
+    });
     /* oficina */
     p('planes/induccion', { v: 1, grupos: [{ id: 'g1', nombre: 'Grupo de prueba', fechas: FE, dias: [2, 4], desde: '15:00', hasta: '18:00' }], links: {} });
     ['Eri', 'Vero', 'Rami'].forEach(function (n) { p('equipo/' + n, { email: n.toLowerCase() + '@example.com' }); });

@@ -44,7 +44,7 @@
     if (ya) { gDel('cargas', ya.id); if (p.estado === 'baja') return 'fuera'; }
     var c = await edNuevo(p.tid, p), be = +(c.b || {}).est, f = { est: be === 3 || be === 4 ? be : 4, estM: { m: 'reserva', r: 'retired', x: o.x || '' }, rsv: o.rsv || null, rsvId: o.rs || '', estado: 'aprobada', aprT: ah, aprPor: M ? meNameSafe() : meName(), sinOk: M ? 1 : 0, tkMal: [], choque: null, res: 'Reservada' };
     if (M) f.envT = ah; var r = await edPone(c, f);
-    if (r === 'no' && M) { Object.assign(f, { estado: 'revision', sinOk: 0, aprT: '', aprPor: '' }); r = await edPone(c, f); if (r === 'si') { colaPon({ k: 'apr', id: c.id }); r = 'ofi'; } }
+    if (r === 'no' && M) { Object.assign(f, { estado: 'revision', sinOk: 0, aprT: '', aprPor: '' }); r = await edPone(c, f); if (r === 'si') r = 'ofi'; }
     if (r === 'no') throw new Error('No se pudo guardar. Probá de nuevo en un momento.');
     if (!M) rsvVa(c.id); return r;
   }
@@ -218,8 +218,9 @@
       X.pend.forEach(function (p) { var u = rsvPend(p); if ((u.d || {}).de) return; hoy.push({ n: 3, txt: 'Reserva para cargar: ' + dirCorta(p.dir || p.titulo), sub: [(capAse(p) ? aseName(capAse(p)) : u.por) + ' la marcó ' + haceTx(haceD(u.t)), u.x].filter(Boolean).join(' · '), fn: function () { rsvCarga(p); }, btn: 'Cargar' }); });
       G.cargas.filter(rsvMal).forEach(function (c) { var k = edMov(c).k; hoy.push({ n: 3, txt: (k === 'pub' ? 'No se pudo volver a publicar en Tokko: ' : 'No se pudo sacar de los portales, revisar Tokko: ') + edTitulo(c), sub: rsvPorque(c), fn: function () { carAbrir(c.id, 'env'); }, btn: 'Ver' }); });
       if (X.pub.length) hoy.push({ n: 2, txt: X.pub.length === 1 ? 'Reservada que sigue publicada en Tokko: ' + dirCorta(X.pub[0].dir || X.pub[0].titulo) : X.pub.length + ' reservadas que siguen publicadas en Tokko', sub: X.pub.length === 1 ? 'Tiene una reserva vigente.' : X.pub.slice(0, 3).map(function (p) { return dirCorta(p.dir || p.titulo); }).join(' · '), fn: function () { gF.capTab = 'res'; setView('cap'); }, btn: 'Ver' });
+      if (X.cae.length) hoy.push({ n: 2, txt: X.cae.length === 1 ? 'Se cayó la reserva y sigue fuera de los portales: ' + dirCorta(X.cae[0].dir || X.cae[0].titulo) : X.cae.length + ' con la reserva caída siguen fuera de los portales', sub: X.cae.length === 1 ? 'Si el dueño sigue, publicala de nuevo.' : X.cae.slice(0, 3).map(function (p) { return dirCorta(p.dir || p.titulo); }).join(' · '), fn: X.cae.length === 1 ? function () { rsvPublicaUI(X.cae[0], 'Se cayó la reserva'); } : function () { gF.capTab = 'res'; setView('cap'); }, btn: X.cae.length === 1 ? 'Volver a publicar' : 'Ver' });
       G.cargas.filter(function (c) { var m = c.sinOk && (c.estado === 'tokko' || c.estado === 'aprobada') && edMov(c); return m && m.k === 'baja' && !rsvMal(c) && Date.now() - new Date(m.t) < 1728e5; }).forEach(function (c) { hoy.push({ n: 1, txt: 'Baja de una captación: ' + edTitulo(c), sub: (c.ase ? aseName(c.ase) : 'El asesor') + ' · ' + (edComent(c) || 'sin motivo'), fn: function () { var p = capPorTid(c.ed); if (p) propVer(p); else carAbrir(c.id, 'env'); }, btn: 'Ver' }); });
       if (hoy.length) { L = hoy.concat(L); L.sort(function (a, b) { return b.n - a.n; }); }
     } catch (e) { console.error(e); } return L;
   }; })(paraHoy);
-  ofiQue = (function (o) { return function (t) { return /^No se pudo (sacar de los portales|volver a publicar)/.test(t) ? 'aprob' : /^(Reserva para cargar|Reservada que|\d+ reservadas que)/.test(t) ? 'papeles' : /^Baja de una captación/.test(t) ? 'cart' : o.apply(this, arguments); }; })(ofiQue);
+  ofiQue = (function (o) { return function (t) { return /^No se pudo (sacar de los portales|volver a publicar)/.test(t) ? 'aprob' : /^(Reserva para cargar|Reservada que|\d+ reservadas que|Se cayó la reserva y|\d+ con la reserva caída)/.test(t) ? 'papeles' : /^Baja de una captación/.test(t) ? 'cart' : o.apply(this, arguments); }; })(ofiQue);

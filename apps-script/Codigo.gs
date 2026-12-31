@@ -473,6 +473,7 @@ function sincronizarTokko() {
   var t0 = Date.now(), est = rbPr_().getProperty('rbStD') === avHoy_();
   try { busPublica_(); } catch (e) { console.error(e); }
   try { rbPublica_(); rbTrabaja_(); rbDatos_(); } catch (e) { console.error(e); }   // por si algo aprobado no quedó anotado en la cola
+  if (Date.now() - t0 < 60000) ppuVa_();
   if (est && Date.now() - t0 < 60000) try { autLeeTk_(); } catch (e) { console.error(e); }   // con las estadísticas del día ya hechas
   if (Date.now() - t0 < 60000) try { motLeeTk_(); } catch (e) { console.error(e); }
   if (Date.now() - t0 < 90000) try { rbPonerse_(); } catch (e) { console.error(e); }
@@ -891,7 +892,7 @@ function probarAvisoGuardias() { var h = Utilities.formatDate(new Date(), 'Ameri
 // Avisa a la oficina cuando un asesor manda una propiedad para revisar (o la vuelve a mandar corregida).
 function revisarCargas_() {
   var q = { from: [{ collectionId: 'cargas' }], where: { fieldFilter: { field: { fieldPath: 'estado' }, op: 'EQUAL', value: { stringValue: 'revision' } } }, limit: 50,
-    select: { fields: ['estado', 'ase', 'dir', 'ops', 'zona', 'envT', 'avisoOfi', 'obs', 'ed', 'res', 'com'].map(function (k) { return { fieldPath: k }; }) } };
+    select: { fields: ['estado', 'ase', 'dir', 'ops', 'zona', 'envT', 'avisoOfi', 'obs', 'ed', 'res', 'com', 'ppu', 'b.est'].map(function (k) { return { fieldPath: k }; }) } };
   var r = pedir_(base_().replace(/\/documents\/$/, '/documents:runQuery'), { method: 'post', payload: JSON.stringify({ structuredQuery: q }) }), yo = Session.getEffectiveUser().getEmail();
   r.filter(function (x) { return x.document; }).map(function (x) { return doc_(x.document); }).forEach(function (c) {
     if (!c.envT || c.avisoOfi === c.envT) return;
@@ -899,11 +900,11 @@ function revisarCargas_() {
     var op = [['v', 'venta'], ['a', 'alquiler']].filter(function (x) { return o[x[0]] && o[x[0]].on; }).map(function (x) { var y = o[x[0]]; return x[1] + (y.p ? ' ' + (y.m || '') + ' ' + String(Math.round(y.p)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''); }).join(' y ');
     if (c.ed) {
       MailApp.sendEmail({ to: yo, name: 'Juntos Gestión', subject: 'Para aprobar: ' + dir + ' · ' + nom,
-        body: nom + ((c.obs || []).length ? ' corrigió lo que se le pidió en ' : ' pidió ' + (/^Volver a publicar/.test(c.res || '') ? 'volver a publicar ' : 'un cambio en ')) + dir + (c.zona && c.zona.n ? ', ' + c.zona.n : '') + '.' + (/^Volver a publicar$/.test(c.res || '') ? '' : '\n\n' + (c.res || '')) + (c.com ? '\n\nComentario: ' + c.com : '') + '\n\nEn Tokko no cambia nada hasta que lo apruebes. Está en Juntos Gestión → Captaciones → Cargar y cambiar:\n' + LINK_PLATAFORMA });
+        body: nom + ((c.obs || []).length ? ' corrigió lo que se le pidió en ' : c.ppu ? ' cargó en Tokko, para publicar, ' : ' pidió ' + (/^Publicarla/.test(c.res || '') ? 'publicar ' : /^Volver a publicar/.test(c.res || '') ? 'volver a publicar ' : 'un cambio en ')) + dir + (c.zona && c.zona.n ? ', ' + c.zona.n : '') + '.' + (/^(Volver a publicar|Publicarla)$/.test(c.res || '') ? '' : '\n\n' + (c.res || '')) + (c.com ? '\n\nComentario: ' + c.com : '') + '\n\nNo se publica hasta que la apruebes. Los papeles y la ficha están en Juntos Gestión → Captaciones → Para aprobar:\n' + LINK_PLATAFORMA });
       marcar_(c.id, { avisoOfi: c.envT }, 'cargas'); return;
     }
     MailApp.sendEmail({ to: yo, name: 'Juntos Gestión', subject: ((c.obs || []).length ? 'Propiedad corregida: ' : 'Propiedad para aprobar: ') + dir + ' · ' + nom,
-      body: nom + ((c.obs || []).length ? ' corrigió lo que se le pidió y volvió a mandar ' : ' cargó ') + dir + (c.zona && c.zona.n ? ', ' + c.zona.n : '') + (op ? ' (' + op + ')' : '') + '.\n\nRevisá la documentación y aprobala en Juntos Gestión → Captaciones → Cargar y cambiar:\n' + LINK_PLATAFORMA });
+      body: nom + ((c.obs || []).length ? ' corrigió lo que se le pidió y volvió a mandar ' : ' cargó ') + dir + (c.zona && c.zona.n ? ', ' + c.zona.n : '') + (op ? ' (' + op + ')' : '') + '.\n\nRevisá la documentación y aprobala en Juntos Gestión → Captaciones → Para aprobar:\n' + LINK_PLATAFORMA });
     marcar_(c.id, { avisoOfi: c.envT }, 'cargas');
   });
 }

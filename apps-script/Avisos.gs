@@ -128,7 +128,7 @@ function avPedido_(x) {
   if (x.k === 'rsv') { var q = doc_(pedir_(base_() + 'cargas/' + id)); q.id = id; rsvAvisa_(q); return; }
   if (x.k === 'apr') {
     var c = doc_(pedir_(base_() + 'cargas/' + id)); if (c.estado !== 'revision') return; var d = (c.ed ? (c.b || {}).dir : c.dir) || c.dir || {}, n = asesor_(c.ase).nombre || 'Un asesor';
-    pushA_(avOfi_('aprob').map(function (p) { return { a: p, q: 'apr', g: 'apr' + id, u: 'car', ti: 'Para aprobar: ' + ([d.calle, d.nro].filter(Boolean).join(' ') || 'una propiedad'), tx: n + ((c.obs || []).length ? ' corrigió lo que le pediste.' : c.ed ? ' pide un cambio: ' + String(c.res || '').slice(0, 90) : ' cargó una propiedad nueva.') }; }));
+    pushA_(avOfi_('aprob').map(function (p) { return { a: p, q: 'apr', g: 'apr' + id, u: 'apr', ti: 'Para aprobar: ' + ([d.calle, d.nro].filter(Boolean).join(' ') || 'una propiedad'), tx: n + ((c.obs || []).length ? ' corrigió lo que le pediste.' : c.ppu ? ' la cargó en Tokko y pide publicarla.' : /^(Publicarla|Volver a publicar)/.test(c.res || '') ? ' pide publicarla.' : c.ed ? ' pide un cambio: ' + String(c.res || '').slice(0, 90) : ' cargó una propiedad nueva.') }; }));
   } else if (x.k === 'ret') {
     var r = doc_(pedir_(base_() + 'retiros/' + id)); if (r.estado !== 'pendiente') return; var f = r.fecha ? String(r.fecha).split('-').reverse().slice(0, 2).join('/') : '';
     pushA_(avOfi_('plata').map(function (p) { return { a: p, q: 'ret', g: 'ret' + id, u: 'res', ti: (r.tipo === 'cambio' ? 'Pedido de cambio: ' : 'Pedido de retiro: ') + avDir_(r.prop), tx: (r.aseNom || 'Un asesor') + (f ? ', para el ' + f : '') + (r.hora ? ' desde las ' + r.hora : '') + (r.monto ? ' · ' + r.monto : '') }; }));

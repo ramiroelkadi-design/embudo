@@ -138,7 +138,7 @@
     if (b.nota != null && c.nota != null) it('nota', 'doc', 'Notas internas', b.nota, c.nota);
     var OR = ['dat', 'car', 'txt', 'fot', 'doc']; return L.map(function (x, i) { return [OR.indexOf(x.s) * 100 + i, x]; }).sort(function (x, y) { return x[0] - y[0]; }).map(function (x) { return x[1]; });
   }
-  function edResumen(c, max) { var D = c.log ? c.log.map(function (x) { return { k: x.k, n: x.n, d: x.d }; }) : edDif(c.b, c), T = D.map(function (x) { return x.k === 'est' ? ((c.estM || {}).m === 'reserva' ? 'Reservada' : +c.est === 4 ? 'Baja: ' + (edMotivo(c) || 'sin motivo').toLowerCase() : edPideOk(c) ? 'Volver a publicar' : x.n + ': ' + x.d.toLowerCase()) : /^op/.test(x.k) ? x.n + ': ' + x.d : x.k === 'fotos' ? 'Fotos: ' + x.d : x.n; }), m = max || 4; return T.slice(0, m).join(' · ') + (T.length > m ? ' y ' + (T.length - m) + ' más' : ''); }
+  function edResumen(c, max) { var D = c.log ? c.log.map(function (x) { return { k: x.k, n: x.n, d: x.d }; }) : edDif(c.b, c), T = D.map(function (x) { return x.k === 'est' ? ((c.estM || {}).m === 'reserva' ? 'Reservada' : +c.est === 4 ? 'Baja: ' + (edMotivo(c) || 'sin motivo').toLowerCase() : edPideOk(c) ? (+((c.b || {}).est) === 1 ? 'Publicarla' : 'Volver a publicar') : x.n + ': ' + x.d.toLowerCase()) : /^op/.test(x.k) ? x.n + ': ' + x.d : x.k === 'fotos' ? 'Fotos: ' + x.d : x.n; }), m = max || 4; return T.slice(0, m).join(' · ') + (T.length > m ? ' y ' + (T.length - m) + ' más' : ''); }
   /* contra lo que hay en Tokko ahora: qué falta pasar y qué cambió allá mientras tanto */
   function edPend(c, cur) {
     var R = {}, X = {}, F = edFotoOps(c, cur); edDif(cur, c).forEach(function (x) { R[x.k] = x; }); edDif(c.b, cur).forEach(function (x) { X[x.k] = x; });
@@ -226,14 +226,14 @@
     var b = c.b || {}, e = +c.est, m = c.estM || {}, be = +b.est;
     if (!ofi) {   /* el asesor: cómo está y una sola acción */
       var acc = ro ? null : e !== be ? el('button', { type: 'button', class: 'btn sm-btn', text: 'Dejarla como está', onclick: function () { carSet(c, { est: be, estM: null }); carFill(); } })
-        : be === 2 || be === 3 ? el('span', { class: 'row-wrap' }, be === 2 && capPorTid(c.ed) ? el('button', { type: 'button', class: 'btn sm-btn', text: 'Reservar', onclick: function () { rsvForm(capPorTid(c.ed)); } }) : null, el('button', { type: 'button', class: 'btn sm-btn', text: 'Dar de baja', onclick: function () { edBaja({ tid: c.ed }, c); } })) : be === 4 ? el('button', { type: 'button', class: 'btn sm-btn', text: 'Volver a publicar', onclick: function () { edVuelve({ tid: c.ed }, c); } }) : null;
-      return sect('Estado', [el('div', { class: 'ed-es' }, el('div', {}, el('b', { text: (c.estM || {}).m === 'reserva' && e !== 2 ? 'Reservada' : e === 4 && be !== 4 ? 'Se da de baja' : e === 2 && be !== 2 ? 'Se vuelve a publicar' : ['', 'En tasación', 'Publicada', 'Reservada', 'No disponible'][be] || 'Sin dato' }), el('span', { class: 'sm', text: e === 4 && be !== 4 ? edMotivo(c) : e === 2 && be !== 2 ? 'Cuando la oficina lo apruebe.' : be === 1 ? 'La oficina todavía no la publicó.' : be === 3 ? 'La reserva la maneja la oficina.' : be === 4 ? 'No se muestra en los portales.' : 'Se ve en la web y en los portales elegidos.' })), acc)]);
+        : be === 2 || be === 3 ? el('span', { class: 'row-wrap' }, be === 2 && capPorTid(c.ed) ? el('button', { type: 'button', class: 'btn sm-btn', text: 'Reservar', onclick: function () { rsvForm(capPorTid(c.ed)); } }) : null, el('button', { type: 'button', class: 'btn sm-btn', text: 'Dar de baja', onclick: function () { edBaja({ tid: c.ed }, c); } })) : be === 1 ? el('button', { type: 'button', class: 'btn sm-btn', text: 'Pedir que la publiquen', onclick: function () { aprPide(c.ed); } }) : be === 4 ? el('button', { type: 'button', class: 'btn sm-btn', text: 'Volver a publicar', onclick: function () { edVuelve({ tid: c.ed }, c); } }) : null;
+      return sect('Estado', [el('div', { class: 'ed-es' }, el('div', {}, el('b', { text: (c.estM || {}).m === 'reserva' && e !== 2 ? 'Reservada' : e === 4 && be !== 4 ? 'Se da de baja' : e === 2 && be !== 2 ? (be === 1 ? 'Se publica' : 'Se vuelve a publicar') : ['', 'En tasación', 'Publicada', 'Reservada', 'No disponible'][be] || 'Sin dato' }), el('span', { class: 'sm', text: e === 4 && be !== 4 ? edMotivo(c) : e === 2 && be !== 2 ? 'Cuando la oficina lo apruebe.' : be === 1 ? 'La oficina todavía no la publicó.' : be === 3 ? 'La reserva la maneja la oficina.' : be === 4 ? 'No se muestra en los portales.' : 'Se ve en la web y en los portales elegidos.' })), acc)]);
     }
     var ops = [2, 1, 4], ta = el('textarea', { rows: 2, disabled: ro || null, placeholder: 'Ej.: decidió esperar al año que viene' }); ta.value = m.x || ''; if (ops.indexOf(be) < 0 && be) ops.unshift(be);
     ta.addEventListener('change', function () { carSet(c, { estM: Object.assign({}, (gGet('cargas', c.id) || c).estM || {}, { x: ta.value.trim() }) }).then(function () { edPie(gGet('cargas', c.id)); }); });
     return sect('Estado', [el('div', { class: 'onb-chips', role: 'group', 'aria-label': 'Estado en Tokko' }, ops.map(function (x) { return el('button', { type: 'button', class: 'chip' + (e === x ? ' on' : ''), 'aria-pressed': String(e === x), disabled: ro || null, text: ED_EST[x], onclick: function () { carSet(c, x === 4 && be !== 4 ? { est: 4, estM: Object.assign({}, m) } : { est: x, estM: null }); carFill(); } }); })),
       e === 1 && be === 2 ? el('p', { class: 'sm', text: 'Deja de publicarse en los portales y en la web.' }) : null,
-      e === 2 && be !== 2 ? el('p', { class: 'sm', text: 'Vuelve a salir en los portales y en la web.' }) : null,
+      e === 2 && be !== 2 ? el('p', { class: 'sm', text: be === 1 ? 'Sale en los portales y en la web.' : 'Vuelve a salir en los portales y en la web.' }) : null,
       e === 4 && be !== 4 ? el('div', { class: 'grid' }, fld('Motivo', cSel([['', 'Elegí…']].concat(edMotivos(b.ops)), m.m || '', ro, function (v) { var x = edMotivos(b.ops).filter(function (y) { return y[0] === v; })[0]; carSet(c, { estM: Object.assign({}, (gGet('cargas', c.id) || c).estM || {}, { m: v, r: x ? x[2] : '' }) }).then(function () { carFill(); }); })), fld(m.m === 'otra' ? 'Detalle' : 'Detalle (opcional)', ta, null, 'full')) : null,
       el('p', { class: 'sm' }, 'Si se reservó, ', capPorTid(c.ed) ? el('button', { type: 'button', class: 'linkish', text: 'cargá la reserva', onclick: function () { rsvCarga(capPorTid(c.ed)); } }) : 'cargá la reserva en Reservas', ': pasa a reservada y sale de los portales sola. Cuando se cierra la operación, cuenta como vendida o alquilada por nosotros.')]);
   }
@@ -358,12 +358,12 @@
       return N.filter(Boolean);
     }
     if (est === 'aprobada' && (edPasando(c) || (robVa(c) && edListo(c) && !c.choque && !robMira(c)))) { N.push(b('primary', edPasando(c) ? 'Pasándolo a Tokko…' : 'En camino a Tokko…', null, true)); return N; }
-    if (est !== 'aprobada') N.push(b('primary', est === 'revision' ? (edListo(c) ? 'Aprobar y pasar a Tokko' : 'Aprobar') : g, function () { edGuarda(c); }, est === 'revision' ? no : !n || carUp[c.id]), ver());
+    if (est !== 'aprobada') N.push(b('primary', est === 'revision' ? (edPideOk(c) ? 'Aprobar y publicar' : n === 1 ? 'Aprobar el cambio' : 'Aprobar los ' + n + ' cambios') : g, function () { edGuarda(c); }, est === 'revision' ? no : !n || carUp[c.id]), ver());
     else {
       if (edListo(c)) N.push(b('primary', 'Pasar a Tokko', function () { edGuarda(c); }, no)); else N.push(el('a', { class: 'btn primary', href: 'https://www.tokkobroker.com/property/' + c.ed + '/', target: '_blank', rel: 'noopener', text: 'Abrir la ficha ↗' }));
       N.push(b('', 'Ya lo cambié en Tokko', function () { edAMano(c); }));
     }
-    if ((est === 'revision' || est === 'aprobada') && c.envT) N.push(b('', 'Devolver con observaciones', function () { carDevolver(c); }));
+    if ((est === 'revision' || est === 'aprobada') && c.envT) N.push(b('', 'Pedir una corrección', function () { carDevolver(c); }));
     if (n) N.push(b('ghost danger', 'Descartar', function () { edDescarta(c); }));
     return N.filter(Boolean);
   }
@@ -457,8 +457,8 @@
   function edOtraCard(j) {
     var b = edDe(j), th = (b.fotos[0] || {}).th, ab = edAbierto(j.id), pr = [['v', ''], ['a', '']].map(function (x) { var y = b.ops[x[0]]; return y.on && +y.p ? money(+y.p, y.m) : ''; }).filter(Boolean).join(' · ');
     return el('div', { class: 'car-card' }, el('button', { type: 'button', class: 'car-cb', onclick: function () { edAbrir(j.id); } }, th ? el('span', { class: 'car-ci' }, el('img', { src: th, alt: '', referrerpolicy: 'no-referrer' })) : el('span', { class: 'car-ci ph' }, icon('home', 20)),
-      el('span', { class: 'car-cm' }, el('b', { text: dirCorta(carDir(b)) || b.titulo || 'Propiedad ' + j.id }), el('span', { class: 'sm', text: [pr, carTipoN(b.tipo), (b.zona || {}).n].filter(Boolean).join(' · ') }), el('span', { class: 'sm', text: ab ? edTagDe(ab)[1] + ': ' + edResumen(ab, 2) : +j.status === 1 ? 'La oficina todavía no la publicó.' : 'La reserva la maneja la oficina.' })), el('span', { class: 'car-ce' }, tag(+j.status === 1 ? 'soon' : 'ok', +j.status === 1 ? 'En tasación' : 'Reservada'))),
-      ab ? null : el('button', { type: 'button', class: 'btn sm-btn', text: 'Cambiar', onclick: function () { edAbrir(j.id); } }));
+      el('span', { class: 'car-cm' }, el('b', { text: dirCorta(carDir(b)) || b.titulo || 'Propiedad ' + j.id }), el('span', { class: 'sm', text: [pr, carTipoN(b.tipo), (b.zona || {}).n].filter(Boolean).join(' · ') }), el('span', { class: 'sm', text: ab ? edTagDe(ab)[1] + ': ' + edResumen(ab, 2) : +j.status === 1 ? 'Todavía no está publicada.' : 'La reserva la maneja la oficina.' })), el('span', { class: 'car-ce' }, tag(+j.status === 1 ? 'soon' : 'ok', +j.status === 1 ? 'En tasación' : 'Reservada'))),
+      ab ? null : +j.status === 1 && window.ASE_MODE ? el('span', { class: 'ed-acts' }, el('button', { type: 'button', class: 'btn sm-btn primary', text: 'Pedir que la publiquen', onclick: function () { aprPide(j.id); } }), el('button', { type: 'button', class: 'btn sm-btn', text: 'Cambiar', onclick: function () { edAbrir(j.id); } })) : el('button', { type: 'button', class: 'btn sm-btn', text: 'Cambiar', onclick: function () { edAbrir(j.id); } }));
   }
   function edOtrasSec(aid, pane) {
     var ya = {}; carDe(aid).forEach(function (c) { if (+c.tid) ya[c.tid] = 1; });
