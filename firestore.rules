@@ -167,6 +167,16 @@ service cloud.firestore {
         || (pedido().k == 'vis' && get(/databases/$(database)/documents/actividad/$(pedido().id)).data.ase == miAsesorId())
         || (pedido().k == 'des' && get(/databases/$(database)/documents/destacados/$(pedido().id)).data.ase == miAsesorId()));
     }
+    // BUSCADOR DE TOKKO: cada uno deja acá su pedido (pisa el anterior) y lo contesta la tarea. Desde la plataforma no se lee.
+    match /busca/{id} {
+      function ped() { return request.resource.data; }
+      function bien() {
+        return ped().keys().hasOnly(['k', 'q', 'f', 'p', 'ase', 'nom']) && ped().k is string && ped().k.size() >= 24 && ped().k.size() <= 48
+          && ped().q is string && ped().q.size() < 1500 && ped().f is string && ped().f.size() < 20 && ped().p is int && ped().get('nom', '').size() < 80;
+      }
+      allow create, update: if esAsesor() && id == miAsesorId() && ped().ase == miAsesorId() && bien();
+      allow create, update: if esRecep() && id == 'of_' + request.auth.uid && bien();
+    }
     // TELÉFONOS QUE RECIBEN AVISOS: cada uno maneja los suyos.
     match /dispositivos/{id} {
       allow read, delete: if (esAsesor() && resource.data.a == miAsesorId()) || (esRecep() && resource.data.a.matches('of:.*'));

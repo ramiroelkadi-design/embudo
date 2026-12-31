@@ -102,6 +102,13 @@ await debe('el asesor guarda ahí datos de más', false, () => poner('ana', 'due
 await debe('el asesor se queda con uno que otro guardó hace poco', false, () => poner('ana', 'duenos/nuevo', { a: 'a1', n: 'Ana', t: hoyT }));
 await debe('el asesor toma uno de hace más de 90 días', true, () => poner('ana', 'duenos/viejo', { a: 'a1', n: 'Ana', t: hoyT }));
 await debe('el asesor renueva el suyo', true, () => poner('ana', 'duenos/propio', { a: 'a1', n: 'Ana', t: hoyT }));
+// el buscador de Tokko: cada uno deja su pedido y nadie lo lee
+const bus = { k: 'k'.repeat(30), q: '{"op":"v"}', f: 'mis,red', p: 0, ase: 'a1', nom: 'Ana' };
+await debe('el asesor deja su búsqueda', true, () => poner('ana', 'busca/a1', bus)); await debe('y la pisa con otra', true, () => poner('ana', 'busca/a1', { ...bus, p: 1 }));
+await debe('el asesor deja una búsqueda en el lugar de otro', false, () => poner('ana', 'busca/b1', { ...bus, ase: 'b1' })); await debe('el asesor busca a nombre de otro', false, () => poner('ana', 'busca/a1', { ...bus, ase: 'b1' }));
+await debe('una búsqueda con datos de más', false, () => poner('ana', 'busca/a1', { ...bus, x: 'y' })); await debe('una búsqueda enorme', false, () => poner('ana', 'busca/a1', { ...bus, q: 'x'.repeat(2000) })); await debe('una búsqueda con un número corto', false, () => poner('ana', 'busca/a1', { ...bus, k: 'abc' }));
+await debe('el asesor lee búsquedas', false, () => leer('ana', 'busca/a1')); await debe('la oficina deja la suya', true, () => poner('oficina', 'busca/of_of', { ...bus, ase: '' })); await debe('recepción deja la suya', true, () => poner('recepcion', 'busca/of_re', { ...bus, ase: '' }));
+await debe('recepción deja una en el lugar de otro', false, () => poner('recepcion', 'busca/a1', bus)); await debe('alguien sin acceso deja una búsqueda', false, () => poner('ajeno', 'busca/ux', { ...bus, ase: 'ux' })); await debe('el usuario de prueba busca en el Tokko de verdad', false, () => poner('prueba', 'busca/prueba', { ...bus, ase: 'prueba' }));
 await debe('el asesor pide pasar una suya', true, () => poner('ana', 'cola/c1', { k: 'tk', id: 'mia', t: hoyT }));
 await debe('el asesor pide pasar una de otro', false, () => poner('ana', 'cola/c2', { k: 'tk', id: 'suya', t: hoyT }));
 await debe('el asesor avisa que mandó una suya', true, () => poner('ana', 'cola/c3', { k: 'apr', id: 'mia', t: hoyT }));

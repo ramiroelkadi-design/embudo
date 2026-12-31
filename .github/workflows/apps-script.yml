@@ -28,6 +28,21 @@ jobs:
           s = s.replace('__MAIL_CIERRES__', os.environ.get('MAIL_CIERRES', '').strip() or 'COMPLETAR')
           open(p, 'w').write(s)
           PY
+      # El buscador de propiedades contesta en una dirección web propia. Su número no se muestra acá (este registro es público): la tarea lo deja en la
+      # base, donde solo lo leen los que tienen acceso. Se hace una versión nueva solo si cambió lo que usa: Google guarda hasta 200.
       - name: Publicar
         if: env.SKIP != '1'
-        run: npx --yes @google/clasp@2.4.2 push --force
+        run: |
+          C="npx --yes @google/clasp@2.4.2"; H="buscador $(cat apps-script/Buscador.gs apps-script/Tokko.gs apps-script/Portales.gs apps-script/appsscript.json | sha256sum | cut -c1-12)"
+          num() { grep -oE 'AKfycb[A-Za-z0-9_-]{20,}' | head -1; }
+          $C deployments > /tmp/dep.txt 2>/tmp/err.txt || true
+          ID=$(grep ' - buscador' /tmp/dep.txt | num || true); if [ -n "$ID" ]; then echo "::add-mask::$ID"; fi
+          if [ -z "$ID" ]; then
+            $C push --force; $C deploy -d "$H (primera)" > /tmp/dep1.txt 2>/tmp/err.txt || true; ID=$(num < /tmp/dep1.txt || true)
+            if [ -n "$ID" ]; then echo "::add-mask::$ID"; echo "Dirección del buscador creada."; else echo "::warning::No se pudo crear la dirección del buscador."; sed -E 's/AKfycb[A-Za-z0-9_-]+/(número)/g' /tmp/err.txt | tail -3; fi
+          fi
+          if [ -n "$ID" ]; then sed -i "s/__WEB_ID__/$ID/" apps-script/Buscador.gs; fi
+          $C push --force
+          if [ -n "$ID" ]; then
+            if grep ' - buscador' /tmp/dep.txt | grep -q "$H\$"; then echo "El buscador no cambió."; elif $C deploy -i "$ID" -d "$H" > /tmp/dep2.txt 2>/tmp/err.txt; then echo "Buscador actualizado."; else echo "::warning::No se pudo actualizar el buscador."; sed -E 's/AKfycb[A-Za-z0-9_-]+/(número)/g' /tmp/err.txt | tail -3; fi
+          fi

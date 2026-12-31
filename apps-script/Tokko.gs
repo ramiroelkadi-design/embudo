@@ -69,7 +69,7 @@ function rbEntra_() {
 function rbYo_() { var x = rbPide_('/api3/users/me'); if (x.cod !== 200 || rbAfuera_(x)) return null; try { return JSON.parse(x.r.getContentText()).user_data || null; } catch (e) { return null; } }
 
 /* ---------- lecturas: lista cerrada ---------- */
-var LEER_ = [/^\/portals\/api\/v1\/publication\/\?portal_id=\d+&limit=\d+&offset=\d+$/, /^\/portals\/\d+\/publication\/\d+\/stats_detail\/$/, /^\/marketing\/webcontact\/(assigned|new)\/\?$/, /^\/marketing\/more_webcontact_(assigned|new)\/\?last_id=\d+$/, /^\/search\/\?searchword=[^&]+$/, /^\/(user|branch)\/list_json\?default=0$/, /^\/multiuploader\/property\/\d+\/photo\/list$/, /^\/property\/\d+\/$/, /^\/multiuploader\/main\/\d+\/\?type=files&get_files=true$/];
+var LEER_ = [/^\/portals\/api\/v1\/publication\/\?portal_id=\d+&limit=\d+&offset=\d+$/, /^\/portals\/\d+\/publication\/\d+\/stats_detail\/$/, /^\/marketing\/webcontact\/(assigned|new)\/\?$/, /^\/marketing\/more_webcontact_(assigned|new)\/\?last_id=\d+$/, /^\/search\/\?searchword=[^&]+$/, /^\/(user|branch)\/list_json\?default=0$/, /^\/multiuploader\/property\/\d+\/photo\/list$/, /^\/property\/\d+\/$/, /^\/properties\/pre_search\/\?order_by=-?(id|price)&page=\d{1,3}&data=[^&]+$/, /^\/multiuploader\/main\/\d+\/\?type=files&get_files=true$/];
 function rbLee_(u, json) {
   if (!LEER_.some(function (r) { return r.test(u); })) throw rbErr_('Consulta no permitida.', 'candado');
   for (var i = 0; ; i++) {
