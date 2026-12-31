@@ -481,16 +481,20 @@ function sincronizarTokko() {
 function sincronizarTokko_() {
   var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim();
   if (!key) { console.log('Sin clave de Tokko'); return; }
-  var out = [], full = [], off = 0, lim = 50, total = null;
-  for (var g = 0; g < 80; g++) {
-    var r = UrlFetchApp.fetch('https://www.tokkobroker.com/api/v1/property/?format=json&lang=es_ar&key=' + encodeURIComponent(key) + '&limit=' + lim + '&offset=' + off, { muteHttpExceptions: true });
-    if (r.getResponseCode() >= 300) throw new Error('Tokko respondió ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
-    var d = JSON.parse(r.getContentText()), objs = d.objects || d.results || [];
-    if (total == null && d.meta && d.meta.total_count != null) total = +d.meta.total_count;
-    objs.forEach(function (p) { out.push(tkSlim_(p)); full.push(ficha_(p)); });
-    off += objs.length;
-    if (!objs.length || (total != null && off >= total) || (!(d.meta && d.meta.next) && objs.length < lim)) break;
-  }
+  var out = [], full = [], total = null, vi = {}; PUBL_ = [];
+  /* entre una página y otra, Tokko puede repetir una propiedad y saltearse otra: se juntan sin repetir y, si falta alguna, se piden de nuevo con páginas de otro tamaño */
+  [50, 47].some(function (lim) {
+    for (var g = 0, off = 0; g < 80; g++) {
+      var r = UrlFetchApp.fetch('https://www.tokkobroker.com/api/v1/property/?format=json&lang=es_ar&key=' + encodeURIComponent(key) + '&limit=' + lim + '&offset=' + off, { muteHttpExceptions: true });
+      if (r.getResponseCode() >= 300) throw new Error('Tokko respondió ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+      var d = JSON.parse(r.getContentText()), objs = d.objects || d.results || [];
+      if (d.meta && d.meta.total_count != null) total = +d.meta.total_count;
+      objs.forEach(function (p) { if (vi[p.id]) return; vi[p.id] = 1; PUBL_.push(p); out.push(tkSlim_(p)); full.push(ficha_(p)); });
+      off += objs.length;
+      if (!objs.length || (total != null && off >= total) || (!(d.meta && d.meta.next) && objs.length < lim)) break;
+    }
+    return total == null || out.length >= total;
+  });
   try { fichasTodas_(full, conf, key); } catch (e) { console.error(e); }
   // si no cambió nada en Tokko desde la última pasada (y pasaron menos de 6 horas), no se relee la base
   var props = PropertiesService.getScriptProperties(), huella = huella_(JSON.stringify(out) + JSON.stringify(conf.tokkoMap || {}) + Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd'));
@@ -524,7 +528,9 @@ function sincronizarTokko_() {
   });
   if (todo) { var N0 = {}; Object.keys(exist).forEach(function (id) { N0[id] = visto[id] ? V[id] : [(V[id] || [''])[0], exist[id].estado === 'baja' ? 1 : 0, exist[id].ase || aseDe(exist[id])]; }); Object.keys(visto).forEach(function (id) { if (!N0[id]) N0[id] = V[id]; }); V = N0; }
   var activas = Object.keys(V).filter(function (id) { return !V[id][1]; });
-  if (out.length >= Math.max(1, activas.length * 0.5)) activas.forEach(function (id) { if (!visto[id]) { escribir(id, { estado: 'baja', baja: hoy, ase: V[id][2] || '' }); V[id] = [V[id][0], 1, V[id][2] || '']; nBaja++; } });
+  var falta = activas.filter(function (id) { return !visto[id]; });
+  if (total != null && out.length < total) { var f0 = []; try { f0 = JSON.parse(props.getProperty('tkFalta') || '[]'); } catch (e) {} props.setProperty('tkFalta', JSON.stringify(falta.slice(0, 200))); falta = falta.filter(function (id) { return f0.indexOf(id) >= 0; }); }   /* Tokko entregó de menos: se da de baja recién si falta dos veces seguidas */
+  if (out.length >= Math.max(1, activas.length * 0.5)) falta.forEach(function (id) { escribir(id, { estado: 'baja', baja: hoy, ase: V[id][2] || '' }); V[id] = [V[id][0], 1, V[id][2] || '']; nBaja++; });
   for (var i = 0; i < writes.length; i += 400) pedir_(base_().replace(/\/documents\/$/, '/documents:commit'), { method: 'post', payload: JSON.stringify({ writes: writes.slice(i, i + 400) }) });
   pedir_(base_() + 'tkdatos/caps', { method: 'patch', payload: JSON.stringify({ fields: { j: { stringValue: JSON.stringify({ dia: hoy, v: V }) }, t: { stringValue: new Date().toISOString() } } }) });
   tokkoMarca_(out.length);
@@ -544,13 +550,20 @@ function fichasTodas_(full, conf, key) {
   var otras = tkTodas_(key).filter(function (p) { var s = +p.status; return !esta[p.id] && s !== 2 && (s !== 4 || Date.now() - new Date(p.deleted_at || 0).getTime() < 370 * 864e5); }).map(ficha_);
   fichas_(full.concat(otras), conf); pr.setProperty('tkFichasV', v);
 }
-/* todas las propiedades de la oficina, en cualquier estado (se piden una sola vez por pasada) */
-var TODAS_ = null;
+/* todas las propiedades de la oficina, en cualquier estado (se piden una sola vez por pasada). Las páginas de Tokko pueden repetir una y saltearse otra: se
+   juntan sin repetir, se suman las publicadas (PUBL_, que ya vinieron en esta pasada, o se piden) y, si todavía falta alguna, se piden con páginas de otro tamaño */
+var TODAS_ = null, PUBL_ = null;
 function tkTodas_(key) {
   if (TODAS_) return TODAS_;
   var tipos = []; for (var t = 1; t <= 40; t++) tipos.push(t);
   var data = encodeURIComponent(JSON.stringify({ with_custom_tags: [], current_localization_id: 0, current_localization_type: 'country', price_from: 0, price_to: 999999999999, operation_types: [1, 2, 3], property_types: tipos, currency: 'ANY', filters: [], only_available: false, append_available: 'checked' }));
-  var P = [], off = 0; for (var i = 0; i < 60; i++) { var d = tkGet_(key, 'property/search/?limit=50&offset=' + off + '&data=' + data), o = d.objects || []; P = P.concat(o); off += o.length; if (o.length < 50) break; }
+  var P = [], M = {}, tot = null;
+  function suma(L) { L.forEach(function (p) { if (p && p.id != null && !M[p.id]) { M[p.id] = 1; P.push(p); } }); }
+  function pide(ruta, lim) { for (var i = 0, off = 0; i < 60; i++) { var d = tkGet_(key, ruta + 'limit=' + lim + '&offset=' + off), o = d.objects || []; if (/search/.test(ruta) && d.meta && d.meta.total_count != null) tot = +d.meta.total_count; suma(o); off += o.length; if (o.length < lim) break; } }
+  pide('property/search/?data=' + data + '&', 50); if (PUBL_) suma(PUBL_);
+  if (tot != null && P.length < tot && !PUBL_) pide('property/?', 50);
+  if (tot != null && P.length < tot) pide('property/search/?data=' + data + '&', 47);
+  if (tot != null && P.length < tot) console.warn('Tokko dice que hay ' + tot + ' propiedades y entregó ' + P.length);
   return (TODAS_ = P);
 }
 var FICHA_K_ = ['id', 'reference_code', 'status', 'deleted_at', 'address', 'real_address', 'fake_address', 'floor', 'apartment_door', 'address_complement', 'lot_number', 'age', 'room_amount', 'suite_amount', 'bathroom_amount', 'toilet_amount', 'parking_lot_amount', 'floors_amount', 'appartments_per_floor', 'roofed_surface', 'semiroofed_surface', 'unroofed_surface', 'total_surface', 'surface', 'front_measure', 'depth_measure', 'zonification', 'expenses', 'property_condition', 'situation', 'orientation', 'disposition', 'credit_eligible', 'publication_title', 'public_url'];
