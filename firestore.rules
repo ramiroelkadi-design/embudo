@@ -210,6 +210,19 @@ service cloud.firestore {
         && (request.resource.data.estado in ['borrador', 'revision', 'observada'] || directo());
       allow delete: if esAsesor() && resource.data.ase == miAsesorId() && resource.data.estado in ['borrador', 'observada'];
     }
+    // EMPRENDIMIENTOS: solo dicen qué publicaciones van juntas. Los ven y los manejan los asesores que tienen unidades ahí adentro. Los precios y
+    // las bajas no se guardan acá: van por «cargas», donde cada uno cambia solo las suyas. Un asesor no puede sacar a otro ni separar el de otro.
+    match /emprend/{id} {
+      function ahora() { return request.resource.data; }
+      function bien() {
+        return ahora().n is string && ahora().n.size() > 0 && ahora().n.size() < 140 && ahora().u is map && ahora().u.size() <= 300
+          && ahora().ases is list && ahora().ases.size() <= 40 && miAsesorId() in ahora().ases;
+      }
+      allow read: if esAsesor() && miAsesorId() in resource.data.ases;
+      allow create: if esAsesor() && bien() && ahora().creadoAse == miAsesorId();
+      allow update: if esAsesor() && miAsesorId() in resource.data.ases && bien() && ahora().creadoAse == resource.data.creadoAse && ahora().ases.hasAll(resource.data.ases);
+      allow delete: if esAsesor() && resource.data.creadoAse == miAsesorId();
+    }
     // Fotos y papeles de esas cargas. Las fotos se borran cuando la propiedad ya está en Tokko; los papeles quedan: el asesor los puede
     // borrar solo mientras la está cargando.
     match /cararch/{id} {

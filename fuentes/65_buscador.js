@@ -104,8 +104,10 @@
     if (!BUS.web) { try { var d = await db.collection('ajustes').doc('llaves').get(); BUS.web = ((d && d.data && d.data()) || {}).web || ''; } catch (e) {} if (!BUS.web) throw busMal('nada'); }
     await db.collection('busca').doc(id).set({ k: k, q: JSON.stringify(busEnv(BUS.q)), f: redes, p: pag || 0, ase: M ? M.asesorId : '', nom: String(meNameSafe() || '').slice(0, 60) });
     t = setTimeout(function () { c.abort(); }, 4e4); try { r = await fetch(BUS.web + '?b=' + id + '.' + k, { redirect: 'follow', signal: c.signal, credentials: 'omit' }); j = await r.json(); } catch (e) { if (!otra) return busPide(redes, pag, 1); throw busMal('red'); } finally { clearTimeout(t); }
-    if (j.e === 'mal' && !otra) return busPide(redes, pag, 1); if (j.e) throw busMal(j.e, j.m); return j;
+    if (j.e === 'mal' && !otra) return busPide(redes, pag, 1); if (j.e) throw busMal(j.e, j.m); Object.keys(j.r || {}).forEach(function (z) { ((j.r[z] || {}).L || []).forEach(function (x) { x.d = busDir(x.d); }); }); return j;
   }
+  /* muchas inmobiliarias cargan la calle en mayúsculas: «AV. SAN MARTÍN al 3000» → «Av. San Martín al 3000» */
+  function busDir(d) { d = String(d || '').replace(/\s+/g, ' ').trim(); var L = d.split(' ').filter(function (w) { return /[a-záéíóúüñ]{3}/i.test(w); }), n = L.filter(function (w) { return w === w.toUpperCase(); }).length; return !L.length || n * 2 < L.length ? d : tituloDir(d.toLowerCase()).replace(/ Al (?=\d)/, ' al '); }
   async function busCorre(callado) {
     var n = ++BUS.n, j; try { if (document.activeElement && document.activeElement.blur && esMovil()) document.activeElement.blur(); } catch (e) {} BUS.est = 'bus'; BUS.r = null; BUS.ab = false; BUS.t0 = Date.now(); busCaja(); busRes(); if (window.__usoHizo) window.__usoHizo('bus');
     try { j = await busPide('mis,cb,red,zp', 0); } catch (e) { if (n !== BUS.n) return; BUS.est = 'mal'; BUS.mal = e.k || 'red'; console.warn('Buscador', e); busRes(); return; }

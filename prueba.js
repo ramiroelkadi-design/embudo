@@ -6,7 +6,7 @@ window.JuntosPrueba = async function (X) {
   'use strict';
   var VER = 18, YO = 'prueba', MODO = window.PRUEBA, M = window.ASE_MODE, db = X.db, el = X.el, Q = Math.random().toString(36).slice(2);
   var hoy = X.hoy(), anio = +hoy.slice(0, 4);
-  var COLS = ['asesores', 'candidatos', 'reservas', 'cierres', 'movimientos', 'captaciones', 'guardias', 'tasaciones', 'prelistings', 'actividad', 'consultas', 'llamados', 'cargas', 'cararch', 'legajos', 'destacados', 'papeles', 'retiros', 'resseg', 'dia', 'propis', 'negocio', 'tkfichas', 'tkdatos', 'planes', 'equipo', 'portal', 'duenos', 'dispositivos', 'cola', 'adjuntos', 'tasfotos', 'ajustes', 'honorarios', 'uso', 'accesos', 'opiniones', 'tarjetas', 'relaciones', 'relaciones/prueba/contactos', 'relaciones/prueba/campanas'];
+  var COLS = ['asesores', 'candidatos', 'reservas', 'cierres', 'movimientos', 'captaciones', 'guardias', 'tasaciones', 'prelistings', 'actividad', 'consultas', 'llamados', 'cargas', 'cararch', 'legajos', 'destacados', 'papeles', 'retiros', 'resseg', 'dia', 'propis', 'negocio', 'tkfichas', 'tkdatos', 'planes', 'equipo', 'portal', 'duenos', 'dispositivos', 'cola', 'adjuntos', 'tasfotos', 'ajustes', 'honorarios', 'uso', 'accesos', 'opiniones', 'tarjetas', 'emprend', 'relaciones', 'relaciones/prueba/contactos', 'relaciones/prueba/campanas'];
 
   /* ---------- fechas y ayudas ---------- */
   function D(n) { return X.masDias(hoy, n); }
@@ -98,6 +98,14 @@ window.JuntosPrueba = async function (X) {
       var j = ficha(carDePro(x), x[0], { created_at: T(-x[13]) + ':00' }), al = x[8] === 'a', o = [{ op: al ? 'Alquiler' : 'Venta', mon: al ? '$' : 'U$S', precio: x[9] }], pr = [{ f: D(-x[13]), ops: x[0] === 99000003 ? [{ op: 'Venta', mon: 'U$S', precio: 410000 }] : o }]; if (x[0] === 99000003) pr.push({ f: D(-40), ops: o });
       p('captaciones/tk' + x[0], Object.assign(capta(j, x[7], { precios: pr }), { alta: D(-x[13]), primeraVez: D(-x[13]) })); p('tkfichas/' + x[0], { ase: x[7], st: 2, t: I(0, '06:00'), j: JSON.stringify(j) });
     });
+    /* un emprendimiento (66_emprendimientos.js): tres unidades suyas y una de otro asesor */
+    (function () {
+      var U = {}; [[99000041, '1', 'A', YO, 112000, 41, 2], [99000042, '2', 'B', YO, 158000, 58, 3], [99000043, '3', 'A', YO, 116000, 41, 2], [99000044, '4', 'C', 'a2', 171000, 63, 3]].forEach(function (u) {
+        var x = [u[0], 'Av. del Libertador', '2680', u[1], u[2], 'Olivos', '2', u[3], 'v', u[4], u[5], u[6], 1, 12, 0], j = ficha(carDePro(x), x[0], { created_at: T(-12) + ':00' });
+        p('captaciones/tk' + x[0], Object.assign(capta(j, u[3], { precios: [{ f: D(-12), ops: [{ op: 'Venta', mon: 'U$S', precio: u[4] }] }] }), { alta: D(-12), primeraVez: D(-12) })); p('tkfichas/' + x[0], { ase: u[3], st: 2, t: I(0, '06:00'), j: JSON.stringify(j) }); U[x[0]] = { a: u[3], d: 'Piso ' + u[1] + ' ' + u[2], q: ASE[u[3]] };
+      });
+      p('emprend/e1', { n: 'Terrazas del Bajo', dir: 'Av. del Libertador 2680', loc: 'Olivos', u: U, ases: [YO, 'a2'], creado: I(-12), creadoPor: ASE.prueba, creadoAse: YO, list: [{ t: I(-12), por: ASE.prueba, x: '3 precios', a: 'Lista de noviembre.xlsx' }] });
+    })();
     /* lo que dice la autorización firmada de cada una (58_autoriz.js): [días desde que empezó, en cuántos vence, se renueva sola]. A las que no están les falta */
     [[99000001, 0, 68, 1], [99000002, 12, 71, 1], [99000003, 0, 13, 0], [99000009, 30, -4, 0]].forEach(function (x) { var c = S['captaciones/tk' + x[0]], al = Math.round((new Date(hoy) - new Date(c.alta)) / 864e5), f = D(-al - x[1]); if (c) c.aut = Object.assign({ f: f, b: f, d: 90, u: 'h', v: D(x[2]), o: 't' }, x[3] ? { r: 1 } : {}); });
     /* una que ya vendió, para ver lo que le dejó */

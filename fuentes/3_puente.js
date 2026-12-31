@@ -10,7 +10,7 @@
     var act = capUnicas(capAct()), nh = capUnicas(G.captaciones).length - act.length;
     var tabs = el('div', { class: 'onb-chips', role: 'tablist' }, capTabsLista(act.length, nh).map(function (x) { return el('button', { type: 'button', role: 'tab', class: 'chip' + (t === x[0] ? ' on' : ''), 'aria-selected': String(t === x[0]), onclick: function () { gF.capTab = x[0]; if (x[0] === 'cons') { gC.prop = ''; } gRenderView(); } }, x[1], x[2] != null ? el('span', { class: 'n', text: x[2] }) : null); }));
     function rep(f) { if (f) keepFocusRender(gRenderView); else gRenderView(); }
-    box.replaceChildren(gHead('Captaciones', act.length + ' publicadas' + (CAP.t ? ' · Tokko actualizado ' + ago(CAP.t) : ''), []), tabs, t === 'cons' ? consVista('', rep) : t === 'est' ? estVista('', rep, consVer) : t === 'dest' ? desVista() : t === 'res' ? rsvVista() : cargaVista());
+    box.replaceChildren(gHead('Captaciones', act.length + ' publicadas' + (CAP.t ? ' · Tokko actualizado ' + ago(CAP.t) : ''), []), tabs, t === 'cons' ? consVista('', rep) : t === 'est' ? estVista('', rep, consVer) : t === 'emp' ? empVista() : t === 'dest' ? desVista() : t === 'res' ? rsvVista() : cargaVista());
   }; })(renderCap);
   function aseConTab(a) {
     var sub = gOpen.sub || 'cons', M = window.ASE_MODE;

@@ -49,6 +49,11 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-31femp', t: 'Emprendimientos: varias unidades, manejadas juntas', items: [
+    ['La lista del constructor', 'La subís (Excel, PDF, foto o texto pegado), ves el antes y el después de cada unidad y se cambian todos los precios juntos.'],
+    ['Las que ya no están', 'Si la lista las marca como vendidas, quedan propuestas para dar de baja. Las que no publicaste se cargan con los datos ya copiados.'],
+    ['Varias a la vez', 'Tildás las que quieras: precio por porcentaje, textos, expensas, servicios o la baja.'],
+    ['Dónde', 'En Captaciones → «Emprendimientos», y arriba de las captaciones de cada asesor. En Tokko, cada unidad sigue siendo una publicación aparte.']] },
     { id: '2026-12-31ebus', t: 'Buscar propiedades, sin salir de la plataforma', items: [
     ['Todo en una búsqueda', 'Las de la oficina, la Red Coldwell, la Red Tokko y Zonaprop. Está en el menú, debajo de Captaciones.'],
     ['Escribiendo o con filtros', '«Casa en Martínez con pileta, hasta 600 mil», o zona, tipo, ambientes, precio, crédito y todo lo que tiene que tener.'],

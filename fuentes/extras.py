@@ -43,7 +43,7 @@ rep('@@PASE@@', 'Tocá «Guardar los cambios». Hacelo en la ficha de Tokko y de
 rep("          if (gOpen && gOpen.t === 'tas') { gOpen = { t: 'ase', id: M.asesorId, tab: x[0], draft: {} }; document.body.classList.remove('ase-tas'); }","          if (gOpen && gOpen.t !== 'ase') { var deC = gOpen.t === 'car' ? gOpen.id : ''; gOpen = { t: 'ase', id: M.asesorId, tab: x[0], draft: {} }; document.body.classList.remove('ase-tas'); if (deC) setTimeout(function () { edSuelta(deC); }, 0); }")
 # y mientras se carga una propiedad, el título y el menú siguen en «Mis captaciones»
 rep("gOpen && gOpen.t === 'tas' ? 'tas' : (gOpen && gOpen.tab) || 'resumen'","gOpen && gOpen.t === 'tas' ? 'tas' : gOpen && gOpen.t === 'car' ? 'cap' : (gOpen && gOpen.tab) || 'resumen'",2)
-rep("      var tab = gOpen.t === 'tas' ? 'tas' : gOpen.tab || 'resumen';\n      if (tab === 'resumen') return r;","      var tab = gOpen.t === 'tas' ? 'tas' : gOpen.tab || 'resumen';\n      if (tab === 'resumen' || gOpen.t === 'car') return r;")
+rep("      var tab = gOpen.t === 'tas' ? 'tas' : gOpen.tab || 'resumen';\n      if (tab === 'resumen') return r;","      var tab = gOpen.t === 'tas' ? 'tas' : gOpen.tab || 'resumen';\n      if (tab === 'resumen' || gOpen.t === 'car' || gOpen.t === 'emp') return r;")
 # los desplegables con buscador, adentro de una ventana: la lista va en la ventana (si no, queda detrás y no se puede tocar)
 rep("      document.body.append(pop);\n      pop.__place = function () {","      (s.closest('dialog[open]') || document.body).append(pop);\n      pop.__place = function () {")
 rep("  document.body.append(ov);\n}\nfunction ayuIr(x) {","  (document.querySelector('dialog[open]') || document.body).append(ov);\n}\nfunction ayuIr(x) {")
