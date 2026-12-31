@@ -541,6 +541,8 @@ rep("return cReal().filter(function (c) { return !c.bluesoft && (String(c.creado
 rep("out.liq = cReal().filter(function (c) { return yearOf(c.fecha) === y && !c.liquidado && !c.sinFirma; }).sort(function (a, b) { return String(a.fecha) < String(b.fecha) ? -1 : 1; });","out.liq = cieSinLiq();")
 rep("sinLiq = cReal().filter(function (c) { return yearOf(c.fecha) === y && !c.liquidado && !c.sinFirma; });","sinLiq = cieSinLiq();")
 rep("var L = cReal().filter(function (c) { return String(c.creado || '').slice(0, 10) >= lim; }).sort(function (a, b) { return String(b.creado) < String(a.creado) ? -1 : 1; });\n      if (!L.length) return;\n      var falta","var L = cReal().filter(function (c) { return !cieViejo(c) && String(c.creado || '').slice(0, 10) >= lim; }).sort(function (a, b) { return String(b.creado) < String(a.creado) ? -1 : 1; });\n      if (!L.length) return;\n      var falta")
+# «Salir de la vista previa»: un segundo toque, ya afuera, no tiene que cerrar la sesión
+rep("asePreviewEnd(); return; } if (window.claude && window.claude.standalone) window.claude.standalone.signOut();","asePreviewEnd(); return; } if (window.ASE_MODE && window.claude && window.claude.standalone) window.claude.standalone.signOut();")
 # leer las autorizaciones, igual en la página y en la tarea automática (58_autoriz.js)
 _q=open(S+'58_autoriz.js',encoding='utf-8').read(); _q=_q[_q.index('  /* descomprime'):_q.index('  /* <<< */')]
 open(R+'/apps-script/Autoriz.gs','w',encoding='utf-8').write("/* Lo escribe armar.py a partir de fuentes/58_autoriz.js: no cambiar acá. Cómo se leen las autorizaciones firmadas */\n"+_q)
