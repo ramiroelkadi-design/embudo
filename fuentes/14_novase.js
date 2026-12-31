@@ -29,7 +29,7 @@
     ['users', 'Empezá por los que ya cerraste', 'En «Testimonios» están tus operaciones anteriores: pedíselo a cada uno.']] };
   var NOV_NEG = { id: 'neg1', t: 'Nuevo: visitas y Mi negocio', items: [
     ['calendar', 'La visita, desde la consulta', 'Tocá «Visita» y agendala o, si ya fue, anotá qué le pareció. Te llega al calendario y, si tiene mail, también a la persona.'],
-    ['trend', 'Mi negocio, de un vistazo', 'Cómo venís en el año, qué captaciones necesitan atención y qué te conviene hacer.'],
+    ['trend', 'Mi negocio, de un vistazo', 'Cómo venís en el año, cómo vienen tus captaciones y qué te conviene hacer.'],
     ['target', 'Cuánto necesitás para vender', 'Cuántas reuniones, captaciones y visitas te llevan a una operación. Sale solo de lo que anotás.']] };
   var NOV_PLN = { id: 'pln1', t: 'Nuevo: tu plan del año', items: [
     ['calc', 'Cuánto querés ganar', 'Cargás tus gastos y lo que querés ahorrar, y te dice cuánto tenés que facturar. Eso lo ves solo vos.'],
