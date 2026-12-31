@@ -67,7 +67,7 @@
   }
   gUpd = (function (o) { return function (n, id, f) {
     var c = n === 'cierres' && f && !window.ASE_MODE && ('direccion' in f || 'localidad' in f || f.borrador === false) ? gGet(n, id) : null, ot = c && (('direccion' in f && norm(f.direccion) !== norm(c.direccion)) || ('localidad' in f && norm(f.localidad) !== norm(c.localidad)));
-    if (ot && c.geo) f = Object.assign({}, f, { geo: null }); var r = o.call(this, n, id, f); if (c && (ot || f.borrador === false)) setTimeout(function () { hisUbica(id); }, 0); return r;
+    var de = c && c.direccion; if (ot && c.geo) f = Object.assign({}, f, { geo: null }); var r = o.call(this, n, id, f); if (c && (ot || f.borrador === false)) setTimeout(function () { hisUbica(id); }, 0); if (ot && 'direccion' in f) cieRenombra(id, de, f.direccion); return r;
   }; })(gUpd);
 
   /* ----- la sección «Datos de la propiedad» ----- */

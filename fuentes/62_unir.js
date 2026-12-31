@@ -105,10 +105,12 @@
   function uniSueltaRes(r) { var u = r.uni || {}, f = { tokko: null, uni: null, capNos: (r.capNos || []).concat(String(r.tokko && r.tokko.id)) }; if (u.a) f.capAse = ''; if (u.l) f.localidad = ''; gUpd('reservas', r.id, f); }
   function uniUnidasRes() { return G.reservas.filter(function (r) { return r.uni && r.tokko && r.tokko.id != null; }).sort(function (x, y) { return String(x.uni.t) < String(y.uni.t) ? 1 : -1; }); }
   /* en Tokko dice que la vendimos o alquilamos nosotros y acá no hay ni cierre ni reserva: falta cargarla */
+  /* alguien eligió acá «Vendida por nosotros» o «Alquilada por nosotros», en el último año */
+  function uniMano(p) { return /^(vendida|alquilada)$/.test(p.resultado || '') && p.baja && !capAprox(p) && !capAntes(p) && uniDias(todayStr(), p.baja) <= 365; }
   function uniFaltan() {
     return mientras('unifaltan', function () {
       if (!uniListo() || !(UNI.ok & 2)) return []; var D = {}; traMira().duda.concat(uniMiraRes().duda).forEach(function (x) { x.L.forEach(function (y) { D[y.p.id] = 1; }); }); traMira().si.concat(uniMiraRes().si).forEach(function (x) { D[x.p.id] = 1; });
-      return capUnicas(G.captaciones).filter(function (p) { return p.estado === 'baja' && !p.resultado && !p.sinCie && !D[p.id] && (uniMot(p) || {}).m === 'nos' && !(p.cierre && p.cierre.id) && !capRes(p) && !G.cierres.some(function (c) { return c.tokko && +c.tokko.id === +p.tid; }); }).sort(function (a, b) { return String(a.baja) < String(b.baja) ? 1 : -1; });
+      return capUnicas(G.captaciones).filter(function (p) { return p.estado === 'baja' && !p.sinCie && !D[p.id] && (p.resultado ? uniMano(p) : (uniMot(p) || {}).m === 'nos') && !(p.cierre && p.cierre.id) && !capRes(p) && !G.cierres.some(function (c) { return c.tokko && +c.tokko.id === +p.tid; }); }).sort(function (a, b) { return String(a.baja) < String(b.baja) ? 1 : -1; });
     });
   }
 
@@ -121,13 +123,28 @@
   function uniResTx(r) { return el('div', { class: 'tra-c' }, el('b', { text: dirCorta(r.propiedad || '') + (r.localidad ? ', ' + r.localidad : '') }), el('span', { class: 'sm', text: ['Reserva de ' + (ngAl(r.operacion) ? 'alquiler' : 'venta') + ' ' + rEst(r).name.toLowerCase(), dmy(r.fecha), r.precio && !ngAl(r.operacion) ? money(+r.precio, r.precioMon || 'U$S') : '', aseNames(r.asesorIds)].filter(Boolean).join(' · ') })); }
   function uniSecs(pinta) {
     var D = uniMiraRes().duda, U = uniUnidasRes(), F = uniFaltan(), B = [];
-    if (F.length) B.push(el('section', {}, el('h4', { text: 'Falta cargar el cierre (' + F.length + ')' }), el('p', { class: 'sm', text: 'En Tokko dice que las vendimos o alquilamos nosotros, pero acá no tienen ni reserva ni cierre.' }), F.map(function (p) {
-      var m = uniMot(p) || {}; return el('div', { class: 'tra-o' }, p.foto ? el('img', { src: p.foto, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : el('span', { class: 'ph' }, icon('home', 18)), el('div', { class: 'tra-x' }, el('b', { text: dirCorta(uniReal(p)) + (p.loc ? ', ' + p.loc : '') }), el('span', { class: 'sm', text: [uniExito(p) === 'vendida' ? 'Vendida' : 'Alquilada', m.p ? money(m.p, m.mon) : '', m.f ? dmy(m.f) : '', uniDe(p) ? aseName(uniDe(p)) : ''].filter(Boolean).join(' · ') })),
+    if (F.length) B.push(el('section', {}, el('h4', { text: 'Falta cargar el cierre (' + F.length + ')' }), el('p', { class: 'sm', text: 'Figuran vendidas o alquiladas por nosotros, pero no tienen ni reserva ni cierre.' }), F.map(function (p) {
+      var m = uniMot(p) || {}; return el('div', { class: 'tra-o' }, p.foto ? el('img', { src: p.foto, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : el('span', { class: 'ph' }, icon('home', 18)), el('div', { class: 'tra-x' }, el('b', { text: dirCorta(uniReal(p)) + (p.loc ? ', ' + p.loc : '') }), el('span', { class: 'sm', text: [(p.resultado || uniExito(p)) === 'vendida' ? 'Vendida' : 'Alquilada', m.p ? money(m.p, m.mon) : capPrecioTxt(p).replace(/^(Venta|Alquiler) /, ''), m.f ? dmy(m.f) : 'baja ' + dmy(p.baja), uniDe(p) ? aseName(uniDe(p)) : ''].filter(Boolean).join(' · ') })),
         el('button', { type: 'button', class: 'btn sm-btn', text: 'Cargar', onclick: function () { closeModal(true); setTimeout(function () { rsvCarga(p); }, 0); } }), el('button', { type: 'button', class: 'linkbtn', text: 'No hace falta', onclick: function () { gUpd('captaciones', p.id, { sinCie: 1 }); pinta(); } }));
     })));
     if (D.length) B.push(el('section', {}, el('h4', { text: 'Reservas para elegir (' + D.length + ')' }), D.map(function (x) {
       return el('div', { class: 'tra-g' }, uniResTx(x.c), x.L.map(function (y) { return traOpc(x.c, y, pinta, function (r, p) { uniUneRes(r, p, false); }); }), el('button', { type: 'button', class: 'linkbtn', text: x.L.length > 1 ? 'Ninguna es' : 'No es', onclick: function () { var r = gGet('reservas', x.c.id) || x.c; gUpd('reservas', r.id, { capNos: (r.capNos || []).concat(x.L.map(function (y) { return String(y.p.tid); })) }); pinta(); } }));
     })));
-    if (U.length) B.push(el('section', {}, el('h4', { text: 'Reservas ya unidas (' + U.length + ')' }), U.map(function (r) { var p = capOf(r.tokko); return el('div', { class: 'tra-o' }, el('div', { class: 'tra-x' }, uniResTx(r), el('span', { class: 'sm', text: (r.uni.por ? 'La eligió ' + r.uni.por : 'Se unió sola') + ' el ' + dmy(r.uni.t) + (p ? ', con ' + dirCorta(uniReal(p)) + (p.loc ? ', ' + p.loc : '') : '') + '.' })), el('button', { type: 'button', class: 'btn sm-btn', text: 'Deshacer', onclick: function () { uniSueltaRes(gGet('reservas', r.id) || r); pinta(); } })); })));
+    if (U.length) B.push(el('section', { class: 'tra-u' }, el('h4', { text: 'Reservas ya unidas (' + U.length + ')' }), U.map(function (r) { var p = capOf(r.tokko); return el('div', { class: 'tra-o' }, el('div', { class: 'tra-x' }, uniResTx(r), el('span', { class: 'sm', text: (r.uni.por ? 'La eligió ' + r.uni.por : 'Se unió sola') + ' el ' + dmy(r.uni.t) + (p ? ', con ' + dirCorta(uniReal(p)) + (p.loc ? ', ' + p.loc : '') : '') + '.' })), el('button', { type: 'button', class: 'btn sm-btn', text: 'Deshacer', onclick: function () { uniSueltaRes(gGet('reservas', r.id) || r); pinta(); } })); })));
     return B;
+  }
+
+  /* ===================== Un cierre que quedó con la captación o con la reserva de otra operación =====================
+     Al cambiarla en el cierre, la anterior queda libre y la nueva pasa a tener el cierre. Lo que ya está en la cuenta del asesor no cambia de importe, solo de dirección. */
+  function cieCambia(a) {   /* a: el cierre como estaba antes */
+    var c = a && a.id && !window.ASE_MODE ? gGet('cierres', a.id) : null; if (!c) return; var v = capOf(a.tokko), n = capOf(c.tokko); if ((v && v.id) === (n && n.id)) return;
+    if (c.uni) gUpd('cierres', c.id, { uni: null }); if (v && v.cierre && v.cierre.id === c.id) gUpd('captaciones', v.id, { cierre: null, resultado: (a.uni && a.uni.r) || null }); if (n) capOnCierre(c.id, gGet('cierres', c.id) || c);
+  }
+  function cieRenombra(id, de, a) { if (!str(de) || !str(a) || de === a) return; G.movimientos.forEach(function (m) { var t = String(m.detalle || ''); if (m.cierreId === id && t.indexOf(de) >= 0) gUpd('movimientos', m.id, { detalle: t.split(de).join(a) }); }); }
+  function cieReserva(id, va, vn) {   /* va: la reserva que tenía; vn: la que se eligió */
+    var c = gGet('cierres', id), a = va && va !== vn && gGet('reservas', va), b = vn && va !== vn && gGet('reservas', vn); if (!c || window.ASE_MODE) return;
+    if (b) gUpd('reservas', b.id, c.borrador ? { cierreId: id } : { cierreId: id, estado: 'cerrada', estadoPrev: b.estado || 'aceptada', cerradaEl: c.fecha || todayStr(), historial: gLog(b, 'Pasó a cierre (firma ' + dmy(c.fecha) + ')') });
+    if (!a || (a.cierreId && a.cierreId !== id)) return;
+    gUpd('reservas', a.id, { cierreId: null, cerradaEl: '', reabiertaT: new Date().toISOString(), estado: a.estado !== 'cerrada' ? a.estado : a.estadoPrev && a.estadoPrev !== 'cerrada' ? a.estadoPrev : 'aceptada', historial: gLog(a, 'Se separó del cierre de ' + (dirCorta(c.direccion || '') || 'otra propiedad')) });
+    toast('La reserva de ' + (dirCorta(a.propiedad || '') || 'esa propiedad') + ' volvió a estar aceptada.', { action: { label: 'Ver', fn: function () { openRes(a.id); } } });
   }
