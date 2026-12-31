@@ -9,9 +9,12 @@
   SRC_LBL.red = 'Buscador';
   
   /* ----- ubicar direcciones de a muchas, en un solo pedido: el servicio de direcciones del Estado (georef). Zonaprop no trae el punto en el mapa ----- */
+  /* un barrio o una localidad, como lo escriba cada uno → la zona de Tokko. «Boulogne» es Boulogne Sur Mer */
+  function tbuZona(L, n) { var k = norm(n).replace(/^(partido|barrio|localidad) de /, ''), Z = k ? busZona(L, k) : []; return Z.length || k.length < 5 ? Z : zonaBuscar(L, k).filter(function (z) { return z.k.indexOf(k + ' ') === 0; }).slice(0, 1); }
+  function tbuAncha(z) { return z.id === 51400 || /^Todo el partido/.test(z.sub); }
   var GEO_PA = { 'jose clemente paz': 'José C. Paz' };
   function geoDonde(L, loc) {
-    var z = busZona(L, norm(String(loc || '').split(',')[0].trim()))[0], s, p; if (!z) return null; if (z.reg === 'CABA') return { provincia: 'Ciudad Autónoma de Buenos Aires' };
+    var z = tbuZona(L, String(loc || '').split(',')[0].trim())[0], s, p; if (!z) return null; if (z.reg === 'CABA') return { provincia: 'Ciudad Autónoma de Buenos Aires' };
     s = z.sub.split(', '); p = /^Todo el partido/.test(z.sub) ? z.n : (s.length > 2 ? s[s.length - 2] : s[0]).replace(/^Partido de /, ''); return { provincia: 'Buenos Aires', departamento: GEO_PA[norm(p)] || p };
   }
   function geoCorta(d) { var q = domConsulta(d || ''), m = /^(.{3,}?\s\d{2,5})(?!\d)(?!\s+(?:de\b|\d))/i.exec(q); return m ? m[1] : /\sy\s/.test(q) && !/\d{3}/.test(q) ? q : ''; }
@@ -29,14 +32,15 @@
   }
 
   function tbuDe(t) { if (TBU.id !== t.id) TBU = { id: t.id, est: '', mal: '', q: null, k: '', L: [], r: {}, red: '', ord: '', ver: 10, fue: false, cf: false, fold: TBU.fold, n: TBU.n + 1 }; return TBU; }
-  /* dónde: las zonas que alguien puso a mano o, si no, los barrios que toca el radio (o la zona dibujada) y la localidad del inmueble */
-  function tbuNom(t) {
-    var s = t.s || {}, c = t.cfg || {}, k = zonaPts(t).map(function (p) { return p[0].toFixed(3) + ',' + p[1].toFixed(3); }).join(';'), B = k && c.barriosKey === k ? (c.barrios || []).slice() : [];
-    if (s.loc && !B.some(function (b) { return norm(b) === norm(s.loc); })) B.unshift(s.loc); return B.slice(0, 8);
-  }
+  /* los barrios que toca el radio o la zona dibujada, según el mapa. El primero es el del inmueble */
+  function tbuBar(t) { var c = t.cfg || {}, k = zonaPts(t).map(function (p) { return p[0].toFixed(3) + ',' + p[1].toFixed(3); }).join(';'); return k && c.barriosKey === k && (c.barrios || []).length ? c.barrios.slice() : TBU.id === t.id && TBU.bar ? [TBU.bar] : []; }
+  function tbuNom(t) { var s = t.s || {}, B = tbuBar(t); if (s.loc && !B.some(function (b) { return norm(b) === norm(s.loc); })) B.unshift(s.loc); return B.slice(0, 8); }
+  function tbuBarrio(s) { return Promise.race([revGeo([s.lat, s.lng]).then(function (g) { return (g && (g.barrio || g.loc)) || ''; }, function () { return ''; }), new Promise(function (r) { setTimeout(r, 8000, ''); })]); }
+  /* dónde: las zonas que alguien puso a mano o, si no, la localidad del inmueble y esos barrios. Si dice «CABA» o un partido entero y el mapa sabe el barrio, vale el barrio */
   function tbuZonas(t, L) {
     var q = { z: [], zn: [] }, M = (t.cfg || {}).busz; if (M && M.length) { q.zn = M.slice(); q.z = M.map(function (z) { return z.id; }); return q; }
-    tbuNom(t).forEach(function (n) { String(n).split(/,|\//).forEach(function (x) { busZona(L, norm(x.trim())).forEach(function (z) { busSuma(q, z); }); }); }); return q;
+    var A = [], B = tbuBar(t), C = B.length ? tbuZona(L, B[0]) : []; tbuNom(t).forEach(function (n) { String(n).split(/,|\//).forEach(function (x) { A = A.concat(tbuZona(L, x.trim())); }); });
+    if (C.length && !C.some(tbuAncha)) A = A.filter(function (z) { return !tbuAncha(z); }); A.forEach(function (z) { busSuma(q, z); }); return q;
   }
   function tbuQ(t, L) {
     var s = t.s || {}, cf = tasConf(t), Z = tbuZonas(t, L), q = { op: tasAlq(t) ? 'a' : 'v', tp: [], z: Z.z, zn: Z.zn }, T = TBU_T[norm(s.tipo || '')], m = +s.m2c || 0, mt = +s.m2t || 0, a = Math.round(+s.amb || 0), p = cf.m2p > 0 ? cf.m2p : 0.35;
@@ -64,14 +68,14 @@
     var s = t.s || {}, cf = tasConf(t), Z = zonaOf(t), H = m2Hom(s.m2c, s.m2t, cf.coef), R = cf.radio > 0 ? cf.radio : 1.5, Y = {}, mia = tbuCalle(s.dir); (t.comps || []).forEach(function (c) { if (c.key) Y[c.key] = 1; if (c.url) Y['u' + avisoKey(c.url)] = 1; });
     return TBU.L.map(function (c) {
       var h = m2Hom(c.m2c, c.m2t, cf.coef), u = compUSD(c, cf), d = km(s, c), o = { c: c, km: d, den: Z ? c.lat == null || inPoly(c, Z) : d == null || d <= R, um: u && h ? u / h : null, u: u, ya: !!(Y[c.key] || c.url && Y['u' + avisoKey(c.url)]), mis: tbuMisma(s, c, mia) };
-      o.pt = (d == null ? 0.8 : d / R) + (H && h ? Math.abs(h / H - 1) * 3 : 0.5) + (+s.amb && c.amb ? Math.abs(c.amb - s.amb) * 0.35 : 0.2) + (c.fotos.length ? 0 : 1) - (o.mis ? 9 : 0); return o;   /* si puede ser la misma, conviene verla antes que nada */
+      o.pt = (d == null ? 1.15 : d / R) + (H && h ? Math.abs(h / H - 1) * 3 : 0.5) + (+s.amb && c.amb ? Math.abs(c.amb - s.amb) * 0.35 : 0.2) + (c.fotos.length ? 0 : 1) - (o.mis ? 9 : 0); return o;   /* si puede ser la misma, conviene verla antes que nada */
     }).filter(function (o) { return !TBU.red || o.c.portal === TBU_R[TBU.red]; }).sort(function (a, b) { var k = TBU.ord; return k === 'km' ? (a.km == null ? 99 : a.km) - (b.km == null ? 99 : b.km) : k === 'um' ? (a.um || 9e9) - (b.um || 9e9) : k === 'p' ? (a.u || 9e9) - (b.u || 9e9) : a.pt - b.pt; });
   }
   /* solo: arrancó sin que nadie lo pida (la tasación tiene pocos comparables). Si falla, no se avisa: queda el botón */
   async function tbuCorre(t, mas, solo) {
     t = gGet('tasaciones', t.id) || t; tbuDe(t); var n = ++TBU.n, L, q, j, op = tasAlq(t) ? 'a' : 'v', F, pg = 0; function va() { return n === TBU.n && gOpen && gOpen.t === 'tas' && gOpen.id === t.id && gOpen.tab === 'comp'; }
     if (mas) { F = Object.keys(TBU_R).filter(tbuHay); if (!F.length) return; pg = Math.max.apply(null, F.map(function (k) { return TBU.r[k].p || 0; })) + 1; q = TBU.q; TBU.est = 'mas'; }
-    else { TBU.est = 'bus'; tbuPinta(t); try { L = await zonasTk(); } catch (e) { if (n === TBU.n) { TBU.est = solo ? '' : 'mal'; TBU.mal = navigator.onLine === false ? 'off' : 'red'; tbuPinta(t); } return; } if (n !== TBU.n) return; TBU.Z = L; q = tbuQ(t, L); TBU.q = q; TBU.k = tbuClave(t); if (!q.tp.length || !q.z.length) { TBU.est = solo ? '' : 'falta'; TBU.cf = !solo; tbuPinta(t); return; } F = Object.keys(TBU_R); }
+    else { TBU.est = 'bus'; tbuPinta(t); try { L = await zonasTk(); } catch (e) { if (n === TBU.n) { TBU.est = solo ? '' : 'mal'; TBU.mal = navigator.onLine === false ? 'off' : 'red'; tbuPinta(t); } return; } if (n !== TBU.n) return; TBU.Z = L; var s = t.s || {}; if (!(t.cfg || {}).busz && s.lat != null && !tbuBar(t).length && tbuZona(L, String(s.loc || '').split(',')[0]).every(tbuAncha)) { TBU.bar = await tbuBarrio(s); if (n !== TBU.n) return; } q = tbuQ(t, L); TBU.q = q; TBU.k = tbuClave(t); if (!q.tp.length || !q.z.length) { TBU.est = solo ? '' : 'falta'; TBU.cf = !solo; tbuPinta(t); return; } F = Object.keys(TBU_R); }
     tbuPinta(t); if (!solo && window.__usoHizo) window.__usoHizo('bco');
     try { j = await busPide(F.join(','), pg, 0, q, 3); } catch (e) { if (n !== TBU.n) return; console.warn('Comparables', e); TBU.est = mas ? 'ok' : solo ? '' : 'mal'; TBU.mal = e.k || 'red'; if (mas) toast('Tokko no contestó. Probá otra vez.', { kind: 'error' }); tbuPinta(t); return; }
     if (n !== TBU.n) return; if (j.u) { BUS.u = j.u; BUS.uo = j.uo; } if (!mas) { TBU.L = []; TBU.r = {}; TBU.ver = 10; TBU.fue = false; TBU.red = ''; } Object.keys(j.r || {}).forEach(function (k) { var x = j.r[k]; if (mas && x.e) return; TBU.r[k] = { t: x.t || 0, p: x.p || 0, n: x.n || 0, e: x.e }; }); tbuSuma(j.r || {}, op); await tbuUbica(t.s || {}); if (n !== TBU.n) return; TBU.est = 'ok'; if (va()) tbuEntra(t);
@@ -105,7 +109,7 @@
     var H = [el('div', { class: 'tbu-h' }, el('span', { class: 'tas-num', 'aria-hidden': 'true' }, icon('search', 14)), el('div', {}, el('h3', { text: al ? 'Buscá lo que se alquila en la zona' : 'Buscá lo que está publicado en la zona' }), el('p', { class: 'sm', text: est === 'ok' || est === 'mas' ? D.filter(Boolean).join(' · ') : 'En la Red Tokko, la Red Coldwell y Zonaprop, sin salir de acá. Los sumás con un toque, con precio, metros y foto.' }), est === 'ok' || est === 'mas' ? null : el('p', { class: 'sm tbu-d', text: falta ? 'Primero cargá ' + falta + ' en «Inmueble».' : D.filter(Boolean).join(' · ') })), bt)];
     if (!falta) H.push(tbuAjuste(t, cf, Z, s));
     if (est === 'bus') H.push(el('p', { class: 'sm', role: 'status', text: 'Tarda unos segundos.' }));
-    else if (est === 'falta') H.push(el('p', { class: 'sm warn', text: 'No encontré «' + (tbuNom(t).join(', ') || s.loc || '') + '» en la lista de zonas de Tokko. Elegila arriba y tocá «Buscar comparables».' }));
+    else if (est === 'falta') H.push(el('p', { class: 'sm warn', text: (tbuNom(t).length ? 'No encontré «' + tbuNom(t).join(', ') + '» en la lista de zonas de Tokko.' : 'No se pudo saber en qué barrio está.') + ' Elegí la zona arriba y tocá «Buscar comparables».' }));
     else if (est === 'mal') { var X = { cuenta: window.ASE_MODE ? 'La cuenta de Tokko se desconectó. Avisale a la oficina para que la vuelva a conectar.' : 'La cuenta de Tokko se desconectó. Volvé a conectarla en Captaciones → «Cargar y cambiar».', nada: 'El buscador se está activando. Probá de nuevo en unos minutos.', off: 'No hay conexión a internet.' }[TBU.mal] || 'Tokko no contestó. Suele ser un momento: probá de nuevo.'; H.push(el('p', { class: 'sm warn', text: X + ' Mientras tanto podés traer avisos de los portales, más abajo.' })); }
     else if (est === 'ok' || est === 'mas') H = H.concat(tbuLista(t, cf, Z));
     var B = []; try { B = falta ? [] : tasCands(t); } catch (e) { console.error(e); } var bv = B.filter(function (c) { return c.src === 'base-v'; }).length;
@@ -187,6 +191,6 @@
       var c = tbuCard(t); if (ms) ms.before(c); else p.prepend(c); var ba = p.querySelector('.tas-verif'); if (ba) p.prepend(ba);
       if (bm || po) { var d = el('details', { class: 'tas-step tbu-fo', open: TBU.fold || TBU.est === 'mal' ? true : null }, el('summary', {}, el('b', { text: 'Traer avisos de Mercado Libre, Argenprop o BlueSoft' }), el('span', { class: 'sm', text: 'Se abren en otra pestaña y se envían con «★ Enviar a Juntos».' }))); (bm || po).before(d); if (bm) d.append(bm); if (po) d.append(po); d.addEventListener('toggle', function () { TBU.fold = d.open; }); }
       /* con menos de cuatro comparables el valor es poco confiable: la búsqueda arranca sola */
-      var s = t.s || {}; if (!TBU.est && !TBU.solo && navigator.onLine !== false && !(window.__FB_MOCK && !window.__busTest && !window.PRUEBA) && TBU_T[norm(s.tipo || '')] && s.loc && (+s.m2c || +s.m2t) && (t.comps || []).filter(function (x) { return x.incl !== false; }).length < 4) { TBU.solo = 1; tbuCorre(t, 0, 1); }
+      var s = t.s || {}; if (!TBU.est && !TBU.solo && navigator.onLine !== false && !(window.__FB_MOCK && !window.__busTest && !window.PRUEBA) && TBU_T[norm(s.tipo || '')] && (s.loc || s.lat != null) && (+s.m2c || +s.m2t) && (t.comps || []).filter(function (x) { return x.incl !== false; }).length < 4) { TBU.solo = 1; tbuCorre(t, 0, 1); }
     } catch (e) { console.error('Comparables del buscador', e); }
   }; })(tasComp);
