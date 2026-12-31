@@ -475,6 +475,7 @@ function sincronizarTokko() {
   try { rbPublica_(); rbTrabaja_(); rbDatos_(); } catch (e) { console.error(e); }   // por si algo aprobado no quedó anotado en la cola
   if (est && Date.now() - t0 < 60000) try { autLeeTk_(); } catch (e) { console.error(e); }   // con las estadísticas del día ya hechas
   if (Date.now() - t0 < 60000) try { motLeeTk_(); } catch (e) { console.error(e); }
+  if (Date.now() - t0 < 90000) try { rbMiraPortales_(); } catch (e) { console.error(e); }
 }
 function sincronizarTokko_() {
   var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim();

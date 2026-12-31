@@ -50,12 +50,13 @@ function rbConsulta_(n) {
 }
 /* de la más nueva a la más vieja, hasta la última que ya se había leído */
 function rbExactas_(V, ix) {
-  var pr = rbPr_(), tope = +pr.getProperty('exMax') || 0, prim = !tope, out = {}, max = tope;
+  var pr = rbPr_(), tope = +pr.getProperty('exMax') || 0, prim = !tope, out = {}, max = tope, An = { t: new Date().toISOString(), tope: tope, q: {} };
   if (prim) buscar_('consultas', [['mes', '>=', avHoy_(-40).slice(0, 7)]]).forEach(function (d) { Object.keys(d.ex || {}).forEach(function (w) { if (+w > tope) tope = max = +w; }); });
   ['assigned', 'new'].forEach(function (cola) {
     for (var k = 0, last = 0; k < (tope ? 12 : 3); k++) {
-      var N = nodos_(arbol_(rbLee_(k ? '/marketing/more_webcontact_' + cola + '/?last_id=' + last : '/marketing/webcontact/' + cola + '/?')), function (n) { return /^webcontact_container_\d+$/.test(n.a.id || ''); }), min = 0, nue = 0;
-      N.forEach(function (n) { var w = +/(\d+)$/.exec(n.a.id)[1], o = rbConsulta_(n); if (!min || w < min) min = w; if (o && w > tope) { if (!out[w]) nue++; out[w] = o; if (w > max) max = w; } });
+      var H = rbLee_(k ? '/marketing/more_webcontact_' + cola + '/?last_id=' + last : '/marketing/webcontact/' + cola + '/?'), N = nodos_(arbol_(H), function (n) { return /^webcontact_container_\d+$/.test(n.a.id || ''); }), min = 0, nue = 0, bien = 0, alto = 0;
+      N.forEach(function (n) { var w = +/(\d+)$/.exec(n.a.id)[1], o = rbConsulta_(n); if (!min || w < min) min = w; if (w > alto) alto = w; if (o) bien++; if (o && w > tope) { if (!out[w]) nue++; out[w] = o; if (w > max) max = w; } });
+      (An.q[cola] = An.q[cola] || []).push([H.length, N.length, bien, nue, min, alto]); if (!k && !N.length) An.f = rbForma_(H);
       if (N.length < 20 || !min || (last && min >= last) || !nue) break; last = min;
     }
   });
@@ -64,12 +65,16 @@ function rbExactas_(V, ix) {
     var v = V[x.c], a = v ? (v[1].slice(8) === 'sin' ? '' : v[1].slice(8)) : Pq[x.p] || (x.ag && ix.a.nom[normTxt_(x.ag)]) || '', mes = x.f.slice(0, 7), k = mes + '_' + (a || 'sin'), o = g[k] = g[k] || { a: a, mes: mes, ex: {} }, e = {}; ['c', 'p', 'd', 'f', 'm', 'n', 'o', 'ag', 'wa', 'v'].forEach(function (q) { if (x[q]) e[q] = x[q]; }); o.ex[x.w] = JSON.stringify(e);
   });
   var W = Object.keys(g).map(function (k) { var o = g[k], F = {}, M = ['ase', 'mes', 't']; Object.keys(o.ex).forEach(function (w) { F[w] = { stringValue: o.ex[w] }; M.push('ex.`' + w + '`'); }); return { update: { name: 'projects/' + PROJECT_ID + '/databases/(default)/documents/consultas/' + k, fields: { ase: enc_(o.a), mes: enc_(o.mes), t: enc_(t), ex: { mapValue: { fields: F } } } }, updateMask: { fieldPaths: M } }; });
-  if (W.length) pedir_(base_().replace(/\/documents\/$/, '/documents:commit'), { method: 'post', payload: JSON.stringify({ writes: W }) }); if (max > (+pr.getProperty('exMax') || 0)) pr.setProperty('exMax', String(max)); return out;
+  if (W.length) pedir_(base_().replace(/\/documents\/$/, '/documents:commit'), { method: 'post', payload: JSON.stringify({ writes: W }) }); if (max > (+pr.getProperty('exMax') || 0)) pr.setProperty('exMax', String(max));
+  An.max = max; An.n = L.length; An.m = L.filter(function (x) { return x.m; }).length; An.c = L.filter(function (x) { return x.c; }).length; An.v = L.filter(function (x) { return x.c && V[x.c]; }).length; rbAnda_('con', An); return out;
 }
+/* cómo viene cada lectura, en números, para mostrarlo al lado de la cuenta conectada (tkdatos/anda). De una pantalla que cambió se anotan solo los nombres de sus partes, nunca lo que dice */
+function rbAnda_(k, o) { try { pedir_(base_() + 'tkdatos/anda?updateMask.fieldPaths=' + k, { method: 'patch', payload: JSON.stringify({ fields: Object.assign({}, { [k]: { stringValue: JSON.stringify(o).slice(0, 60000) } }) }) }); } catch (e) { console.warn('Estado de la lectura: ' + e.message); } }
+function rbForma_(h) { var S = {}, re = /<([a-z0-9]+)([^>]*)>/gi, m, k; while ((m = re.exec(h))) { var i = /\bid\s*=\s*["']([^"']+)/.exec(m[2]), c = /\bclass\s*=\s*["']([^"']+)/.exec(m[2]); k = m[1] + (i ? '#' + i[1] : '') + (c ? '.' + c[1].trim().replace(/\s+/g, '.') : ''); k = k.replace(/\d+/g, 'N').slice(0, 90); S[k] = (S[k] || 0) + 1; } return Object.keys(S).sort(function (a, b) { return S[b] - S[a]; }).slice(0, 120).map(function (x) { return x + '×' + S[x]; }); }
 function rbSesion_(ms) { if (!rbPr_().getProperty('rbCred') || rbPr_().getProperty('rbMal')) return false; RB.ini = Date.now(); RB.fin = RB.ini + ms; RB.entro = 0; RB.leve = 1; return true; }
 /* con cada tanda de consultas nuevas: por qué propiedad es cada una y qué dice el mensaje (sale en el aviso al celular) */
 function rbDetalle_(L, V, ix) {
-  if (!L || !L.length || !rbSesion_(40000)) return; try { var X = rbExactas_(V, ix), P = {}; Object.keys(X).forEach(function (w) { var x = X[w]; if (x.c) P[x.c] = x; }); L.forEach(function (o) { var x = P[String(o.id)]; if (!x) return; o.e = x; if (x.d) o.x.d = x.d; if (x.m) o.m = x.m; if (!o.x.t && x.v) o.x.v = 1; }); } catch (e) { if (e.cod !== 'uso') console.warn('Consultas exactas: ' + e.message); } finally { rbGuardaCk_(); }
+  if (!L || !L.length || !rbSesion_(40000)) return; try { var X = rbExactas_(V, ix), P = {}; Object.keys(X).forEach(function (w) { var x = X[w]; if (x.c) P[x.c] = x; }); L.forEach(function (o) { var x = P[String(o.id)]; if (!x) return; o.e = x; if (x.d) o.x.d = x.d; if (x.m) o.m = x.m; if (!o.x.t && x.v) o.x.v = 1; }); } catch (e) { rbAnda_('conE', { t: new Date().toISOString(), e: e.message, c: e.cod || '' }); if (e.cod !== 'uso') console.warn('Consultas exactas: ' + e.message); } finally { rbGuardaCk_(); }
 }
 /* una pasada por día (a partir de las 5, cuando se renueva el cupo de la base) */
 function rbDatos_() {
@@ -79,5 +84,17 @@ function rbDatos_() {
 /* las consultas de ayer que quedaron sin su propiedad y su mensaje, porque alguien estaba usando la cuenta */
 function rbRepaso_() {
   try { var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim(), est = JSON.parse(doc_(pedir_(base_() + 'tkdatos/sync')).j || '{}'); if (key && est.v) rbExactas_(est.v, tkIndice_(key, conf)); }
-  catch (e) { if (e.cod !== 'uso') console.warn('Repaso de consultas: ' + e.message); }
+  catch (e) { rbAnda_('conE', { t: new Date().toISOString(), e: e.message, c: e.cod || '' }); if (e.cod !== 'uso') console.warn('Repaso de consultas: ' + e.message); }
+}
+
+/* ----- los avisos de cada propiedad en cada portal: el link es para que el asesor lo revise y se lo mande al propietario -----
+   Es lo mismo que muestra Tokko en «Difusión». Cada portal tiene un número: una vez por semana se mira cuáles tienen avisos nuestros. */
+function rbPortales_() {
+  var U = [], P = {}; for (var i = 1; i <= 60; i++) U.push(i); function u(p) { return '/portals/api/v1/publication/?portal_id=' + p + '&limit=1&offset=0'; }
+  for (var k = 0; k < U.length; k += 12) { var G = U.slice(k, k + 12); rbLista0_(G.map(u)).forEach(function (j, n) { var o = j && (j.objects || [])[0]; if (!o) return; var l = [].concat(o.url || [])[0]; P[G[n]] = { n: ((j.meta || {}).total_count) || 0, d: String((/^https?:\/\/(?:www\.)?([^\/?#]+)/i.exec(l || '') || [])[1] || ''), k: Object.keys(o).slice(0, 60) }; }); }
+  return P;
+}
+function rbMiraPortales_() {
+  if (rbPr_().getProperty('rbPor') || !rbSesion_(60000)) return; if (!rbTurno_(true)) return;
+  try { var P = rbPortales_(); rbAnda_('por', { t: new Date().toISOString(), p: P }); if (Object.keys(P).length) rbPr_().setProperty('rbPor', JSON.stringify(Object.keys(P))); } catch (e) { rbAnda_('por', { t: new Date().toISOString(), e: e.message, c: e.cod || '' }); } finally { rbGuardaCk_(); rbTurno_(false); }
 }

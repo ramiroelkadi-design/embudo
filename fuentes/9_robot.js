@@ -63,6 +63,13 @@
     gSaveConf({ tkRob: Object.assign({}, rob(), { modo: todo ? 'todo' : 'prueba' }), tkSolo: false }); try { portalSync(); } catch (e) {} toast(todo ? 'Listo. Lo que se apruebe pasa solo.' : 'En prueba: pasa solo lo que empiece con «Prueba Juntos».'); if (todo) { var L = G.cargas.filter(function (c) { return c.estado === 'aprobada'; }); if (L.length) colaPon({ k: 'tk', id: L[0].id }); } gRenderView();
   }
   async function robCorta() { if (!(await confirmBox('¿Desconectar Tokko?', 'Se borra el usuario guardado. Lo que se apruebe va a quedar esperando.', 'Desconectar', true))) return; await colaPon({ k: 'cred', fuera: 1 }); gSaveConf({ tkRob: {} }); toast('Desconectada.'); gRenderView(); }
+  /* cómo viene cada lectura (tkdatos/anda): lo ve quien conectó la cuenta */
+  var ROB_A = {};
+  gStart = (function (o) { return function (db) { var r = o.apply(this, arguments); if (db && !window.ASE_MODE && typeof usoEsDueno === 'function') setTimeout(function () { if (!usoEsDueno() || !canGestion()) return; db.collection('tkdatos').doc('anda').onSnapshot(function (d) { ROB_A = (d && d.data && d.data()) || {}; var n = document.querySelector('.rob-an'); if (n) n.replaceWith(robAnda()); }, function () {}); }, 6000); return r; }; })(gStart);
+  function robAnda() {
+    var c = tkJson(ROB_A.con), e = tkJson(ROB_A.conE), q = c.q || {}, mal = e.t && (!c.t || e.t > c.t), tot = Object.keys(q).reduce(function (s, k) { return s + ((q[k][0] || [])[1] || 0); }, 0);
+    return el('span', { class: 'sm rob-an', 'data-anda': JSON.stringify(ROB_A) }, mal ? 'Consultas: no se pudo leer la bandeja ' + ago(e.t) + '. ' + e.e : c.t ? 'Consultas: leídas ' + ago(c.t) + (tot ? '.' : ', y la bandeja vino vacía.') : '');
+  }
   function robCard() {
     var R = rob(), due = typeof usoEsDueno === 'function' && usoEsDueno(), esp = ROB_ESP && Date.now() - ROB_ESP < 18e4, nueva = String(R.t || '') > new Date(ROB_ESP).toISOString() || String(R.eT || '') > new Date(ROB_ESP).toISOString(); if (esp && nueva) { ROB_ESP = 0; esp = false; if (R.on) toast('Listo: Tokko conectado.'); }
     if (!due && !R.on) return null; var t, s, b = [], mal = !!R.e && !esp;
@@ -72,7 +79,7 @@
       t = 'Tokko conectado'; s = 'Entra como ' + (R.u || 'tu usuario') + (R.t ? ' · último uso ' + ago(R.t) : '') + '. ' + (R.modo === 'todo' ? 'Lo que se aprueba pasa solo en un minuto.' : 'En prueba: pasa solo las propiedades cuya calle empieza con «Prueba Juntos».');
       if (due) { if (R.modo !== 'todo') b.push(el('button', { type: 'button', class: 'btn primary', text: 'Pasar todo', onclick: function () { robCambia(true); } })); b.push(moreBtn([{ label: 'Cambiar el usuario o la clave', fn: robConecta }, R.modo === 'todo' ? { label: 'Volver a modo prueba', fn: function () { robCambia(false); } } : null, { sep: true }, { label: 'Desconectar', danger: true, fn: robCorta }].filter(Boolean))); }
     }
-    return el('div', { class: 'tk-act rob' + (R.on && !mal ? ' ok' : mal ? ' mal' : '') }, el('span', { class: 'rob-i', 'aria-hidden': 'true' }, icon(mal ? 'alert' : 'plug', 18)), el('div', {}, el('b', { text: t }), el('span', { class: 'sm', text: s }), mal ? el('span', { class: 'sm warn', text: R.e }) : null, R.on && !mal && !esp && due && robDeAlguien() ? el('span', { class: 'sm' }, 'Usa tu mismo usuario: cuando carga algo, Tokko cierra tu sesión. ', el('button', { type: 'button', class: 'linkish', text: 'Cómo evitarlo', onclick: robAparte })) : null), b.length ? el('span', { class: 'row-wrap' }, b) : null);
+    return el('div', { class: 'tk-act rob' + (R.on && !mal ? ' ok' : mal ? ' mal' : '') }, el('span', { class: 'rob-i', 'aria-hidden': 'true' }, icon(mal ? 'alert' : 'plug', 18)), el('div', {}, el('b', { text: t }), el('span', { class: 'sm', text: s }), mal ? el('span', { class: 'sm warn', text: R.e }) : null, R.on && !mal && due ? robAnda() : null, R.on && !mal && !esp && due && robDeAlguien() ? el('span', { class: 'sm' }, 'Usa tu mismo usuario: cuando carga algo, Tokko cierra tu sesión. ', el('button', { type: 'button', class: 'linkish', text: 'Cómo evitarlo', onclick: robAparte })) : null), b.length ? el('span', { class: 'row-wrap' }, b) : null);
   }
   carPaseLlave = (function (o) { return function () { return robOn() ? null : o.apply(this, arguments); }; })(carPaseLlave);
   cargaVista = (function (o) { return function () { var box = o.apply(this, arguments), r = robCard(); if (r) { if (robOn() && rob().modo === 'todo' && !rob().e) box.append(r); else box.prepend(r); } return box; }; })(cargaVista);
