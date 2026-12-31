@@ -49,8 +49,13 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2026-12-31oproy', t: 'Mis operaciones: lo que se cobró y lo que viene', items: [
+    ['El año en un solo gráfico', 'Cada mes contra su objetivo: lo que ya se firmó y lo que está reservado para los que vienen.'],
+    ['El acumulado', 'En qué porcentaje del año va, en cuál tendría que ir, y si un mes flojo se compensó con otros.'],
+    ['Los gastos del mes', 'El asesor que cargó sus gastos en «Mi plan» ve si lo que entra le alcanza. La oficina no los ve.'],
+    ['Las reservas sin fecha', 'Se les puede poner un mes aproximado para que entren en la cuenta.']] },
     { id: '2026-12-31nlinks', t: 'Captaciones: los links de todos los portales', items: [
-    ['Cómo quedó en cada uno', 'Debajo de la dirección, «En 14 portales» abre Zonaprop, Argenprop, Mercado Libre y los demás. Si en uno no salió, dice por qué.'],
+    ['Cómo quedó en cada uno', 'Debajo de la dirección, «En 17 portales» abre Zonaprop, Argenprop, Mercado Libre y los demás. Si en uno no salió, dice por qué.'],
     ['Los links, para el propietario', 'Cuando se publica una propiedad, en Inicio aparece el mensaje escrito con los links. También sale en PDF.'],
     ['Cuántos días le quedan a la autorización', 'En cada tarjeta, para cuando el propietario pregunte. No va en su informe.'],
     ['Si hace mucho que no pasa nada', 'Un cartelito naranja dice cuántos días lleva sin consultas ni visitas.']] },

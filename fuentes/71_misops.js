@@ -1,6 +1,6 @@
   /* ===================== Las operaciones ya firmadas, en «Mis operaciones» y en la ficha del asesor =====================
-     Reemplaza a la planilla de doce columnas. Ventas y alquileres van siempre por separado, cada uno con su color y su cuenta; abajo, los doce meses. Tocar un lado o un mes
-     deja en la lista solo eso. Cada operación es un renglón, y al tocarlo se ve la cuenta entera: el valor, la comisión y cuánto le queda al asesor.
+     Reemplaza a la planilla de doce columnas. Ventas y alquileres van siempre por separado, cada uno con su color y su cuenta. Los meses de este año están arriba, con el objetivo y lo
+     que viene (73_proyeccion.js); los de un año anterior, acá. Tocar un lado o un mes deja en la lista solo eso. Cada operación es un renglón, y al tocarlo se ve la cuenta entera: el valor, la comisión y cuánto le queda al asesor.
      La planilla con todas las columnas sigue estando: «Planilla», y se ordena tocando el título de cada una. Los importes son la parte del asesor, en dólares. */
   var OPC = { y: 0, f: '', m: 0, ab: '', q: '', mas: 0, o: 'f', d: -1, a: '' };
   function opcModo() { return OPC.v || (OPC.v = lsGet('juntos-opc') === 'pl' ? 'pl' : 'li'); }
@@ -100,14 +100,6 @@
     return el('div', { class: 'mx-wrap' }, el('table', { class: 'g-rank mop-pl' }, el('thead', {}, el('tr', {}, C.map(function (c) { var on = OPC.o === c[0]; return el('th', { scope: 'col', class: c[3] ? 'n' : '', 'aria-sort': on ? OPC.d > 0 ? 'ascending' : 'descending' : 'none' }, el('button', { type: 'button', class: on ? 'on' : '', onclick: function () { if (on) OPC.d = -OPC.d; else { OPC.o = c[0]; OPC.d = c[3] ? -1 : 1; } pinta(); } }, c[1], on ? icon('chev', 14) : null)); }))),
       el('tbody', {}, L.map(function (x) { return el('tr', { class: (x.al ? 'al' : '') + (x.k === 'x' ? ' no' : '') }, C.map(function (c) { var t = c[2](x); return el(c[0] === 'dir' ? 'th' : 'td', { scope: c[0] === 'dir' ? 'row' : null, class: c[3] ? 'n' : '' }, c[0] === 'al' ? [el('i', {}), t] : c[0] === 'dir' && !M ? el('button', { type: 'button', class: 'linkish', text: t, onclick: function () { if (x.k === 'c') openCie(x.id); else openRes(x.id); } }) : t); })); }))));
   }
-  function opcObjMes(a, y) {
-    var s = aseStats(a, y), acc = 0, aO = 0, now = new Date(); if (!s.obj && !s.real) return null;
-    return el('details', { class: 'mop-om' }, el('summary', {}, 'Objetivo mes a mes'), el('div', { class: 'mx-wrap' }, el('table', { class: 'g-mini g-plan-m' }, el('thead', {}, el('tr', {}, ['Mes', 'Objetivo', 'Obj. acum.', 'Comisiones', 'Acumulado', '%'].map(function (h) { return el('th', { text: h }); }))), el('tbody', {}, MESES.map(function (mn, i) {
-      var o = s.obj * monthShare(i), fut = y > now.getFullYear() || (y === now.getFullYear() && i > now.getMonth()); aO += o; acc += s.byM[i];
-      return el('tr', { class: fut ? 'fut' : '' }, el('td', { text: cap(mn) }), el('td', { text: s.obj ? fmtN(o) : '–' }), el('td', { text: s.obj ? fmtN(aO) : '–' }), el('td', { text: s.byM[i] ? fmtN(s.byM[i]) : '–' }), el('td', { text: fmtN(acc) }), el('td', { text: s.obj ? pctTxt(acc / s.obj, 0) : '–' }));
-    })))));
-  }
-
   /* ----- todo junto. Se vuelve a dibujar solo esta parte: lo de arriba no se mueve ----- */
   function opcSec(a, y0) {
     var box = el('section', { class: 'g-sec mop' }), M = window.ASE_MODE, Y = opcAnios(a);
@@ -128,12 +120,12 @@
       var bu = C.length > 8 ? el('input', { type: 'search', class: 'opo-q', placeholder: 'Buscar por dirección o barrio', value: OPC.q || '', 'aria-label': 'Buscar una operación' }) : null; if (bu) bu.addEventListener('input', function () { OPC.q = bu.value; li.replaceChildren.apply(li, lista(T)); });
       var an = Y.length > 1 ? Y.length > 4 ? selectEl('Año', Y.slice().reverse().map(function (z) { return [String(z), String(z)]; }), String(y), function (v) { Object.assign(OPC, { y: +v, m: 0, ab: '', mas: 0, q: '' }); pinta(); }) : el('div', { class: 'seg mop-y', role: 'group', 'aria-label': 'Año' }, Y.map(function (z) { return el('button', { type: 'button', class: 'st' + (z === y ? ' on' : ''), 'aria-pressed': String(z === y), text: String(z), onclick: function () { Object.assign(OPC, { y: z, m: 0, ab: '', mas: 0, q: '' }); pinta(); } }); })) : null;
       var tit = el('div', { class: 'cpt-ct' }, el('h3', { text: 'Operaciones firmadas' + (Y.length > 1 ? '' : ' en ' + y) }), an);
-      if (!C.length && !N.length) { box.replaceChildren(tit, el('p', { class: 'cpt-ca', text: M ? 'Todavía no firmaste ninguna en ' + y + '. Cuando se firme la primera, acá vas a ver cuánto te quedó y en qué mes.' : 'Todavía no tiene operaciones firmadas en ' + y + '.' }), opcObjMes(a, y) || ''); return; }
+      if (!C.length && !N.length) { box.replaceChildren(tit, el('p', { class: 'cpt-ca', text: M ? 'Todavía no firmaste ninguna en ' + y + '. Cuando se firme la primera, acá vas a ver cuánto te quedó y en qué mes.' : 'Todavía no tiene operaciones firmadas en ' + y + '.' })); return; }
       li.replaceChildren.apply(li, lista(T));
-      box.replaceChildren.apply(box, [tit, C.length ? el('div', { class: 'mop-re' }, opcLados(C, pinta), opcMeses(C, y, pinta), opcObj(a, y)) : null,
+      box.replaceChildren.apply(box, [tit, C.length ? el('div', { class: 'mop-re' + (y === new Date().getFullYear() ? ' solo' : '') }, opcLados(C, pinta), y === new Date().getFullYear() ? null : [opcMeses(C, y, pinta), opcObj(a, y)]) : null,
         C.length ? el('div', { class: 'mop-to' }, el('p', { class: 'mop-qu' }, el('b', { text: X.length ? cap(opcCant(X)) + (OPC.m ? ' de ' + MESES[OPC.m - 1].toLowerCase() : '') : 'Ninguna' }), fil ? el('button', { type: 'button', class: 'linkbtn', text: 'Ver todas', onclick: function () { OPC.f = ''; OPC.m = 0; OPC.ab = ''; pinta(); } }) : el('span', { class: 'sm', text: M ? 'Tocá una para ver la cuenta.' : 'Los importes son la parte del asesor.' })), bu,
           el('div', { class: 'seg cpt-sg mop-vi', role: 'group', 'aria-label': 'Cómo verlas' }, [['li', 'Lista'], ['pl', 'Planilla']].map(function (z) { var on = opcModo() === z[0]; return el('button', { type: 'button', class: 'st' + (on ? ' on' : ''), 'aria-pressed': String(on), text: z[1], onclick: function () { OPC.v = z[0]; lsSet('juntos-opc', z[0]); pinta(); } }); }))) : null, li,
-        N.length && !(opcModo() === 'pl' && !esMovil()) ? el('details', { class: 'mop-no' }, el('summary', {}, N.length === 1 ? 'Una reserva que no se firmó' : N.length + ' reservas que no se firmaron'), el('div', { class: 'mop-li' }, N.sort(function (p, z) { return p.fr < z.fr ? 1 : -1; }).map(function (x) { return opcFila(x, a, function (id) { pinta(id); var d = box.querySelector('.mop-no'); if (d) d.open = true; }); }))) : null, opcObjMes(a, y)].filter(Boolean));
+        N.length && !(opcModo() === 'pl' && !esMovil()) ? el('details', { class: 'mop-no' }, el('summary', {}, N.length === 1 ? 'Una reserva que no se firmó' : N.length + ' reservas que no se firmaron'), el('div', { class: 'mop-li' }, N.sort(function (p, z) { return p.fr < z.fr ? 1 : -1; }).map(function (x) { return opcFila(x, a, function (id) { pinta(id); var d = box.querySelector('.mop-no'); if (d) d.open = true; }); }))) : null].filter(Boolean));
       if (typeof foco === 'string') { var b = Array.prototype.filter.call(box.querySelectorAll('[data-o]'), function (n) { return n.getAttribute('data-o') === foco; })[0]; if (b) b.focus({ preventScroll: true }); }
     }
     pinta(); return box;

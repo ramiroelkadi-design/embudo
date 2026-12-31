@@ -100,14 +100,14 @@ function rbRepaso_() {
 }
 
 /* ----- los avisos de cada propiedad en cada portal: el link es para que el asesor lo revise y se lo mande al propietario -----
-   Es lo que Tokko muestra en «Difusión». Queda en publi/{tid} { ase, t, j: [{ n nombre, u link, s '' publicado · a con una advertencia · e con error · p en proceso, e por qué, f desde cuándo }] }
+   Es lo que Tokko muestra en «Difusión». Queda en publi/{tid} { ase, t, j: [{ n nombre, u link, s '' publicado · a con una advertencia · e con error · n no recibe ese tipo de propiedad · p en proceso, e por qué, f desde cuándo }] }
    y, en la captación, un resumen (pb: n links, e errores, a advertencias, p en proceso). Las que se acaban de publicar se miran cada media hora hasta que están en los
    tres portales grandes; las demás, una vez por día, de madrugada. El asesor puede pedir que se mire la suya en el momento (cola 'pub'). */
 var PUB_N = { '4_0': 'Zonaprop', '1_0': 'Mercado Libre', '26_0': 'Argenprop', '2_4': 'Proppit', '2_66': 'Terrenos y Quintas', '2_217': 'MetroProp', '2_216': 'Kasafinder', '2_213': 'JamesEdition', '2_218': 'Mubia', '2_211': 'Región 20', '2_11': 'Doomos' }, PUB_D = { 'argenprop.com': 'Argenprop', 'inmuebles.clarin.com': 'Clarín Inmuebles', 'buscainmueble.com': 'Buscainmueble' };
 function pubLista_(O) {
   var L = []; O.forEach(function (o) {
     var k = o.portal_id + '_' + (+o.subportal_id || 0), st = +o.status_id, m = /^(\d\d)\/(\d\d)\/(\d{4})/.exec(o.created_at || ''), x = { n: PUB_N[k] || '', f: m ? m[3] + '-' + m[2] + '-' + m[1] : '' }, U = [].concat(o.url || []).filter(function (u) { return /^https?:\/\//.test(u); }), er = [].concat(o.error || []).filter(function (t) { return typeof t === 'string'; }).join(' ').replace(/\s+/g, ' ').slice(0, 260);
-    if (st === 4 || !U.length) { x.n = x.n || 'Otro portal'; x.s = st === 4 ? 'e' : 'p'; if (er) x.e = er; L.push(x); return; }
+    if (st === 4 || !U.length) { x.n = x.n || 'Otro portal'; x.s = st !== 4 ? 'p' : /no est[aá] soportad/i.test(er) ? 'n' : 'e'; if (er) x.e = er; L.push(x); return; }   /* n: el portal no recibe ese tipo de propiedad. No es un error que se pueda corregir */
     U.forEach(function (u) { var d = ((/^https?:\/\/(?:www\.)?([^\/?#]+)/i.exec(u) || [])[1] || '').toLowerCase(), y = { n: PUB_D[d] || x.n || d, u: u, f: x.f, s: st === 5 ? 'a' : '' }; if (st === 5 && er) y.e = er; L.push(y); });
   }); return L;
 }
