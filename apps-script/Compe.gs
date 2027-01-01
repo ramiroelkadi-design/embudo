@@ -14,7 +14,7 @@ function cpPasada_(todo) {
     while (P.length && rbQueda_() > 22000 && mal < 3) {
       var T = P.splice(0, 3); try { n += cpTanda_(T, dol, hoy); mal = 0; } catch (e) { if (/^(sesion|uso|candado)$/.test(e.cod || '')) throw e; mal++; console.warn('Competencia: ' + e.message); } T.forEach(function (x) { I.h.push(x.tid); });
     }
-  } catch (e) { rbAnda_('cpE', { t: new Date().toISOString(), e: String(e.message || '').slice(0, 200) }); if (e.cod !== 'uso') console.warn('Competencia: ' + e.message); } finally { try { edAprende_(); } catch (e) { console.warn('Edad de los avisos: ' + e.message); } rbGuardaCk_(); }
+  } catch (e) { rbAnda_('cpE', { t: new Date().toISOString(), e: String(e.message || '').slice(0, 200) }); if (e.cod !== 'uso') console.warn('Competencia: ' + e.message); } finally { try { edAprende_(); edReservadas_(); } catch (e) { console.warn('Edad de los avisos: ' + e.message); } rbGuardaCk_(); }
   I.n += n; I.s += Math.round((Date.now() - t0) / 1000); pr.setProperty('cpI', JSON.stringify(I));
   if (!P.length && I.n) { try { cpResumen_(hoy); pr.setProperty('cpD', hoy); pr.setProperty('cpV', String(CP_VER)); } catch (e) { console.warn('Competencia, resumen: ' + e.message); } } rbAnda_('cp', { t: new Date().toISOString(), n: I.n, de: PUBL_.length, s: I.s, q: P.length }); return n;
 }

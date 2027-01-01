@@ -42,6 +42,11 @@ function edArranca_() {
   ['red', 'zp'].forEach(function (k) { var a = busLista_(rbLista0_([cpUrl_(q, k, 0)])[0], k), U = []; if (a.e || a.n < 12) return; for (var i = 1; i <= 9; i++) U.push(cpUrl_(q, k, Math.min(a.n - 1, Math.round(a.n * i / 9)))); rbLista0_(U).forEach(function (j) { busLista_(j, k); }); });
   edFichas_(Object.keys(EDM_.t), 24); edZona_(EDM_.z); edGuarda_(); var n = T.t.length; EDM_ = null; return n;
 }
+/* ¿la red muestra las reservadas de otras inmobiliarias? Se cuenta una vez por día en cada red, para saber si sirven como señal */
+function edReservadas_() {
+  var pr = rbPr_(), hoy = avHoy_(); if (pr.getProperty('edRs') === hoy) return; pr.setProperty('edRs', hoy); var q = { op: 'v', tp: [2], z: [51400], rs: 1 }, K = ['red', 'cb', 'zp'], o = { t: new Date().toISOString() };
+  rbLista0_(K.map(function (k) { return cpUrl_(q, k, 0); })).forEach(function (j, i) { var a = busLista_(j, K[i]); o[K[i]] = a.e ? 'e' : [a.t, a.L.length, a.L[0] && a.L[0].fe || '']; }); rbAnda_('rsv', o);
+}
 /* una vez por día, con lo que pasó por la competencia */
 function edAprende_() {
   var T = edT_(), hoy = avHoy_(), M = EDM_; EDM_ = null; if (!M || T.d === hoy) return 0; T.d = hoy; T.t = edOrden_(T.t.concat(edPropias_()), 8); edFichas_(Object.keys(M.t), 8); if (M.z.length > 60) edZona_(M.z); edGuarda_(); return T.t.length;
