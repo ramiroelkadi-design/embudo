@@ -54,12 +54,14 @@ function bluFalta_(I, hoy) {
   var L = []; function dias(a) { return a ? Math.round((new Date(hoy) - new Date(a)) / 864e5) : 999; } for (var i = 0; i < 24; i++) { var d = new Date(Date.UTC(+hoy.slice(0, 4), +hoy.slice(5, 7) - 1 - i, 1)).toISOString().slice(0, 7); ['v', 'a'].forEach(function (op) { if (op === 'a' && i > 11) return; var u = I[op + d]; if (!u || dias(u) >= (i < 4 ? 1 : 30)) L.push([op, d, u ? 1 : 0, i]); }); }
   return L.sort(function (a, b) { return a[2] - b[2] || a[3] - b[3]; });
 }
-function bluPasada_() {
+/* de a un paso: leer meses, armar lo que se usa, completar con las fichas. Si queda tiempo, sigue con el que viene */
+function bluPasada_() { var t0 = Date.now(), n = 0; while (Date.now() - t0 < 38000 && n < 12 && bluPaso_()) n++; return n; }
+function bluPaso_() {
   var pr = rbPr_(); if (pr.getProperty('bluOn') !== '1' || pr.getProperty('bluPara') === avHoy_()) return 0; var I, hoy = avHoy_(), t0 = Date.now(), n = 0; try { I = JSON.parse(pr.getProperty('bluI') || '{}'); } catch (e) { I = {}; }
   if (pr.getProperty('bluV') !== BLU_V_) { I = {}; pr.setProperty('bluV', BLU_V_); pr.deleteProperty('bluA'); pr.deleteProperty('bluQ'); if (!pr.getProperty('bluOfi')) CacheService.getScriptCache().remove('bluTk'); }
   var L = bluFalta_(I, hoy).filter(function (x) { return !x[2] || avMin_() >= 240; });
   if (!L.length) {   /* con todos los meses leídos, se arma lo que se usa; después se completa con las fichas públicas y se vuelve a armar */
-    if (pr.getProperty('bluA') === '1') { pr.deleteProperty('bluA'); bluArma_(); return 0; } if (pr.getProperty('bluQ') !== hoy) { try { if (bluFichas_()) pr.setProperty('bluA', '1'); } catch (e) { pr.setProperty('bluQ', hoy); rbAnda_('bluE', { t: new Date().toISOString(), e: 'Fichas: ' + e.message }); } } return 0;
+    if (pr.getProperty('bluA') === '1') { pr.deleteProperty('bluA'); bluArma_(); return 1; } if (pr.getProperty('bluQ') !== hoy) { try { if (bluFichas_()) { pr.setProperty('bluA', '1'); return 1; } } catch (e) { pr.setProperty('bluQ', hoy); rbAnda_('bluE', { t: new Date().toISOString(), e: 'Fichas: ' + e.message }); } } return 0;
   }
   try { while (L.length && Date.now() - t0 < 45000 && n < 20) { var x = L.shift(), r = bluMes_(x[0], x[1]); I[x[0] + x[1]] = hoy; n++; pr.setProperty('bluA', '1'); if (r.x && !I.f) { rbAnda_('bluF', bluForma_(r.x)); I.f = 1; } if (r.L.length >= 15 && !I['p' + x[0]]) { rbAnda_('bluP' + x[0], bluPinta_(r.L)); I['p' + x[0]] = 1; } } }
   catch (e) { rbAnda_('bluE', { t: new Date().toISOString(), e: e.message }); if (e.cod === 'clave') { pr.setProperty('bluPara', hoy); bluEstado_({ e: e.message, eT: new Date().toISOString() }); } console.warn('BlueSoft: ' + e.message); }

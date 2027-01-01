@@ -10,7 +10,7 @@
   function posSz(t, S) { if (!zonaOf(t)) return S; var o = Object.assign({}, S); delete o.g; return o; }
   function posDeTbu(t, S) {
     if (TBU.id !== t.id || TBU.est !== 'ok' && TBU.est !== 'mas' || !TBU.L.length || TBU.k !== tbuClave(t)) return null; var red = TBU.red, M; TBU.red = ''; try { M = tbuMide(t); } finally { TBU.red = red; }
-    return cpArma(posSz(t, S), M.filter(function (o) { return o.den; }).map(function (o) { var c = o.c; return { k: c.key, d: c.dir, z: c.loc, t: cpTipo(c.tipo), a: +c.amb || 0, b: +c.banos || 0, c: c.coch, mc: +c.m2c || 0, mt: +c.m2t || 0, p: +c.precio, m: c.mon, an: c.antig == null ? undefined : +c.antig, f: c.fotos[0] || '', fe: c.fecha || '', u: c.url, g: c.lat != null ? [c.lat, c.lng] : null }; }), cpDolar());
+    return cpArma(posSz(t, S), M.filter(function (o) { return o.den && !o.ve; }).map(function (o) { var c = o.c; return { k: c.key, d: c.dir, z: c.loc, t: cpTipo(c.tipo), a: +c.amb || 0, b: +c.banos || 0, c: c.coch, mc: +c.m2c || 0, mt: +c.m2t || 0, p: +c.precio, m: c.mon, an: c.antig == null ? undefined : +c.antig, f: c.fotos[0] || '', fe: c.fecha || '', u: c.url, g: c.lat != null ? [c.lat, c.lng] : null }; }), cpDolar());
   }
   function posLee(t) { var y = t.pos; return y && y.k === tbuClave(t) && (y.E || []).length >= CP_MIN ? { E: y.E, W: y.W || [], vj: y.vj || 0, cf: y.cf || 0, n: y.E.length, lv: y.lv || 0, q1: cpQ(y.E, 0.25), q2: y.q2 || cpQ(y.E, 0.5), q3: cpQ(y.E, 0.75), t: y.t, g: y.g } : null; }
   function posGuarda(t, S, r) {

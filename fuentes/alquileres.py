@@ -119,6 +119,30 @@ repi("' y ' + money(r.hi) + '.' : ''), CW - vw - 10), M + vw + 8, y - 8,","' y '
 # la ayuda de cada sección
 rep("cap: ['adm-lista', 'adm-apr', 'adm-carga',","cap: ['adm-lista', 'adm-comp', 'adm-vred', 'adm-apr', 'adm-vend', 'adm-carga',")
 rep("tas: ['adm-tas', 'ase-tas-boton', 'ase-tas']","tas: ['adm-tas', 'adm-tas-bus', 'adm-tas-alq', 'ase-tas-boton', 'ase-tas']")
-rep("tas: ['ase-tas', 'ase-tas-boton', 'ase-tas-bs']","tas: ['ase-tas', 'ase-tas-bus', 'ase-tas-pos', 'ase-tas-alq', 'ase-tas-boton', 'ase-tas-bs']")
+rep("tas: ['ase-tas', 'ase-tas-boton', 'ase-tas-bs']","tas: ['ase-tas', 'ase-tas-bs', 'ase-tas-bus', 'ase-tas-pos', 'ase-tas-alq', 'ase-tas-boton']")
 rep("    all.forEach(function (v) { if (v.loc) locs[v.loc] = 1; });","    all.forEach(function (v) { if (v.loc) locs[locUna(v.loc)] = 1; });")
 rep("      if (gF.vdL && v.loc !== gF.vdL) return false;","      if (gF.vdL && locUna(v.loc) !== gF.vdL) return false;")
+
+# el informe de tasación dice que las que no se venden pesan menos
+rep("' del U$S/m² ajustado y lo aplicamos') + ' a la superficie homogénea del inmueble.']];","' del U$S/m² ajustado y lo aplicamos') + ' a la superficie homogénea del inmueble.' + (cf.edad && comps.some(function (c) { return tedVieja(c, A); }) ? ' Las de más de ' + (A ? 3 : 6) + ' meses publicadas pesan menos.' : '')]];")
+
+# la base que se publica para los asesores es la nuestra: lo de la red lo lee cada uno de donde está
+rep("var items = tasBaseItems().map(function (c) {","var items = tasBaseItems().filter(venNuestra).map(function (c) {")
+
+# ayuda: lo vendido y lo publicado, en una sola búsqueda
+rep("También podés traer avisos de otros portales, links, PDF o BlueSoft. Sacá los que no sirvan.'","Trae también lo vendido en toda la red Coldwell. Sacá los que no sirvan. Si hace falta, sumá avisos de otros portales, links o PDF.'")
+rep("«Comparables»: arranca con los más parecidos de nuestra base. Con «Buscar comparables» ves los que están publicados en la zona y los sumás con un toque.","«Comparables»: arranca con los vendidos y publicados más parecidos. Con «Buscar comparables» ves los demás de la zona y los sumás con un toque.")
+rep("tips: ['Son precios de publicación. Los de cierre están en «Sugeridos de nuestra base» y en BlueSoft.',","tips: ['Las vendidas muestran el precio de cierre. Las demás, lo que se pide.',")
+rep("Con un clic suma a la tasación cualquier aviso de portales o una vendida de BlueSoft, con datos y fotos.'","Con un clic suma a la tasación cualquier aviso de portales, con datos y fotos.'")
+rep("p: ['Abrí una tasación, entrá a «Comparables» y desplegá «Traer avisos de Mercado Libre, Argenprop o BlueSoft».',","p: ['Abrí una tasación, entrá a «Comparables» y desplegá «Traer avisos de Mercado Libre o Argenprop».',")
+rep("abrí un aviso en Zonaprop, Argenprop, Mercado Libre, Tokko o una vendida de BlueSoft y tocá el favorito.","abrí un aviso en Zonaprop, Argenprop, Mercado Libre o Tokko y tocá el favorito.")
+_i=s.index("  { id: 'ase-tas-bs',"); _j=s.index("  { id: 'ase-sem',",_i)
+s=s[:_i]+"""  { id: 'ase-tas-bs', a: 'ase', tema: 'Tasaciones', t: '¿Cómo encuentro lo que se vendió en la zona?', ver: 'tas', img: 'ase-tas-ven',
+    r: 'Con «Buscar comparables», adentro de la tasación. La misma búsqueda trae lo que se vendió en toda la red Coldwell Banker y lo que hoy se publica. No hace falta entrar a BlueSoft.',
+    p: ['En la tasación, entrá a «Comparables» y tocá «Buscar comparables».', '«Las que más sirven» es una selección ya hecha: primero las vendidas y después las publicadas hace poco. Tocá «Sumarlas» y listo.', 'Con «Vendidas» ves solo los cierres: en cuánto cerró cada una, cuánto pedía, cuánto tardó y quién la vendió.', '«Consultarle» abre WhatsApp con el colega que la vendió, con el mensaje escrito, para preguntarle cómo era y si costó venderla.'],
+    tips: ['Al empezar una tasación ya vienen elegidas las más parecidas. Revisalas y sacá las que no sirvan.', 'En «Resultado e informe», las que llevan más de seis meses publicadas pesan menos en el valor. Se puede cambiar ahí mismo.', 'Los metros que carga cada oficina al cerrar a veces están mal. Las ventas que no dan no se muestran.'] },
+"""+s[_j:]
+rep("En Comparables cargás el usuario y la contraseña de BlueSoft para todos.'","El usuario de BlueSoft se maneja en Captaciones → «Cargar y cambiar».'")
+rep("'En cualquier tasación → Comparables → BlueSoft → «Agregar usuario y contraseña» (o «Editar»).', ","'«Comparables» trae en una sola búsqueda lo vendido en toda la red Coldwell, de BlueSoft, y lo que hoy se publica.', ")
+rep("trae lo publicado en la Red Tokko, la Red Coldwell y Zonaprop, parecido al inmueble y ordenado por cercanía, metros y ambientes.'","trae lo vendido en toda la red Coldwell y lo publicado en la Red Tokko, la Red Coldwell y Zonaprop, ordenado por parecido y cercanía.'")
+rep("'Mercado Libre, Argenprop y BlueSoft siguen un poco más abajo, con «★ Enviar a Juntos».'","'Mercado Libre y Argenprop siguen un poco más abajo, con «★ Enviar a Juntos».'")

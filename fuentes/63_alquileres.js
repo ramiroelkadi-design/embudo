@@ -139,7 +139,7 @@
     tbaT = setTimeout(function () {
       tbaT = null; var o, js;
       try {
-        o = { v: 1, items: alqBaseItems().map(function (c) { var x = {}; ['key', 'op', 'src', 'dir', 'titulo', 'loc', 'tipo', 'amb', 'm2c', 'm2t', 'precio', 'mon', 'estado', 'url', 'fecha', 'meses', 'sinCie', 'exp', 'lat', 'lng', 'nota', 'fotos', 'antig', 'dorm', 'banos', 'cap', 'desc', 'publica', 'pubPrecio', 'pubMon'].forEach(function (k) { if (c[k] != null && c[k] !== '') x[k] = k === 'desc' ? String(c[k]).slice(0, 400) : c[k]; }); return x; }) }; js = JSON.stringify(o);
+        o = { v: 1, items: alqBaseItems().filter(venNuestra).map(function (c) { var x = {}; ['key', 'op', 'src', 'dir', 'titulo', 'loc', 'tipo', 'amb', 'm2c', 'm2t', 'precio', 'mon', 'estado', 'url', 'fecha', 'meses', 'sinCie', 'exp', 'lat', 'lng', 'nota', 'fotos', 'antig', 'dorm', 'banos', 'cap', 'desc', 'publica', 'pubPrecio', 'pubMon'].forEach(function (k) { if (c[k] != null && c[k] !== '') x[k] = k === 'desc' ? String(c[k]).slice(0, 400) : c[k]; }); return x; }) }; js = JSON.stringify(o);
         while (js.length > 900000 && o.items.length > 50) { o.items = o.items.slice(0, Math.floor(o.items.length * 0.8)); js = JSON.stringify(o); }
         if (js === tbaUlt) return; tbaUlt = js; o = JSON.parse(js); o.t = new Date().toISOString(); gDb.collection('tasbase').doc('alquiler').set(o).catch(function () { tbaUlt = ''; });
       } catch (e) { tbaUlt = ''; console.error(e); }

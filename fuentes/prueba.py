@@ -49,6 +49,12 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2027-01-01bvend', t: 'Lo que se vendió en toda la red Coldwell, adentro de las tasaciones', items: [
+    ['Una sola búsqueda', '«Buscar comparables» trae lo vendido en la red y lo que hoy se publica. Ya no hace falta entrar a BlueSoft.'],
+    ['Las que más sirven, de un toque', 'Propone una selección ya hecha: primero las vendidas y después las publicadas hace poco. Con «Sumarlas» quedan elegidas.'],
+    ['Quién la vendió', 'Cada venta dice en cuánto cerró, cuánto pedía, cuánto tardó y quién la vendió. Con «Consultarle» se le escribe para preguntarle cómo era.'],
+    ['Lo que no se vende pesa menos', 'En el resultado, las que llevan más de seis meses publicadas cuentan menos. Se puede cambiar en cada tasación.'],
+    ['También en tus captaciones', 'Al tocar «… parecidas piden menos», abajo está lo que se vendió cerca y el precio probable de cierre.']] },
     { id: '2027-01-01aprecio', t: '¿Está en precio? La competencia de cada propiedad, al día', items: [
     ['Cada captación dice si está en precio', 'Cuántas parecidas piden menos hoy. Al tocarlo, el gráfico, las más parecidas y qué se movió en la zona. Se busca solo, todos los días.'],
     ['Las que no se venden pesan menos', 'Cada parecida dice desde cuándo está publicada. Las que llevan más de seis meses suelen estar caras: cuentan menos en el precio del medio.'],
