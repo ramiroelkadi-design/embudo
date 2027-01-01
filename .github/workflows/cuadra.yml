@@ -1,0 +1,28 @@
+# Arma cuadra.json: estaciones, plazas, colegios, supermercados, ruido y obras cerca de cada propiedad («Qué hay cerca»).
+# Corre el 3 de cada mes, cuando cambia el programa o a mano desde la pestaña Actions. Usa solo datos públicos: no necesita claves.
+name: La cuadra
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 9 3 * *'
+  push:
+    branches: [main]
+    paths: [herramientas/cuadra.py]
+permissions:
+  contents: write
+jobs:
+  cuadra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet numpy pillow
+      - run: python3 herramientas/cuadra.py
+      - name: Guardar
+        run: |
+          git config --global user.name 'github-actions'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add cuadra.json
+          git diff --cached --quiet && { echo 'Sin cambios'; exit 0; }
+          git commit -m 'La cuadra: datos actualizados'
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 5; done; exit 1
