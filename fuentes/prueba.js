@@ -107,9 +107,11 @@ window.JuntosPrueba = async function (X) {
       p('candidatos/k' + i, Object.assign({ nombre: c[0], estado: c[1], origen: c[2], inmobiliaria: ['Re/Max', 'Independiente', 'Toribio'][i % 3], telefono: '11 5555 03' + (10 + i), email: 'candidato' + i + '@example.com', responsable: ['Eri', 'Vero', 'Rami'][i % 3], creado: I(-30 + i * 4), proximoContacto: c[3] ? D(c[3]) : '' }, c[1] === 'agendada' ? { entrevistas: [{ f: T(3, '11:00'), modo: 'presencial' }], entrevista: T(3, '11:00') } : {}, c[1] === 'descartado' ? { motivo: 'No es el momento' } : {}, /realizada|ingreso/.test(c[1]) ? { entrevistadoEl: I(-5) } : {}, c[1] === 'coordinar-ingreso' ? ingreso(['datos', 'firma'], -2) : {}));
     });
     /* propiedades, con su ficha */
+    /* dónde están, más o menos: sirve para la competencia y para «Qué hay cerca» */
+    var DON = { Olivos: [-34.5095, -58.4905], Belgrano: [-34.5622, -58.4563], Florida: [-34.5305, -58.4945], 'La Lucila': [-34.4995, -58.4868], Munro: [-34.5283, -58.5236], 'Villa Urquiza': [-34.5735, -58.4862], 'Vicente López': [-34.5262, -58.4742], 'Martínez': [-34.4905, -58.5045] };
     PRO.forEach(function (x) {
       var j = ficha(carDePro(x), x[0], { created_at: T(-x[13]) + ':00' }), al = x[8] === 'a', o = [{ op: al ? 'Alquiler' : 'Venta', mon: al ? '$' : 'U$S', precio: x[9] }], pr = [{ f: D(-x[13]), ops: x[0] === 99000003 ? [{ op: 'Venta', mon: 'U$S', precio: 410000 }] : o }]; if (x[0] === 99000003) pr.push({ f: D(-40), ops: o });
-      p('captaciones/tk' + x[0], Object.assign(capta(j, x[7], { precios: pr }), { alta: D(-x[13]), primeraVez: D(-x[13]) })); p('tkfichas/' + x[0], { ase: x[7], st: 2, t: I(0, '06:00'), j: JSON.stringify(j) });
+      p('captaciones/tk' + x[0], Object.assign(capta(j, x[7], { precios: pr }), { alta: D(-x[13]), primeraVez: D(-x[13]) }, DON[x[5]] ? { lat: DON[x[5]][0] + (x[0] % 7 - 3) / 900, lng: DON[x[5]][1] + (x[0] % 5 - 2) / 800 } : {})); p('tkfichas/' + x[0], { ase: x[7], st: 2, t: I(0, '06:00'), j: JSON.stringify(j) });
     });
     /* un emprendimiento (66_emprendimientos.js): tres unidades suyas y una de otro asesor */
     (function () {

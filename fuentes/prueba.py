@@ -49,12 +49,13 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
-    { id: '2027-01-01aprecio', t: 'Cuánto vale de verdad: la competencia de cada propiedad, al día', items: [
+    { id: '2027-01-01aprecio', t: '¿Está en precio? La competencia de cada propiedad, al día', items: [
     ['Cada captación dice si está en precio', 'Cuántas parecidas piden menos hoy. Al tocarlo, el gráfico, las más parecidas y qué se movió en la zona. Se busca solo, todos los días.'],
     ['Para hablar con el propietario', 'Se mueve el precio y se ve qué pasa. El mensaje ya sale escrito y el informe suma el gráfico.'],
     ['¿Está en precio?', 'En «Buscar propiedades»: un cliente pregunta si lo que piden está bien y se le contesta en un minuto, con mensaje y PDF. Suma la cuota con crédito.'],
     ['Las tasaciones', 'Muestran dónde queda el precio sugerido entre lo que se publica. El informe lleva esa página, con qué pasa si se pide 5, 10 o 15% más.'],
-    ['Números por barrio', 'En «Para tus redes»: cuánto se pide en cada barrio, por tipo y ambientes, en venta y alquiler, con las placas listas.']] },
+    ['Números por barrio', 'En «Para tus redes»: cuánto se pide en cada barrio, por tipo y ambientes, en venta y alquiler, con las placas listas.'],
+    ['Qué hay cerca', 'La estación, la plaza, los colegios y lo demás, con las cuadras, para el aviso y para la tasación. En la Ciudad, también el ruido y las obras.']] },
     { id: '2026-12-31paprob', t: 'Captaciones: aprobar todo en un solo lugar', items: [
     ['«Para aprobar»', 'Una pestaña con todo lo que espera el visto de la oficina: lo que se carga acá y lo que quedó en Tokko en tasación con «Para publicar».'],
     ['Los papeles, a la vista', 'Se leen ahí mismo, sin bajarlos ni entrar a Tokko, con los datos al lado para comparar.'],

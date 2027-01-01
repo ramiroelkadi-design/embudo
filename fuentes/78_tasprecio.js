@@ -35,7 +35,7 @@
     r = posDeTbu(t, S); if (r && r.n) { caja.append(dibuja(r)); setTimeout(function () { posGuarda(t, S, r); }, 0); return caja; } r = posLee(t); if (r) { caja.append(dibuja(r)); if (haceD(r.t) > 6) caja.append(el('p', { class: 'sm' }, 'Se buscó ' + haceTx(haceD(r.t)) + '. ', el('button', { type: 'button', class: 'linkbtn', text: 'Actualizarlo', onclick: busca }))); return caja; }
     setTimeout(busca, 0); return caja;
   }
-  tasRes = (function (o) { return function (t) { var r = o.apply(this, arguments); try { var p = $('#gpBody .g-pane'), k = p && p.querySelector('.kpis'); if (k) k.after(posTas(gGet('tasaciones', t.id) || t)); } catch (e) { console.error('Dónde queda', e); } return r; }; })(tasRes);
+  tasRes = (function (o) { return function (t) { var r = o.apply(this, arguments); try { var p = $('#gpBody .g-pane'), k = p && p.querySelector('.kpis'); if (k) { var y = gGet('tasaciones', t.id) || t, q = (y.s || {}).lat != null ? bcCuadra([y.s.lat, y.s.lng]) : null; k.after(posTas(y)); if (q) { q = el('div', { class: 'cua-c' }, q); p.querySelector('.pos-c').after(q); } } } catch (e) { console.error('Dónde queda', e); } return r; }; })(tasRes);
 
   /* ----- la página del informe de tasación. K: lo que dibuja ese documento ----- */
   function posHay(t) { var r = null; try { r = posDeTbu(t, posS(t)); } catch (e) {} if (!r || !r.n) r = posLee(t); return r && r.n > 7 ? r : null; }

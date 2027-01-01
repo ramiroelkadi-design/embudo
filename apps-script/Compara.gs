@@ -4,7 +4,7 @@
      La propiedad que se mira (S) usa los mismos nombres, con g y p si los tiene. */
   var CP_TI = [['Terreno', /terren|lote/], ['PH', /^ph\b|horizontal/], ['Casa', /casa|chalet|quinta/], ['Local', /local/], ['Oficina', /oficina|consultorio/], ['Cochera', /cochera|garage/], ['Depósito', /deposito/], ['Galpón', /galpon/], ['Departamento', /depart|apart|monoamb|loft|duplex|triplex|piso|penthouse/]];
   /* qué tan parecida: diferencia de ambientes, de metros y kilómetros. Se empieza por lo más parecido y se abre si hay pocas */
-  var CP_NIV = [[0, 0.2, 1], [0, 0.3, 1.5], [1, 0.36, 1.5], [1, 0.36, 3]], CP_MIN = 5, CP_BIEN = 12, CP_VER = 2;
+  var CP_NIV = [[0, 0.2, 1], [0, 0.3, 1.5], [1, 0.36, 1.5], [1, 0.36, 3]], CP_MIN = 5, CP_BIEN = 12, CP_VER = 3;
   function cpNorm(t) { return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
   function cpTipo(t) { t = cpNorm(t); for (var i = 0; i < CP_TI.length; i++) if (CP_TI[i][1].test(t)) return CP_TI[i][0]; return 'Otro'; }
   /* de lo que contesta el buscador de Tokko a una parecida. Las nuestras no cuentan */
@@ -16,7 +16,7 @@
   function cpHom(mc, mt, te) { mc = +mc || 0; mt = +mt || 0; return te ? mt || mc : !mc ? mt : mt > mc ? mc + (mt - mc) * 0.5 : mc; }
   function cpKm(a, b) { var R = Math.PI / 180, x = Math.sin((b[0] - a[0]) * R / 2), y = Math.sin((b[1] - a[1]) * R / 2); return 12742 * Math.asin(Math.sqrt(x * x + Math.cos(a[0] * R) * Math.cos(b[0] * R) * y * y)); }
   /* la misma propiedad suele estar en dos redes o en dos inmobiliarias: vale una sola vez */
-  function cpHuella(c) { return cpNorm(c.d).replace(/\b(al|av\.?|avda\.?|avenida|calle|piso.*|departamento.*)\b/g, '').replace(/[^a-z0-9]/g, '') + '|' + c.p + '|' + Math.round(c.mt || c.mc || 0); }
+  function cpHuella(c) { return (cpCalle(c.d) || cpNorm(c.d).replace(/\b(al|av\.?|avda\.?|avenida|calle|piso.*|departamento.*)\b/g, '').replace(/[^a-z0-9]/g, '')) + '|' + c.p + '|' + Math.round(c.mt || c.mc || 0); }
   /* calle y cuadra: «Av. Maipú 2431» y «Maipu al 2400» son la misma */
   function cpCalle(d) { var m = /^(.*?)\s(?:al\s)?(\d{2,5})(?:\D|$)/.exec(cpNorm(d).replace(/[.,]/g, ' ').replace(/\s+/g, ' ')); return m ? m[1].replace(/^(av|avda|avenida|calle|gral|general|dr|doctor|gdor|gobernador|cnel|coronel|int|intendente|pte|presidente)\s+/, '') + ' ' + Math.floor(+m[2] / 100) : ''; }
   function cpMisma(S, c) { var a = cpCalle(S.d || ''), q = +S.mc && c.mc ? 'mc' : 'mt'; return !!a && a === cpCalle(c.d) && +S[q] > 0 && c[q] > 0 && Math.abs(c[q] / S[q] - 1) < 0.07; }
@@ -65,6 +65,7 @@
   function cpMueve(A, C, T, hoy) {
     var R = [], Y = {}; function num(k) { return +String(k).slice(1) || 0; } function mv(q, c, pa) { var o = { q: q, k: c.k, d: c.d, z: c.z, p: c.p, m: c.m, eq: c.eq, f: hoy }; if (pa) o.pa = pa; ['a', 'mc', 'mt', 'km', 'u', 'i', 'fo'].forEach(function (k) { if (c[k] != null) o[k] = c[k]; }); if (c.f && !o.fo) o.fo = c.f; R.push(o); }
     C.forEach(function (c) { var v = A[c.k], t = T[c.r] || {}; Y[c.k] = 1; if (c.lv > 1) return; if (v) { if (v[1] === c.m && v[0] && c.p < v[0] * 0.992 && c.p > v[0] * 0.5) mv('b', c, v[0]); else if (v[1] === c.m && v[0] && c.p > v[0] * 1.008 && c.p < v[0] * 2) mv('s', c, v[0]); } else if (t.max && num(c.k) > t.max) mv('n', c); });
-    Object.keys(A).forEach(function (k) { var v = A[k], t = T[v[3]] || {}; if (Y[k] || v[4] > 1 || !(t.todo || t.min && num(k) > t.min)) return; mv('x', { k: k, d: v[5] || '', z: '', p: v[0], m: v[1], eq: v[6] || null }); });
+    Object.keys(A).forEach(function (k) { var v = A[k], t = T[v[3]] || {}; if (Y[k] || v[4] > 1 || !(t.todo || t.min && num(k) > t.min)) return; var q = cpCalle(v[5]); if (q && C.some(function (c) { return cpCalle(c.d) === q && c.m === v[1] && Math.abs(c.p / v[0] - 1) < 0.04 && (!v[6] || Math.abs(c.eq / v[6] - 1) < 0.04); })) return;   /* sigue publicada, pero llega por otra red */
+      mv('x', { k: k, d: v[5] || '', z: '', p: v[0], m: v[1], eq: v[6] || null }); });
     return R;
   }
