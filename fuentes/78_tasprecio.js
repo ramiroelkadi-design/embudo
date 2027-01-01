@@ -10,11 +10,11 @@
   function posSz(t, S) { if (!zonaOf(t)) return S; var o = Object.assign({}, S); delete o.g; return o; }
   function posDeTbu(t, S) {
     if (TBU.id !== t.id || TBU.est !== 'ok' && TBU.est !== 'mas' || !TBU.L.length || TBU.k !== tbuClave(t)) return null; var red = TBU.red, M; TBU.red = ''; try { M = tbuMide(t); } finally { TBU.red = red; }
-    return cpArma(posSz(t, S), M.filter(function (o) { return o.den; }).map(function (o) { var c = o.c; return { k: c.key, d: c.dir, z: c.loc, t: cpTipo(c.tipo), a: +c.amb || 0, b: +c.banos || 0, c: c.coch, mc: +c.m2c || 0, mt: +c.m2t || 0, p: +c.precio, m: c.mon, an: c.antig == null ? undefined : +c.antig, f: c.fotos[0] || '', u: c.url, g: c.lat != null ? [c.lat, c.lng] : null }; }), cpDolar());
+    return cpArma(posSz(t, S), M.filter(function (o) { return o.den; }).map(function (o) { var c = o.c; return { k: c.key, d: c.dir, z: c.loc, t: cpTipo(c.tipo), a: +c.amb || 0, b: +c.banos || 0, c: c.coch, mc: +c.m2c || 0, mt: +c.m2t || 0, p: +c.precio, m: c.mon, an: c.antig == null ? undefined : +c.antig, f: c.fotos[0] || '', fe: c.fecha || '', u: c.url, g: c.lat != null ? [c.lat, c.lng] : null }; }), cpDolar());
   }
-  function posLee(t) { var y = t.pos; return y && y.k === tbuClave(t) && (y.E || []).length >= CP_MIN ? { E: y.E, n: y.E.length, lv: y.lv || 0, q1: cpQ(y.E, 0.25), q2: cpQ(y.E, 0.5), q3: cpQ(y.E, 0.75), t: y.t, g: y.g } : null; }
+  function posLee(t) { var y = t.pos; return y && y.k === tbuClave(t) && (y.E || []).length >= CP_MIN ? { E: y.E, W: y.W || [], vj: y.vj || 0, cf: y.cf || 0, n: y.E.length, lv: y.lv || 0, q1: cpQ(y.E, 0.25), q2: y.q2 || cpQ(y.E, 0.5), q3: cpQ(y.E, 0.75), t: y.t, g: y.g } : null; }
   function posGuarda(t, S, r) {
-    if (window.ASE_MODE && !aseLive()) return; var cur = gGet('tasaciones', t.id), v; if (!cur) return; v = { t: todayStr(), k: tbuClave(cur), E: r.E.slice(0, 240), lv: r.lv, g: posSz(t, S).g ? 1 : 0 };
+    if (window.ASE_MODE && !aseLive()) return; var cur = gGet('tasaciones', t.id), v; if (!cur) return; v = { t: todayStr(), k: tbuClave(cur), E: r.E.slice(0, 240), W: (r.W || []).slice(0, 240), vj: r.vj || 0, cf: r.cf || 0, q2: Math.round(r.q2 || 0), lv: r.lv, g: posSz(t, S).g ? 1 : 0 };
     if (cur.pos && cur.pos.k === v.k && cur.pos.t === v.t && (cur.pos.E || []).length === v.E.length && cur.pos.E[0] === v.E[0]) return; gUpd('tasaciones', t.id, { pos: v });
   }
   function posTas(t) {
@@ -23,7 +23,7 @@
     if (falta) { caja.append(dice('Cargá ' + falta + ' en «Inmueble» y acá vas a ver cuántas parecidas piden menos y cuántas piden más.')); return caja; }
     function dibuja(r) {
       var x = PTA.X[t.id] || c.pubF || c.valorF || posRed(r.q2), Z = posSz(t, S), us = el('button', { type: 'button', class: 'btn sm-btn', onclick: function () { var v = b.__x(); PTA.X[t.id] = 0; gUpd('tasaciones', t.id, { pubFinal: v }); gFill(); undoToast('Quedó como precio de publicación.', function () { gUpd('tasaciones', t.id, { pubFinal: t.pubFinal || null }); gFill(); }); } });
-      var b = posBarra({ E: r.E, S: S, r: { lv: r.lv }, x0: x, hoy: c.pubF, comp: 'que el sugerido', V: cpCierres(S), P: [c.pubF ? ['Sugerido', c.pubF] : null, ['El del medio', posRed(r.q2)], c.pubF ? ['5% más', posRed(c.pubF * 1.05)] : null, c.pubF ? ['10% más', posRed(c.pubF * 1.1)] : null, c.pubF ? ['5% menos', posRed(c.pubF * 0.95)] : null], acc: us,
+      var b = posBarra({ E: r.E, S: S, r: { lv: r.lv, W: r.W, vj: r.vj, cf: r.cf, n: r.n }, x0: x, hoy: c.pubF, comp: 'que el sugerido', V: cpCierres(S), P: [c.pubF ? ['Sugerido', c.pubF] : null, ['El del medio', posRed(r.q2)], c.pubF ? ['5% más', posRed(c.pubF * 1.05)] : null, c.pubF ? ['10% más', posRed(c.pubF * 1.1)] : null, c.pubF ? ['5% menos', posRed(c.pubF * 0.95)] : null], acc: us,
         de: fmtN(r.n) + ' avisos de la Red Tokko, la Red Coldwell y Zonaprop' + (r.t && r.t !== todayStr() ? ', al ' + dmy(r.t) : ', de hoy') + '.', mueve: function (v) { PTA.X[t.id] = Math.abs(v - (c.pubF || 0)) < 1 ? 0 : v; us.hidden = !!c.pubF && Math.abs(v / c.pubF - 1) < 0.002; us.textContent = 'Publicar a ' + posPl(v, S.m); } });
       if (!Z.g) b.querySelector('.pos-n').textContent = b.querySelector('.pos-n').textContent.replace(/, a menos de [\d,]+ km/, zonaOf(t) ? ', adentro de la zona dibujada' : ', en la misma zona'); return b;
     }

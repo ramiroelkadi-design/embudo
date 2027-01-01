@@ -58,7 +58,7 @@
   /* de lo que contesta el buscador a un comparable de la tasación */
   function tbuComp(x, red, op) {
     var p = (x.P || []).filter(function (y) { return y[0] === op; })[0], ti = tbuTipo(x.t), te = ti === 'Terreno'; if (!p || !(x.sc || x.st || x.tr) || x.mia || x.i && capPorTid(x.i) || /coldwell.*juntos/i.test(x.em || '')) return null;
-    return { key: busK(x), src: 'red', portal: TBU_R[red], url: x.u || busLink(x) || '', titulo: '', dir: x.d || '', loc: x.z || '', tipo: ti, amb: x.a || null, dorm: x.dr || null, banos: x.b || null, m2c: te ? null : x.sc || null, m2t: te ? x.tr || x.st || null : x.st || null, precio: p[2], mon: p[1], estado: 'publicada', antig: x.an != null ? x.an : null, exp: x.e || null, coch: x.c || null, publica: x.em || '', fecha: '', lat: x.g ? x.g[0] : null, lng: x.g ? x.g[1] : null, fotos: x.f ? [x.f] : [], nota: '' };
+    return { key: busK(x), src: 'red', portal: TBU_R[red], url: x.u || busLink(x) || '', titulo: '', dir: x.d || '', loc: x.z || '', tipo: ti, amb: x.a || null, dorm: x.dr || null, banos: x.b || null, m2c: te ? null : x.sc || null, m2t: te ? x.tr || x.st || null : x.st || null, precio: p[2], mon: p[1], estado: 'publicada', antig: x.an != null ? x.an : null, exp: x.e || null, coch: x.c || null, publica: x.em || '', fecha: x.fe || '', lat: x.g ? x.g[0] : null, lng: x.g ? x.g[1] : null, fotos: x.f ? [x.f] : [], nota: '' };
   }
   /* la misma propiedad suele estar en dos redes, o en dos inmobiliarias: queda una */
   function tbuSuma(r, op) {
@@ -74,7 +74,7 @@
     var s = t.s || {}, cf = tasConf(t), Z = zonaOf(t), H = m2Hom(s.m2c, s.m2t, cf.coef), R = cf.radio > 0 ? cf.radio : 1.5, Y = {}, mia = tbuCalle(s.dir); (t.comps || []).forEach(function (c) { if (c.key) Y[c.key] = 1; if (c.url) Y['u' + avisoKey(c.url)] = 1; });
     return TBU.L.map(function (c) {
       var h = m2Hom(c.m2c, c.m2t, cf.coef), u = compUSD(c, cf), d = km(s, c), o = { c: c, km: d, den: Z ? c.lat == null || inPoly(c, Z) : d == null || d <= R, um: u && h ? u / h : null, u: u, ya: !!(Y[c.key] || c.url && Y['u' + avisoKey(c.url)]), mis: tbuMisma(s, c, mia) };
-      o.pt = (d == null ? 1.15 : d / R) + (H && h ? Math.abs(h / H - 1) * 3 : 0.5) + (+s.amb && c.amb ? Math.abs(c.amb - s.amb) * 0.35 : 0.2) + (c.fotos.length ? 0 : 1) - (o.mis ? 9 : 0); return o;   /* si puede ser la misma, conviene verla antes que nada */
+      o.pt = (d == null ? 1.15 : d / R) + (H && h ? Math.abs(h / H - 1) * 3 : 0.5) + (+s.amb && c.amb ? Math.abs(c.amb - s.amb) * 0.35 : 0.2) + (c.fotos.length ? 0 : 1) + (cpVieja({ fe: c.fecha }, todayStr()) ? 0.5 : 0) - (o.mis ? 9 : 0); return o;   /* si puede ser la misma, conviene verla antes que nada */
     }).filter(function (o) { return !TBU.red || o.c.portal === TBU_R[TBU.red]; }).sort(function (a, b) { var k = TBU.ord; return k === 'km' ? (a.km == null ? 99 : a.km) - (b.km == null ? 99 : b.km) : k === 'um' ? (a.um || 9e9) - (b.um || 9e9) : k === 'p' ? (a.u || 9e9) - (b.u || 9e9) : a.pt - b.pt; });
   }
   /* solo: arrancó sin que nadie lo pida (la tasación tiene pocos comparables). Si falla, no se avisa: queda el botón */

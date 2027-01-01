@@ -8,12 +8,13 @@ var CPR_ = ['red', 'zp', 'cb'], CPZ_ = null;
 function cpPasada_(todo) {
   var pr = rbPr_(), hoy = avHoy_(); if (!todo && (avMin_() < 300 || pr.getProperty('cpD') === hoy && pr.getProperty('cpV') === String(CP_VER)) || typeof PUBL_ === 'undefined' || !PUBL_ || !PUBL_.length || !rbSesion_(85000)) return 0;
   var I; try { I = JSON.parse(pr.getProperty('cpI') || '{}'); } catch (e) { I = {}; } if (I.d !== hoy || I.v !== CP_VER) I = { d: hoy, v: CP_VER, h: [], n: 0, s: 0 };
+  try { edArranca_(); } catch (e) { if (/^(sesion|uso|candado)$/.test(e.cod || '')) return 0; console.warn('Edad de los avisos: ' + e.message); } EDM_ = { t: {}, z: [] };
   var P = PUBL_.filter(function (p) { return I.h.indexOf(+p.id) < 0; }).map(cpSuj_), t0 = Date.now(), n = 0, mal = 0, dol = cpDolar_();
   try {
     while (P.length && rbQueda_() > 22000 && mal < 3) {
       var T = P.splice(0, 3); try { n += cpTanda_(T, dol, hoy); mal = 0; } catch (e) { if (/^(sesion|uso|candado)$/.test(e.cod || '')) throw e; mal++; console.warn('Competencia: ' + e.message); } T.forEach(function (x) { I.h.push(x.tid); });
     }
-  } catch (e) { rbAnda_('cpE', { t: new Date().toISOString(), e: String(e.message || '').slice(0, 200) }); if (e.cod !== 'uso') console.warn('Competencia: ' + e.message); } finally { rbGuardaCk_(); }
+  } catch (e) { rbAnda_('cpE', { t: new Date().toISOString(), e: String(e.message || '').slice(0, 200) }); if (e.cod !== 'uso') console.warn('Competencia: ' + e.message); } finally { try { edAprende_(); } catch (e) { console.warn('Edad de los avisos: ' + e.message); } rbGuardaCk_(); }
   I.n += n; I.s += Math.round((Date.now() - t0) / 1000); pr.setProperty('cpI', JSON.stringify(I));
   if (!P.length && I.n) { try { cpResumen_(hoy); pr.setProperty('cpD', hoy); pr.setProperty('cpV', String(CP_VER)); } catch (e) { console.warn('Competencia, resumen: ' + e.message); } } rbAnda_('cp', { t: new Date().toISOString(), n: I.n, de: PUBL_.length, s: I.s, q: P.length }); return n;
 }
@@ -47,12 +48,12 @@ function cpGuarda_(V, R, dol, hoy) {
   V.forEach(function (x) {
     var S = x.S, L = [], T = {}, d = A[x.tid] || {}, j0 = cpJ_(d.j, {}), s0 = cpJ_(d.s, {}), mv = cpJ_(d.m, []), mal = 0, qv = CP_VER + x.v + JSON.stringify(x.q);
     CPR_.forEach(function (k) { var a = R[x.tid][k]; if (!a || a.e) { mal++; return; } var I = []; a.L.forEach(function (y) { var c = cpLee(y, k, S.op); if (c) { L.push(c); var i = +String(c.k).slice(1); if (i) I.push(i); } }); T[k] = { todo: a.p + 1 >= a.n && qv === j0.qv ? 1 : 0, min: I.length && qv === j0.qv ? Math.min.apply(null, I) : 0, max: ((j0.mx || {})[k]) || 0, hoy: I.length ? Math.max.apply(null, I) : 0 }; });
-    if (mal > 1) return; var r = cpArma(S, L, dol), C = r ? r.C : [], s = {}, mx = {}; CPR_.forEach(function (k) { mx[k] = Math.max((T[k] || {}).hoy || 0, (T[k] || {}).max || 0, ((j0.mx || {})[k]) || 0); });
+    if (mal > 1) return; L.forEach(function (c) { var a = s0[c.k]; if (!a) return; if (a[1] === c.m && a[0] && c.p < a[0] * 0.992 && c.p > a[0] * 0.5) c.bj = hoy; else if (a[8]) c.bj = a[8]; }); var r = cpArma(S, L, dol, hoy), C = r ? r.C : [], s = {}, mx = {}; CPR_.forEach(function (k) { mx[k] = Math.max((T[k] || {}).hoy || 0, (T[k] || {}).max || 0, ((j0.mx || {})[k]) || 0); });
     if (r && d.j) { var N = cpMueve(s0, C, T, hoy); mv = N.concat(mv.filter(function (m) { return !N.some(function (z) { return z.k === m.k && z.q === m.q && z.f === m.f; }); })); } mv = mv.filter(function (m) { return Date.now() - new Date(m.f + 'T12:00:00Z').getTime() < 45 * 864e5; }).slice(0, 40);
-    C.forEach(function (c) { s[c.k] = [c.p, c.m, (s0[c.k] || [])[2] || hoy, c.r, c.lv, c.d, c.eq]; });
-    var o = { S: S, qv: qv, mx: mx, tot: {}, n: r ? r.n : 0 }; CPR_.forEach(function (k) { o.tot[k] = (R[x.tid][k] || {}).t || 0; }); if (r) { ['lv', 'H'].forEach(function (k) { o[k] = r[k]; }); ['q1', 'q2', 'q3'].forEach(function (k) { o[k] = Math.round(r[k] || 0); }); o.E = r.E; o.C = C.slice(0, 30).map(function (c) { var z = {}; Object.keys(c).forEach(function (k) { if (!/^(pt|em)$/.test(k)) z[k] = c[k]; }); z.de = s[c.k][2]; return z; }); o.mis = r.mis.slice(0, 4); }
+    C.forEach(function (c) { var a = s0[c.k] || []; s[c.k] = [c.p, c.m, a[2] || hoy, c.r, c.lv, c.d, c.eq, a[1] === c.m && a[7] || a[0] || c.p, c.bj || '', c.fe || '']; });
+    var o = { S: S, qv: qv, mx: mx, tot: {}, n: r ? r.n : 0 }; CPR_.forEach(function (k) { o.tot[k] = (R[x.tid][k] || {}).t || 0; }); if (r) { ['lv', 'H', 'vj', 'cf', 'rs'].forEach(function (k) { o[k] = r[k]; }); o.W = r.W; ['q1', 'q2', 'q3', 'qs'].forEach(function (k) { o[k] = Math.round(r[k] || 0); }); o.E = r.E; o.C = C.slice(0, 30).map(function (c) { var z = {}; Object.keys(c).forEach(function (k) { if (!/^(pt|em)$/.test(k)) z[k] = c[k]; }); z.de = s[c.k][2]; return z; }); o.mis = r.mis.slice(0, 4); }
     var e3 = r && r.n ? cpEn(r.E, S.p) : [0, 0, 0], de = avHoy_(-8), w = mv.filter(function (m) { return m.f >= de && m.q !== 's'; }).slice(0, 5).map(function (m) { var z = {}; ['q', 'k', 'd', 'p', 'm', 'pa', 'f', 'eq', 'a', 'mc', 'mt', 'km', 'u', 'i', 'fo'].forEach(function (k) { if (m[k] != null) z[k] = m[k]; }); return z; });
-    W.push({ update: { name: raiz + 'compe/' + x.tid, fields: { ase: { stringValue: cpAse_(x.tid) }, t: { stringValue: new Date().toISOString() }, j: { stringValue: JSON.stringify(o) }, s: { stringValue: JSON.stringify(s) }, m: { stringValue: JSON.stringify(mv) }, r: { stringValue: JSON.stringify(r && r.n ? [r.n, e3[0], e3[1], e3[2], Math.round(r.q2), r.lv, S.p, S.m, S.d] : []) }, w: { stringValue: JSON.stringify(w) } } } }); n++;
+    W.push({ update: { name: raiz + 'compe/' + x.tid, fields: { ase: { stringValue: cpAse_(x.tid) }, t: { stringValue: new Date().toISOString() }, j: { stringValue: JSON.stringify(o) }, s: { stringValue: JSON.stringify(s) }, m: { stringValue: JSON.stringify(mv) }, r: { stringValue: JSON.stringify(r && r.n ? [r.n, e3[0], e3[1], e3[2], Math.round(r.q2), r.lv, S.p, S.m, S.d, Math.round(cpParte(r, S.p) * 100) / 100, r.vj, r.cf] : []) }, w: { stringValue: JSON.stringify(w) } } } }); n++;
   });
   if (W.length) pedir_(b + ':commit', { method: 'post', payload: JSON.stringify({ writes: W }) }); return n;
 }

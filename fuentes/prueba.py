@@ -51,6 +51,7 @@ rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'ad
 rep("var NOVEDADES = [","""var NOVEDADES = [
     { id: '2027-01-01aprecio', t: '¿Está en precio? La competencia de cada propiedad, al día', items: [
     ['Cada captación dice si está en precio', 'Cuántas parecidas piden menos hoy. Al tocarlo, el gráfico, las más parecidas y qué se movió en la zona. Se busca solo, todos los días.'],
+    ['Las que no se venden pesan menos', 'Cada parecida dice desde cuándo está publicada. Las que llevan más de seis meses suelen estar caras: cuentan menos en el precio del medio.'],
     ['Para hablar con el propietario', 'Se mueve el precio y se ve qué pasa. El mensaje ya sale escrito y el informe suma el gráfico.'],
     ['¿Está en precio?', 'En «Buscar propiedades»: un cliente pregunta si lo que piden está bien y se le contesta en un minuto, con mensaje y PDF. Suma la cuota con crédito.'],
     ['Las tasaciones', 'Muestran dónde queda el precio sugerido entre lo que se publica. El informe lleva esa página, con qué pasa si se pide 5, 10 o 15% más.'],
