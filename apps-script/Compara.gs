@@ -4,7 +4,7 @@
      La propiedad que se mira (S) usa los mismos nombres, con g y p si los tiene. */
   var CP_TI = [['Terreno', /terren|lote/], ['PH', /^ph\b|horizontal/], ['Casa', /casa|chalet|quinta/], ['Local', /local/], ['Oficina', /oficina|consultorio/], ['Cochera', /cochera|garage/], ['Depósito', /deposito/], ['Galpón', /galpon/], ['Departamento', /depart|apart|monoamb|loft|duplex|triplex|piso|penthouse/]];
   /* qué tan parecida: diferencia de ambientes, de metros y kilómetros. Se empieza por lo más parecido y se abre si hay pocas */
-  var CP_NIV = [[0, 0.2, 1], [0, 0.3, 1.5], [1, 0.36, 1.5], [1, 0.36, 3]], CP_MIN = 5, CP_BIEN = 12, CP_VER = 4;
+  var CP_NIV = [[0, 0.2, 1], [0, 0.3, 1.5], [1, 0.36, 1.5], [1, 0.36, 3]], CP_MIN = 5, CP_BIEN = 12, CP_VER = 5;
   function cpNorm(t) { return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
   function cpTipo(t) { t = cpNorm(t); for (var i = 0; i < CP_TI.length; i++) if (CP_TI[i][1].test(t)) return CP_TI[i][0]; return 'Otro'; }
   /* de lo que contesta el buscador de Tokko a una parecida. Las nuestras no cuentan */
