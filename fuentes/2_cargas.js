@@ -132,9 +132,16 @@
   /* ----- zonas de Tokko (barrios y localidades) ----- */
   var ZT = null, ZT_ACC = {};   /* Tokko escribe varios sin tilde: se muestran bien (se guarda el número de zona de Tokko) */
   'Núñez|Agronomía|San Cristóbal|Villa Ortúzar|Villa Pueyrredón|Vélez Sarsfield|Botánico|Martínez|General San Martín|San Martín|José Clemente Paz|José León Suárez|Garín|Benavídez|Benavídez Chico|Exaltación de la Cruz|Belén de Escobar|Zárate|Luján|Morón|Tres de Febrero|Dique Luján|Troncos del Talar|Villa de Mayo|Rincón de Milberg|Esteban Echeverría|Presidente Perón|General Rodríguez|Pablo Nogués|Campo de Mayo|Capilla del Señor|Lomas de Zamora|Remedios de Escalada|Ciudad Jardín|El Palomar|Ramos Mejía|San Andrés'.split('|').forEach(function (n) { ZT_ACC[norm(n)] = n; });
+  /* las demás, palabra por palabra: estos nombres salen en las placas y en los informes */
+  var ZT_PAL = {};
+  'Adrogué|Agustín|Álamos|Alférez|Álvarez|Andrés|Ángel|Angélica|Área|Asunción|Bahía|Bambú|Belén|Benavídez|Catán|Constitución|Cristóbal|Domínico|Echeverría|Energía|Estación|Exaltación|Fátima|Frigorífico|García|Garín|Gómez|González|Guazú|Güemes|Gutiérrez|Inés|Jagüel|Jardín|Jáuregui|Joaquín|José|León|López|Lucía|Luján|Mármol|María|Martín|Martínez|Máximo|Morón|Náutico|Nicolás|Nogués|Núñez|Ombú|Paraíso|Paraísos|Paraná|Perón|Petión|Podestá|Pueyrredón|Raíces|Ramón|Rincón|Río|Rocío|Rocíos|Rodríguez|Rolón|Sarandí|Sebastián|Simón|Suárez|Trébol|Triángulo|Tristán|Unión|Vélez|Vías|Zárate'.split('|').forEach(function (n) { ZT_PAL[norm(n)] = n; });
+  function zonaLinda(n) {
+    n = String(n || ''); var f = ZT_ACC[norm(n)]; if (f) return f;
+    return n.replace(/[A-Za-zÀ-ÿ]+/g, function (p, i) { var a = ZT_PAL[norm(p)] || p; return /^[a-zà-ÿ]/.test(p) && (p.length > 3 || !i) ? a.charAt(0).toUpperCase() + a.slice(1) : a; }).replace(/ (De|Del) (La|Las|Los|El) /g, function (x) { return x.toLowerCase(); }).replace(/ (De|Del|Y) (?=\S)/g, function (x) { return x.toLowerCase(); }).replace(/ I[ivIV]+$/, function (x) { return x.toUpperCase(); });
+  }
   function zonasTk() {
     if (!ZT) ZT = fetch('zonas-tokko.json').then(function (r) { if (!r.ok) throw new Error('zonas'); return r.json(); }).then(function (j) {
-      var by = {}; j.z.forEach(function (z) { z[1] = ZT_ACC[norm(z[1])] || z[1]; by[z[0]] = z; });
+      var by = {}; j.z.forEach(function (z) { z[1] = zonaLinda(z[1]); by[z[0]] = z; });
       return j.z.map(function (z) { var p = by[z[2]], g = p && by[p[2]]; return { id: z[0], n: z[1], sub: [!p && z[3] !== 'CABA' ? 'Todo el partido' : p && p[1] !== z[1] ? p[1] : p ? 'Partido de ' + p[1] : '', g && g[1] !== (p && p[1]) ? g[1] : '', z[3]].filter(Boolean).join(', '), reg: z[3], k: norm(z[1]), nv: g ? 2 : p ? 1 : 0 }; });
     }).catch(function (e) { ZT = null; throw e; });
     return ZT;
