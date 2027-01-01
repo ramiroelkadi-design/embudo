@@ -40,8 +40,8 @@ function bluFalta_(I, hoy) {
 }
 function bluPasada_() {
   var pr = rbPr_(); if (pr.getProperty('bluOn') !== '1' || pr.getProperty('bluPara') === avHoy_()) return 0; var I, hoy = avHoy_(), t0 = Date.now(), n = 0; try { I = JSON.parse(pr.getProperty('bluI') || '{}'); } catch (e) { I = {}; }
-  var L = bluFalta_(I, hoy).filter(function (x) { return !x[2] || avMin_() >= 240; }); if (!L.length) return 0;
-  try { while (L.length && Date.now() - t0 < 50000 && n < 8) { var x = L.shift(), r = bluMes_(x[0], x[1]); I[x[0] + x[1]] = hoy; n++; if (r.x && !I.f) { rbAnda_('bluF', bluForma_(r.x)); I.f = 1; } } }
+  var L = bluFalta_(I, hoy).filter(function (x) { return !x[2] || avMin_() >= 240; }); if (!L.length) { if (pr.getProperty('bluA') === '1') { pr.deleteProperty('bluA'); bluArma_(); } return 0; }   /* con todos los meses leídos, se arma lo que se usa */
+  try { while (L.length && Date.now() - t0 < 50000 && n < 8) { var x = L.shift(), r = bluMes_(x[0], x[1]); I[x[0] + x[1]] = hoy; n++; pr.setProperty('bluA', '1'); if (r.x && !I.f) { rbAnda_('bluF', bluForma_(r.x)); I.f = 1; } } }
   catch (e) { rbAnda_('bluE', { t: new Date().toISOString(), e: e.message }); if (e.cod === 'clave') { pr.setProperty('bluPara', hoy); bluEstado_({ e: e.message, eT: new Date().toISOString() }); } console.warn('BlueSoft: ' + e.message); }
   pr.setProperty('bluI', JSON.stringify(I)); if (n) { var q = Object.keys(I).filter(function (k) { return k !== 'f'; }).length; rbAnda_('blu', { t: new Date().toISOString(), n: n, m: q, f: bluFalta_(I, hoy).length, s: Math.round((Date.now() - t0) / 1000) }); bluEstado_({ t: new Date().toISOString(), m: q, f: bluFalta_(I, hoy).length, e: '' }); } return n;
 }
@@ -49,4 +49,44 @@ function bluPasada_() {
 function bluConecta_(x) {
   var pr = rbPr_(), ya = new Date().toISOString(); CacheService.getScriptCache().remove('bluTk'); pr.deleteProperty('bluPara'); if (x.fuera) { pr.deleteProperty('bluOn'); bluEstado_({ on: 0, e: '', t: ya }); return; }
   try { bluEntra_(1); pr.setProperty('bluOn', '1'); bluEstado_({ on: 1, e: '', t: ya }); console.log('BlueSoft conectado'); bluPasada_(); } catch (e) { bluEstado_({ on: 0, e: e.message, eT: ya }); }
+}
+/* ----- lo que queda para comparar -----
+   El precio de cierre suele ser real, pero los datos de la propiedad los carga cada oficina al cerrar, y a veces están mal. Por eso cada fila pasa un control y la que no da queda marcada:
+     's' sin metros · 'a' los metros no van con los ambientes · 'm' el precio del m² es un disparate para ese barrio y ese tipo
+   Las marcadas se muestran como dudosas y no entran en ninguna cuenta.
+     vendidos/z-{barrio}   j: [fecha, dirección, zona, tipo, ambientes, metros, cierre, moneda, publicado, días, lat, lng, duda, v|a]
+     tasbase/blue          z: { barrio: [nombre, ventas, cuánto cerró abajo de lo publicado (%), días del medio, m² del medio, con cuántas se sacó cada uno…] }, r: lo mismo por región */
+function bluClave_(n) { return brNorm_(n).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60); }
+/* «Argentina | Capital Federal | Belgrano | Belgrano R» es Belgrano; «Buenos Aires | GBA Zona Norte | Vicente López | Olivos», Olivos. Devuelve [barrio, lo más fino, región] */
+function bluZona_(u) {
+  var P = String(u || '').split(/\s*(?:\||>|\/|,)\s*/).map(function (x) { return x.trim(); }).filter(Boolean), ca = P.some(function (x) { return /capital federal|^caba$|ciudad autonoma/.test(brNorm_(x)); }), no = P.some(function (x) { return /zona norte|gba norte/.test(brNorm_(x)); });
+  var Q = P.filter(function (x) { return !/^(argentina|buenos aires|provincia de buenos aires|g\.?b\.?a\.?.*|gran buenos aires|capital federal|caba|ciudad autonoma.*|zona (norte|sur|oeste).*)$/.test(brNorm_(x)); }); if (!Q.length) return ['', '', ca ? 'CABA' : no ? 'GBA Norte' : ''];
+  return [ca ? Q[0] : Q[1] || Q[0], Q[Q.length - 1], ca ? 'CABA' : no ? 'GBA Norte' : 'Otra'];
+}
+function bluSlug_(t) { return { Departamento: 'D', PH: 'P', Casa: 'C' }[t] || ''; }
+/* el m² que se pide en ese barrio, para el mismo tipo y los mismos ambientes: con eso se ve si los metros pueden ser */
+function bluRef_(J) {
+  var K = {}; Object.keys(J || {}).forEach(function (id) { var z = J[id], k = bluClave_(z.n); if (!K[k] || Object.keys(z.v || {}).length > Object.keys(K[k].v || {}).length) K[k] = z; });
+  return function (zk, op, t, a) { var W = ((K[zk] || {})[op] || {})[bluSlug_(t)], L; if (!W) return 0; a = Math.min(5, a || 0); if (W[a]) return W[a][5]; L = Object.keys(W).map(function (x) { return W[x][5]; }).sort(function (x, y) { return x - y; }); return cpQ(L, 0.5); };
+}
+function bluDuda_(o, e) {
+  var h = o.h, x = o.a ? h / o.a : 0; if (!h) return 's'; if (o.t === 'Terreno' || o.t === 'Cochera') return h < 8 ? 's' : ''; if (h < 12 || o.t === 'Departamento' && h > 900) return 'a';
+  if (x && (o.t === 'Departamento' ? x < 9 || x > 80 : o.t === 'PH' || o.t === 'Casa' ? x < 9 || x > 160 : false)) return 'a'; if (e) { var q = o.p / h / e; if (q < 0.45 || q > 1.5) return 'm'; } return '';
+}
+function bluArma_() {
+  var V = lista_('vendidos').filter(function (d) { return /^[va]\d{4}-\d\d$/.test(d.id); }), J = {}, L = [], Z = {}, hoy = avHoy_(); try { J = cpJ_(doc_(pedir_(base_() + 'tasbase/barrios')).j, {}); } catch (e) {} var ref = bluRef_(J), dol = cpDolar_();
+  V.forEach(function (d) { var op = d.id.charAt(0); cpJ_(d.j, []).forEach(function (r) { var z = bluZona_(r[2]), t = cpTipo(r[3]), o = { op: op, f: r[0], d: r[1], z: z[1] || z[0], k: bluClave_(z[0]), zn: z[0], rg: z[2], t: t, a: r[4] || 0, h: r[6] || r[7] || 0, p: r[8], m: r[9], pub: r[10] || 0, al: r[11] || '', g: r[13] && r[14] ? [r[13], r[14]] : null, ref: r[12] }; if (o.k && o.p) L.push(o); }); });
+  /* la misma operación, cargada por las dos oficinas: vale una, la que tiene más datos */
+  L.sort(function (x, y) { return x.f < y.f ? 1 : -1; }); var Y = {}; L = L.filter(function (o) { var q = cpCalle(o.d), k = q ? o.op + q + '|' + o.t + '|' + Math.round(o.p / (o.m === '$' ? 1e4 : 1e3)) : '', u = k && Y[k]; if (u && Math.abs(new Date(u.f) - new Date(o.f)) < 75 * 864e5) { ['h', 'a', 'pub', 'al', 'g'].forEach(function (c) { if (!u[c] && o[c]) u[c] = o[c]; }); return false; } if (k) Y[k] = o; return true; });
+  L.forEach(function (o) {
+    var p = o.op === 'v' && o.m === '$' ? (dol ? o.p / dol : 0) : o.p, e = o.op === 'v' && o.m === '$' && !dol ? 0 : ref(o.k, o.op, o.t, o.a); o.du = bluDuda_({ t: o.t, a: o.a, h: o.h, p: p }, e); o.ve = e ? 1 : 0;
+    var n = o.al ? Math.round((new Date(o.f) - new Date(o.al)) / 864e5) : 0; o.n = n >= 4 && n <= 1500 ? n : 0; var r = o.pub ? o.p / o.pub : 0; o.r = r >= 0.6 && r <= 1.08 ? r : 0; if (!o.r) o.pub = r ? 0 : o.pub; (Z[o.op + o.k] = Z[o.op + o.k] || []).push(o);
+  });
+  /* donde no hay números del barrio, el control es contra las demás ventas de la zona */
+  Object.keys(Z).forEach(function (k) { ['Departamento', 'PH', 'Casa'].forEach(function (t) { var X = Z[k].filter(function (o) { return o.t === t && !o.du && !o.ve && o.h; }), U = X.map(function (o) { return o.p / o.h; }).sort(function (a, b) { return a - b; }), m; if (U.length < 6) return; m = cpQ(U, 0.5); X.forEach(function (o) { var q = o.p / o.h / m; if (q < 0.45 || q > 2) o.du = 'm'; }); }); });
+  function num(X) { var B = X.filter(function (o) { return !o.du; }), R = X.filter(function (o) { return o.r; }).map(function (o) { return o.r; }).sort(function (a, b) { return a - b; }), D = X.filter(function (o) { return o.n; }).map(function (o) { return o.n; }).sort(function (a, b) { return a - b; }), M = B.filter(function (o) { return o.h && o.t === 'Departamento'; }).map(function (o) { return o.p / o.h; }).sort(function (a, b) { return a - b; }); return [X.length, R.length ? Math.round((1 - cpQ(R, 0.5)) * 1000) / 10 : 0, D.length ? Math.round(cpQ(D, 0.5)) : 0, M.length ? Math.round(cpQ(M, 0.5)) : 0, R.length, D.length, M.length, X.length - B.length]; }
+  var A = {}, S = { v: {}, a: {} }, G = { v: {}, a: {} }, b = base_().replace(/\/documents\/$/, '/documents'), raiz = b.replace(/^.*?\/v1\//, '') + '/', W = []; L.forEach(function (o) { (A[o.k] = A[o.k] || []).push([o.f, o.d, o.z, o.t, o.a, Math.round(o.h * 10) / 10, o.p, o.m, o.pub || 0, o.n, o.g ? o.g[0] : 0, o.g ? o.g[1] : 0, o.du, o.op]); });
+  ['v', 'a'].forEach(function (op) { var Q = {}; Object.keys(Z).filter(function (k) { return k.charAt(0) === op; }).forEach(function (k) { var X = Z[k]; S[op][k.slice(1)] = [X[0].zn].concat(num(X)); X.forEach(function (o) { [o.rg, 'todas'].forEach(function (g) { if (g) (Q[g] = Q[g] || []).push(o); }); }); }); Object.keys(Q).forEach(function (g) { G[op][g] = num(Q[g]); }); });
+  Object.keys(A).forEach(function (k) { W.push({ update: { name: raiz + 'vendidos/z-' + k, fields: { t: { stringValue: hoy }, j: { stringValue: JSON.stringify(A[k]) } } } }); }); for (var i = 0; i < W.length; i += 100) pedir_(b + ':commit', { method: 'post', payload: JSON.stringify({ writes: W.slice(i, i + 100) }) });
+  marcar_('blue', { t: new Date().toISOString(), n: String(L.length), z: JSON.stringify(S), r: JSON.stringify(G) }, 'tasbase'); rbAnda_('bluA', { t: new Date().toISOString(), n: L.length, z: W.length, du: L.filter(function (o) { return o.du; }).length, r: G.v.todas || [] }); return L.length;
 }
