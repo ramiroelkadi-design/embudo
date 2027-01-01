@@ -4,7 +4,7 @@
      La propiedad que se mira (S) usa los mismos nombres, con g y p si los tiene. */
   var CP_TI = [['Terreno', /terren|lote/], ['PH', /^ph\b|horizontal/], ['Casa', /casa|chalet|quinta/], ['Local', /local/], ['Oficina', /oficina|consultorio/], ['Cochera', /cochera|garage/], ['Depósito', /deposito/], ['Galpón', /galpon/], ['Departamento', /depart|apart|monoamb|loft|duplex|triplex|piso|penthouse/]];
   /* qué tan parecida: diferencia de ambientes, de metros y kilómetros. Se empieza por lo más parecido y se abre si hay pocas */
-  var CP_NIV = [[0, 0.2, 1], [0, 0.3, 1.5], [1, 0.36, 1.5], [1, 0.36, 3]], CP_MIN = 5, CP_BIEN = 12, CP_VER = 5;
+  var CP_NIV = [[0, 0.2, 1], [0, 0.3, 1.5], [1, 0.36, 1.5], [1, 0.36, 3]], CP_MIN = 5, CP_BIEN = 12, CP_VER = 6;
   function cpNorm(t) { return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
   function cpTipo(t) { t = cpNorm(t); for (var i = 0; i < CP_TI.length; i++) if (CP_TI[i][1].test(t)) return CP_TI[i][0]; return 'Otro'; }
   /* de lo que contesta el buscador de Tokko a una parecida. Las nuestras no cuentan */
@@ -24,8 +24,8 @@
      se reservó encontró comprador: pesa más. fe: desde cuándo está; bj: el día que bajó; rs: 1 si está reservada. hoy: 'aaaa-mm-dd' */
   function cpDias(f, hoy) { return f ? Math.max(0, Math.round((Date.parse(hoy + 'T12:00:00Z') - Date.parse(String(f).slice(0, 10) + 'T12:00:00Z')) / 864e5)) : null; }
   function cpHace(c, hoy) { return cpDias(c.bj && (!c.fe || c.bj > c.fe) ? c.bj : c.fe, hoy); }
-  function cpVieja(c, hoy) { var d = cpHace(c, hoy); return !c.rs && d != null && d > 180; }
-  function cpPeso(c, hoy) { var d = cpHace(c, hoy); return c.rs ? 1.5 : d == null ? 0.7 : d <= 90 ? 1 : d <= 180 ? 0.7 : d <= 365 ? 0.4 : 0.2; }
+  function cpVieja(c, hoy) { var d = cpHace(c, hoy); return !c.rs && d != null && d > 180 && d < 1095; }   /* una cargada hace más de tres años pudo haber salido y vuelto: no se afirma que lleve todo ese tiempo sin venderse */
+  function cpPeso(c, hoy) { var d = cpHace(c, hoy); return c.rs ? 1.5 : d == null ? 0.7 : d <= 90 ? 1 : d <= 180 ? 0.7 : d <= 365 || d >= 1095 ? 0.4 : 0.2; }
   /* el precio que deja q del peso por debajo. Con todos los pesos iguales es lo mismo que cpQ */
   function cpQw(M, q) { var L = M.slice().sort(function (a, b) { return a.eq - b.eq; }), T = 0, s = 0, i, X = []; L.forEach(function (o) { T += o.w; }); if (L.length < 2) return L.length ? L[0].eq : 0; L.forEach(function (o) { X.push((s + o.w / 2) / T); s += o.w; }); if (q <= X[0]) return L[0].eq; for (i = 1; i < L.length; i++) if (q <= X[i]) return L[i - 1].eq + (L[i].eq - L[i - 1].eq) * (q - X[i - 1]) / (X[i] - X[i - 1]); return L[L.length - 1].eq; }
   function cpQ(E, q) { var n = E.length; if (!n) return 0; var i = (n - 1) * q, a = Math.floor(i), b = Math.ceil(i); return E[a] + (E[b] - E[a]) * (i - a); }
