@@ -1,6 +1,76 @@
 {
-  "hecho": "2026-12-31",
+  "hecho": "2027-01-01",
   "ideas": [
+    {
+      "i": "270101-1",
+      "f": "2027-01-01",
+      "k": "noticia",
+      "e": "Para comprar",
+      "t": "Ciudad: sube a $291 millones el monto sin Impuesto de Sellos para vivienda única",
+      "c": "Hasta 2026 eran $226,1 millones. Si la propiedad vale más, se paga solo sobre la diferencia.",
+      "x": "Desde hoy, en la Ciudad, la compra de una vivienda única, familiar y de ocupación permanente no paga Impuesto de Sellos hasta los $291 millones. Antes, el tope era de $226,1 millones. Si el valor es mayor, se paga 3,5% sobre lo que excede.\n\nOjo con un detalle: no siempre se toma el precio de venta. Si la valuación oficial es más alta, cuenta esa. Además, siguen los otros gastos de escritura. Tu caso, consultalo con un escribano. ¿Estás buscando en la Ciudad? Escribime.",
+      "h": [
+        "Impuesto De Sellos",
+        "Comprar Propiedad",
+        "Vivienda Única",
+        "Ciudad De Buenos Aires"
+      ],
+      "s": "La Nación",
+      "u": "https://www.lanacion.com.ar/propiedades/casas-y-departamentos/cambian-los-gastos-para-comprar-una-propiedad-en-la-ciudad-de-buenos-aires-cuanto-podes-ahorrar-en-nid30122026/",
+      "n": "2026-12-30"
+    },
+    {
+      "i": "270101-2",
+      "f": "2027-01-01",
+      "k": "noticia",
+      "e": "Créditos",
+      "t": "Crédito hipotecario: la tasa puede cambiar mucho si cobrás el sueldo en el banco",
+      "c": "En el Banco Nación, por ejemplo, es UVA más 6,7% para clientes y UVA más 12% para el resto.",
+      "x": "En los créditos hipotecarios UVA, cobrar el sueldo en el banco puede bajar bastante la tasa. En el Nación es de 6,7% para clientes y de 12% para quienes no lo son, siempre más la actualización por UVA. La diferencia varía según el banco.\n\nPor eso, antes de elegir, preguntá la tasa para tu caso, el plazo, qué parte del valor financian y qué ingresos piden. Las condiciones cambian, así que confirmalas con cada banco. ¿Querés comprar con crédito? Contame qué buscás.",
+      "h": [
+        "Crédito Hipotecario",
+        "Créditos UVA",
+        "Comprar Propiedad"
+      ],
+      "s": "El Economista",
+      "u": "https://eleconomista.com.ar/economia/creditos-hipotecarios-uva-cuanto-tenes-ganar-comprar-una-casa-bancos-tienen-cuotas-mas-bajas-n100916",
+      "n": "2026-12-29"
+    },
+    {
+      "i": "270101-3",
+      "f": "2027-01-01",
+      "k": "pregunta",
+      "e": "La reserva",
+      "t": "¿Qué tiene que quedar claro antes de firmar una reserva?",
+      "c": "El precio es solo una parte. También importan los plazos y qué pasa si no se concreta.",
+      "x": "La reserva es el papel con el que le mostrás al dueño que tu oferta va en serio. Antes de firmarla, fijate que diga:\n\n• Cuánto ofrecés y cómo vas a pagar.\n• Hasta cuándo tiene el dueño para contestar.\n• Qué pasa con la plata si no acepta o si alguien se arrepiente.\n• Si la compra depende de que te aprueben un crédito.\n\nLeela con tiempo y, si algo no se entiende, consultalo con un escribano o un abogado. ¿Tenés dudas sobre cómo sigue una compra? Escribime.",
+      "h": [
+        "Reserva",
+        "Comprar Propiedad",
+        "Consejos Inmobiliarios"
+      ],
+      "s": "",
+      "u": "",
+      "n": ""
+    },
+    {
+      "i": "270101-4",
+      "f": "2027-01-01",
+      "k": "zona",
+      "e": "Tigre",
+      "t": "Magia para chicos el domingo en el teatro municipal de Don Torcuato",
+      "c": "A las 17, en Manuel Estrada 1150. Es gratis para vecinos de Tigre.",
+      "x": "Este domingo 3 de enero a las 17 hay un espectáculo de magia para chicos en el Teatro Municipal Regina Pacini de Alvear, en Don Torcuato: Titania & Magic Show. Queda en Manuel Estrada 1150.\n\nPara los vecinos de Tigre es gratis: las entradas se retiran en la boletería con el DNI. Un plan cerca de casa para cerrar el primer fin de semana del año. ¿Te gustaría vivir por la zona? Contame qué estás buscando y te paso opciones.",
+      "h": [
+        "Tigre",
+        "Don Torcuato",
+        "Zona Norte",
+        "Planes Con Chicos"
+      ],
+      "s": "Que Pasa Web",
+      "u": "https://www.quepasaweb.com.ar/agenda-cultural-de-zona-norte-domingo-3-de-enero-agzn/",
+      "n": "2026-12-31"
+    },
     {
       "i": "261231-1",
       "f": "2026-12-31",
