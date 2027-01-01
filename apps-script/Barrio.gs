@@ -1,6 +1,6 @@
 /* ======================= Los números de cada barrio =======================
    Cuánto hay publicado y cuánto se pide en cada barrio o localidad donde trabaja la oficina, por tipo y por ambientes. Sale de las mismas redes que el buscador: solo lee.
-   Cada día se miran unas pocas zonas, así que cada una se renueva más o menos una vez por semana. Queda en tasbase/barrios, que lee cualquiera que entre a la plataforma:
+   Cada día se miran algunas zonas, así que cada una se renueva más o menos una vez por semana. Queda en tasbase/barrios, que lee cualquiera que entre a la plataforma:
      j   { id de la zona: { n: nombre, p: de qué partido, r: región, t: día, v y a (venta y alquiler): { D, P, C (departamentos, PH y casas): { ambientes: [publicadas, muestra, q1, medio, q3, medio del m²] } }, h: { mes: [m² de 2 y de 3 ambientes, publicadas] } } }
      br  los barrios de la Ciudad según el informe abierto de Brecha (días publicados, cuántos bajaron, cuántos entraron en la semana). Es de uso libre citándolos, con el enlace a https://brechapropiedad.com/informe */
 var BRZ_ = ['Olivos', 'Vicente Lopez', 'La Lucila', 'Florida', 'Florida Oeste', 'Munro', 'Villa Martelli', 'Carapachay', 'Villa Adelina', 'Martinez', 'Acassuso', 'San Isidro', 'Beccar', 'Boulogne Sur Mer', 'San Fernando', 'Victoria', 'Tigre', 'Villa Ballester', 'San Martin', 'San Andres', 'Belgrano', 'Nuñez', 'Saavedra', 'Coghlan', 'Villa Urquiza', 'Colegiales', 'Palermo', 'Recoleta', 'Caballito', 'Villa Crespo', 'Almagro'];
@@ -12,13 +12,13 @@ function brZonas_() {
   (PUBL_ || []).forEach(function (p) { var z = cpZona_(p.location || {}); if (z) N[z] = (N[z] || 0) + 1; }); Object.keys(N).sort(function (a, b) { return N[b] - N[a]; }).forEach(pon);
   var K = {}; Object.keys(CPZ_).forEach(function (id) { var x = CPZ_[id], k = brNorm_(x[1]); if (!/^(CABA|GBA Norte)$/.test(x[3] || '')) return; if (!K[k] || !CPZ_[K[k][2]] && CPZ_[x[2]]) K[k] = x; }); BRZ_.forEach(function (n) { var x = K[brNorm_(n)]; if (x) pon(x[0]); }); return L;
 }
-/* una vez por día, después de la competencia: cinco zonas */
+/* una vez por día, después de la competencia: dieciséis zonas, así cada una se renueva en la semana. Al principio, de a más, hasta tenerlas todas */
 function brPasada_() {
-  var pr = rbPr_(), hoy = avHoy_(); if (avMin_() < 330 || pr.getProperty('cpD') !== hoy || pr.getProperty('brD') === hoy || typeof PUBL_ === 'undefined' || !PUBL_ || !PUBL_.length || !rbSesion_(80000)) return 0;
+  var pr = rbPr_(), hoy = avHoy_(); if (avMin_() < 330 || pr.getProperty('cpD') !== hoy || pr.getProperty('brZ') === hoy || typeof PUBL_ === 'undefined' || !PUBL_ || !PUBL_.length || !rbSesion_(80000)) return 0;
   var d = {}, J, n = 0, t0 = Date.now(), dol = cpDolar_(); try { d = doc_(pedir_(base_() + 'tasbase/barrios')); } catch (e) {} J = cpJ_(d.j, {});
-  var L = brZonas_().filter(function (z) { return !J[z.id] || J[z.id].t < avHoy_(-6); }).sort(function (a, b) { return (J[a.id] ? J[a.id].t : '') < (J[b.id] ? J[b.id].t : '') ? -1 : 1; }), I = L.slice(0, 5), listo = true;
+  var L = brZonas_().filter(function (z) { return !J[z.id] || J[z.id].t < avHoy_(-6); }).sort(function (a, b) { return (J[a.id] ? J[a.id].t : '') < (J[b.id] ? J[b.id].t : '') ? -1 : 1; }), I = L.slice(0, Object.keys(J).length < 60 ? 45 : 16), listo = true;
   try { for (var i = 0; i < I.length; i++) { if (rbQueda_() < 24000) { listo = false; break; } var x = brMide_(I[i], J[I[i].id], hoy, dol); if (x) { J[I[i].id] = x; n++; } } } catch (e) { rbAnda_('brE', { t: new Date().toISOString(), e: String(e.message || '').slice(0, 200) }); if (!/^(sesion|uso|candado)$/.test(e.cod || '')) console.warn('Barrios: ' + e.message); listo = true; } finally { rbGuardaCk_(); }
-  if (n) marcar_('barrios', { j: JSON.stringify(J), t: new Date().toISOString() }, 'tasbase'); if (listo) pr.setProperty('brD', hoy); rbAnda_('br', { t: new Date().toISOString(), n: n, de: Object.keys(J).length, f: Math.max(0, L.length - n), s: Math.round((Date.now() - t0) / 1000) }); return n;
+  if (n) marcar_('barrios', { j: JSON.stringify(J), t: new Date().toISOString() }, 'tasbase'); if (listo) pr.setProperty('brZ', hoy); rbAnda_('br', { t: new Date().toISOString(), n: n, de: Object.keys(J).length, f: Math.max(0, L.length - n), s: Math.round((Date.now() - t0) / 1000) }); return n;
 }
 /* de cada casillero, la primera página y una del medio, en las dos redes: lo último que se publicó no alcanza para saber cuánto se pide */
 function brMide_(z, antes, hoy, dol) {

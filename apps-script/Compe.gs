@@ -6,8 +6,8 @@
    Se hace en tandas cortas, entre una sincronización y otra: cpI dice por dónde va. */
 var CPR_ = ['red', 'zp', 'cb'], CPZ_ = null;
 function cpPasada_(todo) {
-  var pr = rbPr_(), hoy = avHoy_(); if (!todo && (avMin_() < 300 || pr.getProperty('cpD') === hoy) || typeof PUBL_ === 'undefined' || !PUBL_ || !PUBL_.length || !rbSesion_(85000)) return 0;
-  var I; try { I = JSON.parse(pr.getProperty('cpI') || '{}'); } catch (e) { I = {}; } if (I.d !== hoy) I = { d: hoy, h: [], n: 0, s: 0 };
+  var pr = rbPr_(), hoy = avHoy_(); if (!todo && (avMin_() < 300 || pr.getProperty('cpD') === hoy && pr.getProperty('cpV') === String(CP_VER)) || typeof PUBL_ === 'undefined' || !PUBL_ || !PUBL_.length || !rbSesion_(85000)) return 0;
+  var I; try { I = JSON.parse(pr.getProperty('cpI') || '{}'); } catch (e) { I = {}; } if (I.d !== hoy || I.v !== CP_VER) I = { d: hoy, v: CP_VER, h: [], n: 0, s: 0 };
   var P = PUBL_.filter(function (p) { return I.h.indexOf(+p.id) < 0; }).map(cpSuj_), t0 = Date.now(), n = 0, mal = 0, dol = cpDolar_();
   try {
     while (P.length && rbQueda_() > 22000 && mal < 3) {
@@ -15,7 +15,7 @@ function cpPasada_(todo) {
     }
   } catch (e) { rbAnda_('cpE', { t: new Date().toISOString(), e: String(e.message || '').slice(0, 200) }); if (e.cod !== 'uso') console.warn('Competencia: ' + e.message); } finally { rbGuardaCk_(); }
   I.n += n; I.s += Math.round((Date.now() - t0) / 1000); pr.setProperty('cpI', JSON.stringify(I));
-  if (!P.length && I.n) { try { cpResumen_(hoy); pr.setProperty('cpD', hoy); } catch (e) { console.warn('Competencia, resumen: ' + e.message); } } rbAnda_('cp', { t: new Date().toISOString(), n: I.n, de: PUBL_.length, s: I.s, q: P.length }); return n;
+  if (!P.length && I.n) { try { cpResumen_(hoy); pr.setProperty('cpD', hoy); pr.setProperty('cpV', String(CP_VER)); } catch (e) { console.warn('Competencia, resumen: ' + e.message); } } rbAnda_('cp', { t: new Date().toISOString(), n: I.n, de: PUBL_.length, s: I.s, q: P.length }); return n;
 }
 function cpDolar_() { try { var j = JSON.parse(doc_(pedir_(base_() + 'tasbase/mercado')).may || 'null'); if (j && +j.v > 0) return +j.v; } catch (e) {} try { var x = merMay_(); return x ? +x.v : 0; } catch (e) { return 0; } }
 /* la zona donde se busca: la del aviso o, si es una parte de un barrio («Olivos-Vias/Rio», «Palermo Chico», un country), el barrio o la localidad. La distancia se mira después */
@@ -45,7 +45,7 @@ function cpGuarda_(V, R, dol, hoy) {
   var b = base_().replace(/\/documents\/$/, '/documents'), raiz = b.replace(/^.*?\/v1\//, '') + '/', A = {}, W = [], n = 0;
   (pedir_(b + ':batchGet', { method: 'post', payload: JSON.stringify({ documents: V.map(function (x) { return raiz + 'compe/' + x.tid; }) }) }) || []).forEach(function (r) { if (r.found) { var d = doc_(r.found); A[+d.id] = d; } });
   V.forEach(function (x) {
-    var S = x.S, L = [], T = {}, d = A[x.tid] || {}, j0 = cpJ_(d.j, {}), s0 = cpJ_(d.s, {}), mv = cpJ_(d.m, []), mal = 0, qv = x.v + JSON.stringify(x.q);
+    var S = x.S, L = [], T = {}, d = A[x.tid] || {}, j0 = cpJ_(d.j, {}), s0 = cpJ_(d.s, {}), mv = cpJ_(d.m, []), mal = 0, qv = CP_VER + x.v + JSON.stringify(x.q);
     CPR_.forEach(function (k) { var a = R[x.tid][k]; if (!a || a.e) { mal++; return; } var I = []; a.L.forEach(function (y) { var c = cpLee(y, k, S.op); if (c) { L.push(c); var i = +String(c.k).slice(1); if (i) I.push(i); } }); T[k] = { todo: a.p + 1 >= a.n && qv === j0.qv ? 1 : 0, min: I.length && qv === j0.qv ? Math.min.apply(null, I) : 0, max: ((j0.mx || {})[k]) || 0, hoy: I.length ? Math.max.apply(null, I) : 0 }; });
     if (mal > 1) return; var r = cpArma(S, L, dol), C = r ? r.C : [], s = {}, mx = {}; CPR_.forEach(function (k) { mx[k] = Math.max((T[k] || {}).hoy || 0, (T[k] || {}).max || 0, ((j0.mx || {})[k]) || 0); });
     if (r && d.j) { var N = cpMueve(s0, C, T, hoy); mv = N.concat(mv.filter(function (m) { return !N.some(function (z) { return z.k === m.k && z.q === m.q && z.f === m.f; }); })); } mv = mv.filter(function (m) { return Date.now() - new Date(m.f + 'T12:00:00Z').getTime() < 45 * 864e5; }).slice(0, 40);

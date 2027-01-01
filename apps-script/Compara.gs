@@ -4,7 +4,7 @@
      La propiedad que se mira (S) usa los mismos nombres, con g y p si los tiene. */
   var CP_TI = [['Terreno', /terren|lote/], ['PH', /^ph\b|horizontal/], ['Casa', /casa|chalet|quinta/], ['Local', /local/], ['Oficina', /oficina|consultorio/], ['Cochera', /cochera|garage/], ['Depósito', /deposito/], ['Galpón', /galpon/], ['Departamento', /depart|apart|monoamb|loft|duplex|triplex|piso|penthouse/]];
   /* qué tan parecida: diferencia de ambientes, de metros y kilómetros. Se empieza por lo más parecido y se abre si hay pocas */
-  var CP_NIV = [[0, 0.2, 1], [0, 0.3, 1.8], [1, 0.36, 3]], CP_MIN = 5, CP_BIEN = 12;
+  var CP_NIV = [[0, 0.2, 1], [0, 0.3, 1.5], [1, 0.36, 1.5], [1, 0.36, 3]], CP_MIN = 5, CP_BIEN = 12, CP_VER = 2;
   function cpNorm(t) { return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
   function cpTipo(t) { t = cpNorm(t); for (var i = 0; i < CP_TI.length; i++) if (CP_TI[i][1].test(t)) return CP_TI[i][0]; return 'Otro'; }
   /* de lo que contesta el buscador de Tokko a una parecida. Las nuestras no cuentan */
@@ -27,10 +27,10 @@
     (L || []).forEach(function (c) {
       var h = cpHom(c.mc, c.mt, te), x = c.m === S.m ? c.p : !dol ? 0 : c.m === 'U$S' ? c.p * dol : c.p / dol, hu = cpHuella(c), o, r, am, i; if (!h || !x || V[c.k] || D[hu]) return; V[c.k] = D[hu] = 1; if (S.t && c.t !== S.t && S.t !== 'Otro') return;
       o = {}; Object.keys(c).forEach(function (k) { o[k] = c[k]; }); o.eq = Math.round(x / h * H); o.km = S.g && c.g ? Math.round(cpKm(S.g, c.g) * 100) / 100 : null; if (cpMisma(S, c)) { mis.push(o); return; }
-      r = Math.abs(h / H - 1); am = +S.a && c.a && !te ? Math.abs(c.a - S.a) : 0; o.lv = 9; for (i = CP_NIV.length - 1; i >= 0; i--) if (am <= CP_NIV[i][0] && r <= CP_NIV[i][1] && (o.km == null ? i > 0 || !S.g : o.km <= CP_NIV[i][2])) o.lv = i; if (o.lv > 2) return;
+      r = Math.abs(h / H - 1); am = +S.a && c.a && !te ? Math.abs(c.a - S.a) : 0; o.lv = 9; for (i = CP_NIV.length - 1; i >= 0; i--) if (am <= CP_NIV[i][0] && r <= CP_NIV[i][1] && (o.km == null ? i > 0 || !S.g : o.km <= CP_NIV[i][2])) o.lv = i; if (o.lv > 8) return;
       o.pt = (o.km == null ? 0.8 : o.km / 1.5) + r * 3 + am * 0.35 + (+S.an && c.an != null ? Math.min(0.5, Math.abs(c.an - S.an) / 60) : 0.25) + (c.f ? 0 : 0.6); A.push(o);
     });
-    for (lv = 0; lv < 3; lv++) { M = A.filter(function (o) { return o.lv <= lv; }); if (M.length >= CP_BIEN) break; } lv = Math.min(lv, 2);
+    for (lv = 0; lv < CP_NIV.length; lv++) { M = A.filter(function (o) { return o.lv <= lv; }); if (M.length >= CP_BIEN) break; } lv = Math.min(lv, CP_NIV.length - 1);
     E = M.map(function (o) { return o.eq; }).sort(function (a, b) { return a - b; }); med = cpQ(E, 0.5); function sano(v) { return v > med * 0.35 && v < med * 2.8; } M = M.filter(function (o) { return sano(o.eq); }); E = E.filter(sano); if (E.length < CP_MIN) return mis.length ? { n: 0, E: [], C: [], mis: mis } : null;
     M.sort(function (a, b) { return a.pt - b.pt; }); return { n: E.length, lv: lv, H: H, E: E, C: M, mis: mis, q1: cpQ(E, 0.25), q2: cpQ(E, 0.5), q3: cpQ(E, 0.75) };
   }
