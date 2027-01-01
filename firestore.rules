@@ -111,9 +111,9 @@ service cloud.firestore {
     match /tasbase/{doc} {
       allow read: if conAcceso();
     }
-    // Operaciones cerradas de la red Coldwell por barrio (las trae Blue.gs de BlueSoft, ya controladas). Los meses enteros los lee solo la tarea y la oficina.
+    // Operaciones cerradas de la red Coldwell por barrio (z-) y las fotos de cada una (f-). Las trae Blue.gs de BlueSoft, ya controladas. Los meses enteros los lee solo la tarea y la oficina.
     match /vendidos/{zona} {
-      allow get: if conAcceso() && zona.matches('z-.*');
+      allow get: if conAcceso() && zona.matches('[zf]-.*');
     }
     // Clave de la IA para asesores: solo existe si la oficina la habilita en Tasaciones → Textos del informe.
     match /ajustes/iaAse {

@@ -3,10 +3,11 @@
    Tokko: la ficha pública de cada propiedad sí dice el día. Se leen las justas para tener un día conocido cada cinco (en el último año y medio; más atrás alcanza con menos). Entre dos días conocidos
    no hay cómo errarle por más que eso, así que no hace falta abrir la ficha de todas.
    Zonaprop: muchos avisos están en los dos lados, con los dos números. La mayoría se publica el día que se carga: el día que más se repite entre los números vecinos es el de publicación.
+   Comprobado el 1/1/2027 con ocho avisos, mirando en Zonaprop «Publicado hace N días»: esos días quedan como puntos fijos (EDK_).
      edT (propiedad de la tarea)   { t: [[número, día]…], z: [[número, día]…], d: último día que se ajustó, e: por cuántos días erraba la cuenta en las últimas fichas leídas }   los días, desde el 1/1/2015
      tkdatos/fechas                z: los avisos que están en los dos lados, [[número en Zonaprop, número en Tokko]…]
    Si una inmobiliaria borra y vuelve a cargar, el número es nuevo: la edad es «por lo menos» esa. */
-var ED_ = null, ED0_ = Date.UTC(2015, 0, 1), EDM_ = null, EDZ_ = 0;
+var ED_ = null, ED0_ = Date.UTC(2015, 0, 1), EDM_ = null, EDZ_ = 0, EDPAR_ = null, EDK_ = [[58220785, '2026-01-28'], [58576257, '2026-03-12'], [58794850, '2026-04-08'], [58845021, '2026-04-14'], [59397131, '2026-06-17'], [60847281, '2026-12-01']];
 function edT_() { if (!ED_) { try { ED_ = JSON.parse(rbPr_().getProperty('edT') || 'null'); } catch (e) {} ED_ = ED_ && ED_.t ? ED_ : { t: [], z: [] }; } return ED_; }
 function edNum_(f) { return Math.round((Date.parse(String(f).slice(0, 10) + 'T00:00:00Z') - ED0_) / 864e5); }
 function edFecha_(n) { return new Date(ED0_ + n * 864e5).toISOString().slice(0, 10); }
@@ -44,15 +45,21 @@ function edFichas_(ids, cuantas) {
     T.e = (T.e || []).concat(E.filter(function (x) { return x[2] >= 0; }).map(function (x) { return x[2]; })).slice(-60); T.t = edOrden_(T.t.concat(E.map(function (x) { return [x[0], x[1]]; })), hoy);
   } return n;
 }
+/* de una propiedad de Tokko, su aviso en Zonaprop: { número en Tokko: número en Zonaprop }. Queda unas horas a mano para las búsquedas de los asesores */
+function edPar_() {
+  if (EDPAR_) return EDPAR_; var c = CacheService.getScriptCache(), t = c.get('edPar'), L; EDPAR_ = {}; if (t) { t.split(',').forEach(function (x) { var p = x.split(':'); EDPAR_[parseInt(p[0], 36)] = parseInt(p[1], 36); }); return EDPAR_; }
+  try { L = cpJ_(doc_(pedir_(base_() + 'tkdatos/fechas')).z, []); } catch (e) { L = []; } edParPon_(L); return EDPAR_;
+}
+function edParPon_(L) { EDPAR_ = {}; L.forEach(function (p) { if (!(EDPAR_[p[1]] > p[0])) EDPAR_[p[1]] = p[0]; }); var t = Object.keys(EDPAR_).map(function (i) { return (+i).toString(36) + ':' + EDPAR_[i].toString(36); }).join(','); try { if (t.length && t.length < 99000) CacheService.getScriptCache().put('edPar', t, 21600); } catch (e) {} }
 /* los avisos que están en los dos lados: los de siempre más los de hoy. De los viejos alcanza con una parte */
 function edPares_(N) {
   var d = {}, V = {}, L; try { d = doc_(pedir_(base_() + 'tkdatos/fechas')); } catch (e) {} L = cpJ_(d.z, []); var n0 = L.length; L.concat(N).forEach(function (p) { V[p[0]] = p[1]; }); L = Object.keys(V).map(function (k) { return [+k, V[k]]; }).sort(function (a, b) { return a[0] - b[0]; });
-  if (L.length > 7000) { var k = L.length - 4000, p = k / 3000, W = []; for (var i = 0; i < 3000; i++) W.push(L[Math.floor(i * p)]); L = W.concat(L.slice(k)); } if (L.length !== n0) marcar_('fechas', { z: JSON.stringify(L), t: new Date().toISOString() }, 'tkdatos'); return L;
+  if (L.length > 7000) { var k = L.length - 4000, p = k / 3000, W = []; for (var i = 0; i < 3000; i++) W.push(L[Math.floor(i * p)]); L = W.concat(L.slice(k)); } if (L.length !== n0) marcar_('fechas', { z: JSON.stringify(L), t: new Date().toISOString() }, 'tkdatos'); edParPon_(L); return L;
 }
 function edZona_(L) {
   var T = edT_(), P = L.map(function (x) { var f = edDe_('t', x[1]); return f ? [x[0], edNum_(f)] : null; }).filter(Boolean).sort(function (a, b) { return a[0] - b[0]; }), k = Math.max(12, Math.min(50, Math.round(P.length / 70))), R = [], s = 0; if (P.length < 60) return 0;
   for (var i = 0; i + k <= P.length; i += k >> 1) { var G = P.slice(i, i + k), D = G.map(function (x) { return x[1]; }).sort(function (a, b) { return a - b; }), m = 0, at = 0, a = 0, b = 0; for (; a < k; a++) { while (b < k && D[b] <= D[a] + 3) b++; if (b - a >= m) { m = b - a; at = a; } } R.push([G[k >> 1][0], D[at + (m >> 1)], m / k]); s += m / k; }
-  EDZ_ = Math.round(s / R.length * 100); R = edOrden_(R.filter(function (x) { return x[2] >= 0.15; }), edNum_(avHoy_()), 4).slice(-170); if (R.length >= 4) T.z = R; return R.length;
+  EDZ_ = Math.round(s / R.length * 100); R = edOrden_(R.filter(function (x) { return x[2] >= 0.15; }).concat(EDK_.filter(function (k) { return k[0] > P[0][0] && k[0] < P[P.length - 1][0]; }).map(function (k) { return [k[0], edNum_(k[1]), 4]; })), edNum_(avHoy_()), 4).slice(-170); if (R.length >= 4) T.z = R; return R.length;
 }
 /* cuántos huecos quedan en el último año y medio, que es donde importa */
 function edFalta_() { var T = edT_(), hoy = edNum_(avHoy_()); return T.t.length < 12 || T.z.length < 6 ? 99 : edHuecos_(T.t, [], hoy).filter(function (h) { return h[2] >= 1.8 && hoy - h[3] <= 560; }).length; }
