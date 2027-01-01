@@ -482,6 +482,7 @@ function sincronizarTokko() {
   try { cpAvisa_(); } catch (e) { console.error(e); }
   if (Date.now() - t0 < 120000) try { brPasada_(); } catch (e) { console.error(e); }   // los números de cada barrio, unas zonas por día
   try { brTrae_(); } catch (e) { console.error(e); }
+  if (Date.now() - t0 < 180000) try { bluPasada_(); } catch (e) { console.error(e); }   // los valores de cierre de la red, de BlueSoft, si la oficina lo conectó
 }
 function sincronizarTokko_() {
   var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim();
