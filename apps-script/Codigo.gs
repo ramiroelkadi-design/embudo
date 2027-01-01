@@ -478,6 +478,8 @@ function sincronizarTokko() {
   if (Date.now() - t0 < 60000) try { motLeeTk_(); } catch (e) { console.error(e); }
   if (Date.now() - t0 < 90000) try { rbPonerse_(); } catch (e) { console.error(e); }
   if (Date.now() - t0 < 150000) try { pubPasada_(); } catch (e) { console.error(e); }
+  if (Date.now() - t0 < 120000) try { cpPasada_(); } catch (e) { console.error(e); }   // la competencia de cada publicada, una vez por día
+  try { cpAvisa_(); } catch (e) { console.error(e); }
 }
 function sincronizarTokko_() {
   var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim();

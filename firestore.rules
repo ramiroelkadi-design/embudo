@@ -128,6 +128,16 @@ service cloud.firestore {
     match /propis/{aseId} {
       allow read: if esAsesor() && aseId == miAsesorId();
     }
+    // LA COMPETENCIA: la busca la tarea automática una vez por día (Compe.gs). «compe» es el detalle de cada propiedad y «compeR», el resumen de
+    // todas las de un asesor. Cada uno lee solo lo suyo y nadie lo escribe desde la página.
+    match /compe/{tid} {
+      allow read: if esRecep();
+      allow read: if esAsesor() && resource.data.ase == miAsesorId();
+    }
+    match /compeR/{aseId} {
+      allow read: if esRecep();
+      allow read: if esAsesor() && aseId == miAsesorId();
+    }
     // PRESENTACIONES DE LA INDUCCIÓN: las sube la oficina. A cada asesor se le abre cada una recién cuando termina ese encuentro, según las
     // fechas de su grupo. Esas fechas las publica la oficina en su portal: el asesor las lee, pero no las puede cambiar.
     match /induccion/{n} {
