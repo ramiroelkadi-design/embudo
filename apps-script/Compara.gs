@@ -23,7 +23,7 @@
   function cpQ(E, q) { var n = E.length; if (!n) return 0; var i = (n - 1) * q, a = Math.floor(i), b = Math.ceil(i); return E[a] + (E[b] - E[a]) * (i - a); }
   /* arma todo. dol: el dólar, para juntar las que están en pesos con las que están en dólares. Devuelve null si no hay con qué comparar */
   function cpArma(S, L, dol) {
-    var te = S.t === 'Terreno', H = cpHom(S.mc, S.mt, te), V = {}, D = {}, A = [], mis = [], lv, M, E, med; if (!H) return null;
+    var te = S.t === 'Terreno', H = cpHom(S.mc, S.mt, te), V = {}, D = {}, A = [], mis = [], lv, M, E, med; if (!H) return null; if (S.k) V[S.k] = 1;   /* la que se mira no cuenta contra sí misma */
     (L || []).forEach(function (c) {
       var h = cpHom(c.mc, c.mt, te), x = c.m === S.m ? c.p : !dol ? 0 : c.m === 'U$S' ? c.p * dol : c.p / dol, hu = cpHuella(c), o, r, am, i; if (!h || !x || V[c.k] || D[hu]) return; V[c.k] = D[hu] = 1; if (S.t && c.t !== S.t && S.t !== 'Otro') return;
       o = {}; Object.keys(c).forEach(function (k) { o[k] = c[k]; }); o.eq = Math.round(x / h * H); o.km = S.g && c.g ? Math.round(cpKm(S.g, c.g) * 100) / 100 : null; if (cpMisma(S, c)) { mis.push(o); return; }
