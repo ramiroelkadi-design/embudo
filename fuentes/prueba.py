@@ -54,7 +54,8 @@ rep("var NOVEDADES = [","""var NOVEDADES = [
     ['Para hablar con el propietario', 'Se mueve el precio y se ve qué pasa. El mensaje ya sale escrito y el informe suma el gráfico.'],
     ['¿Está en precio?', 'En «Buscar propiedades»: un cliente pregunta si lo que piden está bien y se le contesta en un minuto, con mensaje y PDF. Suma la cuota con crédito.'],
     ['Las tasaciones', 'Muestran dónde queda el precio sugerido entre lo que se publica. El informe lleva esa página, con qué pasa si se pide 5, 10 o 15% más.'],
-    ['Números por barrio', 'En «Para tus redes»: cuánto se pide en cada barrio, por tipo y ambientes, en venta y alquiler, con las placas listas.'],
+    ['Números por barrio', 'En «Para tus redes»: cuánto se pide en cada barrio, por tipo y ambientes, con las placas y un informe en PDF para mandar.'],
+    ['Para tu base de relaciones', 'La campaña «Cuánto se pide en su barrio» le manda a cada uno los precios del suyo. Y en la ficha de cada contacto hay algo para contarle.'],
     ['Qué hay cerca', 'La estación, la plaza, los colegios y lo demás, con las cuadras, para el aviso y para la tasación. En la Ciudad, también el ruido y las obras.']] },
     { id: '2026-12-31paprob', t: 'Captaciones: aprobar todo en un solo lugar', items: [
     ['«Para aprobar»', 'Una pestaña con todo lo que espera el visto de la oficina: lo que se carga acá y lo que quedó en Tokko en tasación con «Para publicar».'],

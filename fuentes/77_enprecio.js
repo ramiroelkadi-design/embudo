@@ -105,8 +105,10 @@
     var L = (me.length > 3 ? me : A).slice(0, 6); if (L.length) { K.tit(me.length > 3 ? 'Parecidas que piden lo mismo o menos' : 'Las más parecidas', 70); for (var i = 0; i < L.length; i++) await pdfFila(K, S, L[i]); K.raya(M, K.y, CW); K.y += 5; }
     var ce = await cuaFrase(q.g); if (ce) { K.hay(26); K.y = K.T(ce, M, K.y, 'regular', 10, C.tin, { W: CW, k: 1.4 }) + 5; } K.hay(20); K.T('Avisos publicados en la Red Tokko, la Red Coldwell Banker y Zonaprop, al ' + dmy(todayStr()) + '. Son precios pedidos, no de cierre, llevados a los metros de esta propiedad. ' + 'Es una referencia para conversar, no una tasación.', M, K.y, 'regular', 8, C.gri, { W: CW, k: 1.35 }); return K.cierra();
   }
-  async function epPdf(b, q, r, aid) {
-    var t = b.textContent; b.disabled = true; b.replaceChildren(el('span', { class: 'spin' }), 'Armando…'); try { var bl = await epPDF(q, r, aid), nm = piNombre('Está en precio ' + epDon(q)).replace(/\.jpg$/, '.pdf'), f = null; try { f = new File([bl], nm, { type: 'application/pdf' }); } catch (e) {} if (esMovil() && f && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { if (e && e.name !== 'AbortError') saveFile(nm, bl); } } else { saveFile(nm, bl); toast('El PDF quedó en tus descargas.'); } } catch (e) { console.error(e); toast('No se pudo armar el PDF. Revisá la conexión y probá de nuevo.', { kind: 'error' }); } b.disabled = false; b.replaceChildren(icon('file', 17), t);
+  function epPdf(b, q, r, aid) { return pdfDa(b, 'Está en precio ' + epDon(q), function () { return epPDF(q, r, aid); }); }
+  /* el botón de un PDF: en el celular se comparte y en la computadora se baja */
+  async function pdfDa(b, nom, arma) {
+    var t = b.textContent; b.disabled = true; b.replaceChildren(el('span', { class: 'spin' }), 'Armando…'); try { var bl = await arma(), nm = piNombre(nom).replace(/\.jpg$/, '.pdf'), f = null; try { f = new File([bl], nm, { type: 'application/pdf' }); } catch (e) {} if (esMovil() && f && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch (e) { if (e && e.name !== 'AbortError') saveFile(nm, bl); } } else { saveFile(nm, bl); toast('El PDF quedó en tus descargas.'); } } catch (e) { console.error(e); toast('No se pudo armar el PDF. Revisá la conexión y probá de nuevo.', { kind: 'error' }); } b.disabled = false; b.replaceChildren(icon('file', 17), t);
   }
 
   /* ----- de dónde se abre: arriba de «Buscar propiedades», en cada resultado y en su ficha ----- */
