@@ -2,19 +2,31 @@
    Una vez por día, a partir de las 5, se busca en las redes de Tokko lo que se parece a cada una de las nuestras, con la misma búsqueda de «Buscar propiedades»: solo lee.
    Con eso se sabe dónde queda su precio y qué cambió desde ayer: cuál bajó, cuál se publicó y cuál ya no está. La cuenta es la de Compara.gs (fuentes/75_precio.js).
      compe/{tid}    j: lo encontrado, con las más parecidas. s: los precios de la última vez, para comparar. m: lo que cambió en los últimos 45 días
+     s guarda, de cada parecida: [precio, moneda, desde cuándo la vemos, red, qué tan parecida, dirección, llevada a los metros de la nuestra, primer precio que le vimos, día que bajó, día que se cargó, ambientes, m² cubiertos, m² totales, lat, lng, zona]
      compeR/{aid}   j: un resumen de todas las del asesor, para no leer de más: { tid: [cuántas, piden menos, lo mismo, más, precio del medio, qué tan parecidas, movimientos de la semana] }
    Se hace en tandas cortas, entre una sincronización y otra: cpI dice por dónde va. */
 var CPR_ = ['red', 'zp', 'cb'], CPZ_ = null;
+/* ----- lo que se va sabiendo de todos los avisos -----
+   Cada uno compite con varias de las nuestras. Lo que se ve al lado de una sirve para las demás, y para cualquier búsqueda:
+     tasbase/bajas     j: { clave: [día de la última baja, cuánto pedía antes, lo más que se le vio pedir] }
+     tasbase/salidas   j: [[clave, día que dejó de verse, precio, moneda, dirección, zona, tipo, ambientes, m² cubiertos, m² totales, lat, lng, día que se cargó, primer precio, v|a]…]   Lo que sale rápido suele ser lo que estaba en precio */
+var CPM_ = null;
+function memAbre_() { if (!CPM_) { CPM_ = { b: {}, x: {}, v: {}, B: {} }; try { CPM_.B = cpJ_(doc_(pedir_(base_() + 'tasbase/bajas')).j, {}); } catch (e) { if (!/404|NOT_FOUND/i.test(String(e.message || ''))) CPM_.mal = 1; } } return CPM_; }   /* si no se pudo leer, no se escribe encima */
+function memCierra_() {
+  var M = CPM_, ya = new Date().toISOString(), L = [], n0, V = {}; CPM_ = null; if (!M || !Object.keys(M.v).length) return; if (!M.mal && Object.keys(M.b).length) { Object.keys(M.b).forEach(function (k) { M.B[k] = M.b[k]; }); var de = avHoy_(-200); Object.keys(M.B).forEach(function (k) { if (M.B[k][0] < de) delete M.B[k]; }); marcar_('bajas', { t: ya, j: JSON.stringify(M.B) }, 'tasbase'); }
+  try { L = cpJ_(doc_(pedir_(base_() + 'tasbase/salidas')).j, []); } catch (e) { if (!/404|NOT_FOUND/i.test(String(e.message || ''))) return; } n0 = L.length; var l0 = avHoy_(-400); L = L.filter(function (r) { if (M.v[r[0]] || r[1] < l0) return false; V[r[0]] = 1; return true; });   /* la que volvió a aparecer no salió */
+  Object.keys(M.x).forEach(function (k) { if (!M.v[k] && !V[k]) L.push(M.x[k]); }); if (L.length !== n0 || Object.keys(M.x).length) marcar_('salidas', { t: ya, j: JSON.stringify(L.slice(-5000)) }, 'tasbase');
+}
 function cpPasada_(todo) {
   var pr = rbPr_(), hoy = avHoy_(); if (!todo && (avMin_() < 300 || pr.getProperty('cpD') === hoy && pr.getProperty('cpV') === String(CP_VER)) || typeof PUBL_ === 'undefined' || !PUBL_ || !PUBL_.length || !rbSesion_(85000)) return 0;
   var I; try { I = JSON.parse(pr.getProperty('cpI') || '{}'); } catch (e) { I = {}; } if (I.d !== hoy || I.v !== CP_VER) I = { d: hoy, v: CP_VER, h: [], n: 0, s: 0 };
-  try { edArranca_(); } catch (e) { rbAnda_('edE', { t: new Date().toISOString(), c: e.cod || '', e: String(e.message || '').slice(0, 160) }); console.warn('Edad de los avisos: ' + e.message); if (/^(sesion|candado)$/.test(e.cod || '')) return 0; } EDM_ = { t: {}, z: [] };
+  try { if (edArranca_()) return 0; } catch (e) { rbAnda_('edE', { t: new Date().toISOString(), c: e.cod || '', e: String(e.message || '').slice(0, 160) }); console.warn('Edad de los avisos: ' + e.message); if (/^(sesion|candado)$/.test(e.cod || '')) return 0; } EDM_ = { t: {}, z: [] }; memAbre_();
   var P = PUBL_.filter(function (p) { return I.h.indexOf(+p.id) < 0; }).map(cpSuj_), t0 = Date.now(), n = 0, mal = 0, dol = cpDolar_();
   try {
     while (P.length && rbQueda_() > 22000 && mal < 3) {
       var T = P.splice(0, 3); try { n += cpTanda_(T, dol, hoy); mal = 0; } catch (e) { if (/^(sesion|uso|candado)$/.test(e.cod || '')) throw e; mal++; console.warn('Competencia: ' + e.message); } T.forEach(function (x) { I.h.push(x.tid); });
     }
-  } catch (e) { rbAnda_('cpE', { t: new Date().toISOString(), e: String(e.message || '').slice(0, 200) }); if (e.cod !== 'uso') console.warn('Competencia: ' + e.message); } finally { try { edAprende_(); } catch (e) { console.warn('Edad de los avisos: ' + e.message); } rbGuardaCk_(); }
+  } catch (e) { rbAnda_('cpE', { t: new Date().toISOString(), e: String(e.message || '').slice(0, 200) }); if (e.cod !== 'uso') console.warn('Competencia: ' + e.message); } finally { try { memCierra_(); } catch (e) { console.warn('Lo que salió y lo que bajó: ' + e.message); } try { edAprende_(); } catch (e) { console.warn('Edad de los avisos: ' + e.message); } rbGuardaCk_(); }
   I.n += n; I.s += Math.round((Date.now() - t0) / 1000); pr.setProperty('cpI', JSON.stringify(I));
   if (!P.length && I.n) { try { cpResumen_(hoy); pr.setProperty('cpD', hoy); pr.setProperty('cpV', String(CP_VER)); } catch (e) { console.warn('Competencia, resumen: ' + e.message); } } rbAnda_('cp', { t: new Date().toISOString(), n: I.n, de: PUBL_.length, s: I.s, q: P.length }); return n;
 }
@@ -43,14 +55,17 @@ function cpTanda_(T, dol, hoy) {
   return cpGuarda_(V, R, dol, hoy);
 }
 function cpGuarda_(V, R, dol, hoy) {
-  var b = base_().replace(/\/documents\/$/, '/documents'), raiz = b.replace(/^.*?\/v1\//, '') + '/', A = {}, W = [], n = 0;
+  var b = base_().replace(/\/documents\/$/, '/documents'), raiz = b.replace(/^.*?\/v1\//, '') + '/', A = {}, W = [], n = 0, Me = memAbre_();
   (pedir_(b + ':batchGet', { method: 'post', payload: JSON.stringify({ documents: V.map(function (x) { return raiz + 'compe/' + x.tid; }) }) }) || []).forEach(function (r) { if (r.found) { var d = doc_(r.found); A[+d.id] = d; } });
   V.forEach(function (x) {
     var S = x.S, L = [], T = {}, d = A[x.tid] || {}, j0 = cpJ_(d.j, {}), s0 = cpJ_(d.s, {}), mv = cpJ_(d.m, []), mal = 0, qv = CP_VER + x.v + JSON.stringify(x.q);
     CPR_.forEach(function (k) { var a = R[x.tid][k]; if (!a || a.e) { mal++; return; } var I = []; a.L.forEach(function (y) { var c = cpLee(y, k, S.op); if (c) { L.push(c); var i = +String(c.k).slice(1); if (i) I.push(i); } }); T[k] = { todo: a.p + 1 >= a.n && qv === j0.qv ? 1 : 0, min: I.length && qv === j0.qv ? Math.min.apply(null, I) : 0, max: ((j0.mx || {})[k]) || 0, hoy: I.length ? Math.max.apply(null, I) : 0 }; });
-    if (mal > 1) return; L.forEach(function (c) { var a = s0[c.k]; if (!a) return; if (a[1] === c.m && a[0] && c.p < a[0] * 0.992 && c.p > a[0] * 0.5) c.bj = hoy; else if (a[8]) c.bj = a[8]; }); var r = cpArma(S, L, dol, hoy), C = r ? r.C : [], s = {}, mx = {}; CPR_.forEach(function (k) { mx[k] = Math.max((T[k] || {}).hoy || 0, (T[k] || {}).max || 0, ((j0.mx || {})[k]) || 0); });
-    if (r && d.j) { var N = cpMueve(s0, C, T, hoy); mv = N.concat(mv.filter(function (m) { return !N.some(function (z) { return z.k === m.k && z.q === m.q && z.f === m.f; }); })); } mv = mv.filter(function (m) { return Date.now() - new Date(m.f + 'T12:00:00Z').getTime() < 45 * 864e5; }).slice(0, 40);
-    C.forEach(function (c) { var a = s0[c.k] || []; s[c.k] = [c.p, c.m, a[2] || hoy, c.r, c.lv, c.d, c.eq, a[1] === c.m && a[7] || a[0] || c.p, c.bj || '', c.fe || '']; });
+    if (mal > 1) return; L.forEach(function (c) {
+      var a = s0[c.k] || [], B = Me.b[c.k] || Me.B[c.k], q; Me.v[c.k] = 1; if (a[1] === c.m && a[0] && c.p < a[0] * 0.992 && c.p > a[0] * 0.5) { c.bj = hoy; B = Me.b[c.k] = [hoy, a[0], Math.max(a[0], a[7] || 0, (B || [])[2] || 0)]; } else if (a[8] || B) c.bj = (B || [''])[0] > (a[8] || '') ? B[0] : a[8];
+      q = Math.max((B || [])[2] || 0, a[1] === c.m && a[7] || 0); if (c.bj && q > c.p * 1.004 && q < c.p * 2) c.p0 = q; });
+    var r = cpArma(S, L, dol, hoy), C = r ? r.C : [], s = {}, mx = {}; CPR_.forEach(function (k) { mx[k] = Math.max((T[k] || {}).hoy || 0, (T[k] || {}).max || 0, ((j0.mx || {})[k]) || 0); });
+    if (r && d.j) { var N = cpMueve(s0, C, T, hoy); N.forEach(function (w) { var v = w.q === 'x' && s0[w.k]; if (v && v.length > 11) Me.x[w.k] = [w.k, hoy, v[0], v[1], v[5], v[15] || '', S.t, v[10], v[11], v[12], v[13], v[14], v[9] || '', v[7] || v[0], S.op]; }); mv = N.concat(mv.filter(function (m) { return !N.some(function (z) { return z.k === m.k && z.q === m.q && z.f === m.f; }); })); } mv = mv.filter(function (m) { return Date.now() - new Date(m.f + 'T12:00:00Z').getTime() < 45 * 864e5; }).slice(0, 40);
+    C.forEach(function (c) { var a = s0[c.k] || []; s[c.k] = [c.p, c.m, a[2] || hoy, c.r, c.lv, c.d, c.eq, a[1] === c.m && a[7] || a[0] || c.p, c.bj || '', c.fe || '', c.a || 0, c.mc || 0, c.mt || 0, c.g ? c.g[0] : 0, c.g ? c.g[1] : 0, c.z || '']; });
     var o = { S: S, qv: qv, mx: mx, tot: {}, n: r ? r.n : 0 }; CPR_.forEach(function (k) { o.tot[k] = (R[x.tid][k] || {}).t || 0; }); if (r) { ['lv', 'H', 'vj', 'cf', 'rs'].forEach(function (k) { o[k] = r[k]; }); o.W = r.W; ['q1', 'q2', 'q3', 'qs'].forEach(function (k) { o[k] = Math.round(r[k] || 0); }); o.E = r.E; o.C = C.slice(0, 30).map(function (c) { var z = {}; Object.keys(c).forEach(function (k) { if (!/^(pt|em)$/.test(k)) z[k] = c[k]; }); z.de = s[c.k][2]; return z; }); o.mis = r.mis.slice(0, 4); }
     var e3 = r && r.n ? cpEn(r.E, S.p) : [0, 0, 0], de = avHoy_(-8), w = mv.filter(function (m) { return m.f >= de && m.q !== 's'; }).slice(0, 5).map(function (m) { var z = {}; ['q', 'k', 'd', 'p', 'm', 'pa', 'f', 'eq', 'a', 'mc', 'mt', 'km', 'u', 'i', 'fo'].forEach(function (k) { if (m[k] != null) z[k] = m[k]; }); return z; });
     W.push({ update: { name: raiz + 'compe/' + x.tid, fields: { ase: { stringValue: cpAse_(x.tid) }, t: { stringValue: new Date().toISOString() }, j: { stringValue: JSON.stringify(o) }, s: { stringValue: JSON.stringify(s) }, m: { stringValue: JSON.stringify(mv) }, r: { stringValue: JSON.stringify(r && r.n ? [r.n, e3[0], e3[1], e3[2], Math.round(r.q2), r.lv, S.p, S.m, S.d, Math.round(cpParte(r, S.p) * 100) / 100, r.vj, r.cf] : []) }, w: { stringValue: JSON.stringify(w) } } } }); n++;
