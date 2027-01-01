@@ -8,7 +8,7 @@ var CPR_ = ['red', 'zp', 'cb'], CPZ_ = null;
 function cpPasada_(todo) {
   var pr = rbPr_(), hoy = avHoy_(); if (!todo && (avMin_() < 300 || pr.getProperty('cpD') === hoy && pr.getProperty('cpV') === String(CP_VER)) || typeof PUBL_ === 'undefined' || !PUBL_ || !PUBL_.length || !rbSesion_(85000)) return 0;
   var I; try { I = JSON.parse(pr.getProperty('cpI') || '{}'); } catch (e) { I = {}; } if (I.d !== hoy || I.v !== CP_VER) I = { d: hoy, v: CP_VER, h: [], n: 0, s: 0 };
-  try { edArranca_(); } catch (e) { if (/^(sesion|uso|candado)$/.test(e.cod || '')) return 0; console.warn('Edad de los avisos: ' + e.message); } EDM_ = { t: {}, z: [] };
+  try { edArranca_(); } catch (e) { rbAnda_('edE', { t: new Date().toISOString(), c: e.cod || '', e: String(e.message || '').slice(0, 160) }); console.warn('Edad de los avisos: ' + e.message); if (/^(sesion|candado)$/.test(e.cod || '')) return 0; } EDM_ = { t: {}, z: [] };
   var P = PUBL_.filter(function (p) { return I.h.indexOf(+p.id) < 0; }).map(cpSuj_), t0 = Date.now(), n = 0, mal = 0, dol = cpDolar_();
   try {
     while (P.length && rbQueda_() > 22000 && mal < 3) {

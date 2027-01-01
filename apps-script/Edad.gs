@@ -36,9 +36,10 @@ function edZona_(L) {
   var m = 0; R.forEach(function (x) { m = x[1] = Math.max(m, x[1]); }); if (R.length >= 4) T.z = R; return R.length;
 }
 function edGuarda_() { var T = edT_(); T.t = edOrden_(T.t, 8).slice(-260); rbPr_().setProperty('edT', JSON.stringify(T)); rbAnda_('ed', { t: new Date().toISOString(), n: T.t.length, z: T.z.length, de: T.t.length ? edFecha_(T.t[0][1]) : '', zde: T.z.length ? edFecha_(T.z[0][1]) : '', hz: T.z.length ? edFecha_(T.z[T.z.length - 1][1]) : '' }); }
-/* la primera vez: una búsqueda grande, mirada de punta a punta, da números de todas las edades */
+/* la primera vez: la búsqueda de dos barrios, mirada de punta a punta, da números de todas las edades. En una más grande las últimas páginas no contestan */
 function edArranca_() {
-  var T = edT_(), q = { op: 'v', tp: [2], z: [51400] }, V = { red: [], zp: [] }; if (T.t.length >= 12 && T.z.length >= 6) return 0; EDM_ = { t: {}, z: [] }; T.t = edOrden_(T.t.concat(edPropias_()), 8);
+  var T = edT_(), pr = rbPr_(), va = +pr.getProperty('edVa') || 0; if (T.t.length >= 12 && T.z.length >= 6 || va > 5) return 0; pr.setProperty('edVa', String(va + 1)); EDM_ = { t: {}, z: [] }; T.t = edOrden_(T.t.concat(edPropias_()), 8);
+  var q = { op: 'v', tp: [2], z: [(brZonas_()[va] || { id: 25900 }).id] };
   ['red', 'zp'].forEach(function (k) { var a = busLista_(rbLista0_([cpUrl_(q, k, 0)])[0], k), U = []; if (a.e || a.n < 12) return; for (var i = 1; i <= 9; i++) U.push(cpUrl_(q, k, Math.min(a.n - 1, Math.round(a.n * i / 9)))); rbLista0_(U).forEach(function (j) { busLista_(j, k); }); });
   edFichas_(Object.keys(EDM_.t), 24); edZona_(EDM_.z); edGuarda_(); var n = T.t.length; EDM_ = null; return n;
 }
