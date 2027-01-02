@@ -39,7 +39,7 @@
     var al = o.op === 'a', r = o.pub ? o.p / o.pub - 1 : null, of = o.of ? 'Coldwell ' + String(o.of).replace(/^coldwell( banker)?\s*/i, '') : '', u = venLink(o), h = +o.h ? fmtN(o.h, o.h % 1 ? 1 : 0) + ' m²' : '';
     fovAbre({ t: dirPub(o.d || '') || 'Sin dirección', z: barNom(o.z || ''), f: o.fo ? [venFoto(o)] : [], carga: o.id && o.nf ? function () { return fovVen(o.id); } : null, cuerpo: function (d) {
       var c = venContacto(o.te, o); return [el('div', { class: 'fov-p' }, el('span', { class: 'tag ok', text: (al ? 'Alquilada' : 'Vendida') + ' en ' + merMes(String(o.f).slice(0, 7)) }), el('b', { text: posPl(o.p, o.m) + (al ? ' por mes' : '') }), el('p', { text: [r == null ? '' : Math.abs(r) < 0.004 ? 'Cerró en lo que pedía.' : 'Pedía ' + posPl(o.pub, o.m) + ': cerró ' + pctTxt(Math.abs(r), 0) + (r < 0 ? ' abajo.' : ' arriba.'), o.n ? 'Tardó ' + senLapso(o.n) + '.' : ''].filter(Boolean).join(' ') })),
-        fovNum([['Ambientes', o.a ? String(o.a) : ''], ['Metros', h], ['El m²', !al && +o.h ? posPl(Math.round(o.p / o.h), o.m) : ''], ['Baños', o.b ? String(o.b) : ''], ['Antigüedad', fovAnios(o.an != null ? o.an : '')]]), fovComo({}, d, 1),
+        venAviso(o), fovNum([['Ambientes', o.a ? String(o.a) : ''], ['Metros', h], ['El m²', !al && +o.h && !/[sa]/.test(o.du || '') ? posPl(Math.round(o.p / o.h), o.m) : ''], ['Baños', o.b ? String(o.b) : ''], ['Antigüedad', fovAnios(o.an != null ? o.an : '')]]), fovComo({}, d, 1),
         o.as || of ? el('div', { class: 'fov-q' }, el('p', {}, 'La ' + (al ? 'alquiló' : 'vendió') + ' ', el('b', { text: o.as || of }), o.as && of ? ', de ' + of : '', '.'), c) : null, u ? el('a', { class: 'linkbtn', href: u, target: '_blank', rel: 'noopener', text: 'Abrir la ficha' }) : null, el('p', { class: 'sm', text: o.nf ? 'El precio de cierre sale de BlueSoft. Los metros y las fotos, de la ficha con la que se publicó.' : 'El precio y los metros salen de BlueSoft: los cargó la oficina que la cerró.' })];
     } });
   }
@@ -60,6 +60,7 @@
 
   /* al sumar una vendida a la tasación, se completa con sus demás fotos y con cómo era: así el informe sale con todo */
   tasAdd = (function (o) { return function (t, list) {
+    if ((list || []).length === 1 && list[0].duda && list[0].ven) return tbuRevisa(t, list[0]);   /* con un dato para confirmar, primero se mira */
     list = (list || []).map(function (c) { return c.ven ? tbuSinVen(c) : c; });   /* también las que se suman desde el mapa */
     var V = list.filter(function (c) { return /^blu:/.test(c.key || '') && c.vid && c.vnf; }), r; V.forEach(function (c) { c.fotosTry = true; }); r = o.call(this, t, list); if (!V.length) return r;
     Promise.all(V.map(function (c) { return fovVen(c.vid).then(function (d) { return [c.key, d]; }); })).then(function (R) {

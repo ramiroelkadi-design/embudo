@@ -54,6 +54,7 @@ rep("var NOVEDADES = [","""var NOVEDADES = [
     ['Las que más sirven, de un toque', 'Propone una selección ya hecha: primero las vendidas y después las publicadas hace poco. Con «Sumarlas» quedan elegidas.'],
     ['Las fotos, sin salir de acá', 'Se toca la foto de una vendida o de una publicada y se ve en grande, con las demás que haya, cómo es y los números.'],
     ['Quién la vendió', 'Cada venta dice en cuánto cerró, cuánto pedía, cuánto tardó y qué oficina la cerró. Si se sabe qué asesor fue, con «Consultarle» se le escribe.'],
+    ['Si un dato no cierra, te avisa', 'Algunas ventas vienen con metros o precios raros. Se ven igual y dicen qué hay que confirmar. El mensaje al colega ya pregunta por eso.'],
     ['Lo que no se vende pesa menos', 'En el resultado, las que llevan más de seis meses publicadas cuentan menos. Se puede cambiar en cada tasación.'],
     ['También en tus captaciones', 'Al tocar «… parecidas piden menos», abajo está lo que se vendió cerca y el precio probable de cierre.']] },
     { id: '2027-01-01aprecio', t: '¿Está en precio? La competencia de cada propiedad, al día', items: [

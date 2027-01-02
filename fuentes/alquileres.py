@@ -127,6 +127,7 @@ rep("      if (gF.vdL && v.loc !== gF.vdL) return false;","      if (gF.vdL && l
 rep("' del U$S/m² ajustado y lo aplicamos') + ' a la superficie homogénea del inmueble.']];","' del U$S/m² ajustado y lo aplicamos') + ' a la superficie homogénea del inmueble.' + (cf.edad && comps.some(function (c) { return tedVieja(c, A); }) ? ' Las de más de ' + (A ? 3 : 6) + ' meses publicadas pesan menos.' : '')]];")
 
 # la base que se publica para los asesores es la nuestra: lo de la red lo lee cada uno de donde está
+rep("if (sm2 && cm && Math.abs(cm / sm2 - 1) > cf.m2p) return false;","if (sm2 && cm && !c.duM && Math.abs(cm / sm2 - 1) > cf.m2p) return false;",2)
 rep("      return !sl || norm(c.loc || '') === sl;\n    }\n    return (cf.alq","      return !sl || norm(c.loc || '') === sl || venEnZona(t, c);\n    }\n    return (cf.alq")
 rep("var items = tasBaseItems().map(function (c) {","var items = tasBaseItems().filter(venNuestra).map(function (c) {")
 
@@ -141,7 +142,7 @@ _i=s.index("  { id: 'ase-tas-bs',"); _j=s.index("  { id: 'ase-sem',",_i)
 s=s[:_i]+"""  { id: 'ase-tas-bs', a: 'ase', tema: 'Tasaciones', t: '¿Cómo encuentro lo que se vendió en la zona?', ver: 'tas', img: 'ase-tas-ven',
     r: 'Con «Buscar comparables», adentro de la tasación. La misma búsqueda trae lo que se vendió en toda la red Coldwell Banker y lo que hoy se publica. No hace falta entrar a BlueSoft.',
     p: ['En la tasación, entrá a «Comparables» y tocá «Buscar comparables».', '«Las que más sirven» es una selección ya hecha: primero las vendidas y después las publicadas hace poco. Tocá «Sumarlas» y listo.', 'Con «Vendidas» ves solo los cierres: en cuánto cerró cada una, cuánto pedía, cuánto tardó y quién la vendió. Tocá la foto para verla en grande, con las demás que haya.', '«Consultarle» abre WhatsApp con el colega que la vendió, con el mensaje escrito, para preguntarle cómo era y si costó venderla.'],
-    tips: ['Al empezar una tasación ya vienen elegidas las más parecidas. Revisalas y sacá las que no sirvan.', 'En «Resultado e informe», las que llevan más de seis meses publicadas pesan menos en el valor. Se puede cambiar ahí mismo.', 'Los metros que carga cada oficina al cerrar a veces están mal. Las ventas que no dan no se muestran.'] },
+    tips: ['Al empezar una tasación ya vienen elegidas las más parecidas. Revisalas y sacá las que no sirvan.', 'En «Resultado e informe», las que llevan más de seis meses publicadas pesan menos en el valor. Se puede cambiar ahí mismo.', 'Las que tienen un dato que no cierra van aparte, al final de «Vendidas», con lo que hay que confirmar.'] },
 """+s[_j:]
 rep("En Comparables cargás el usuario y la contraseña de BlueSoft para todos.'","El usuario de BlueSoft se maneja en Captaciones → «Cargar y cambiar».'")
 rep("'En cualquier tasación → Comparables → BlueSoft → «Agregar usuario y contraseña» (o «Editar»).', ","'«Comparables» trae en una sola búsqueda lo vendido en toda la red Coldwell, de BlueSoft, y lo que hoy se publica.', ")
