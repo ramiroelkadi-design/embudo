@@ -7,14 +7,18 @@ var UFN_ = 0, UFV_ = null, UF_K_ = ['C', 'S', 'W', 'O'], UF_ = {
   fetchAll: function (L) { UFN_ += L.length; try { return UrlFetchApp.fetchAll(L); } catch (e) { ufTope_(e); throw e; } }
 };
 /* si Google avisa que se llegó al tope, lo que puede esperar para por tres horas */
-function ufTope_(e) { if (/demasiadas veces|too many times/i.test(String(e && e.message || e))) try { CacheService.getScriptCache().put('ufTope', '1', 10800); } catch (x) {} }
+function ufTope_(e) { if (/demasiadas veces|too many times/i.test(String(e && e.message || e))) try { CacheService.getScriptCache().put('ufTope', new Date().toISOString(), 10800); } catch (x) {} }
 /* al terminar cada tarea, lo que usó */
 function ufSuma_(k) { var n = UFN_, c; if (!n) return; UFN_ = 0; try { c = CacheService.getScriptCache(); c.put('uf' + k, String((+c.get('uf' + k) || 0) + n), 21600); } catch (e) {} }
 /* cada diez minutos pasa a la cuenta de las últimas 24 horas */
 function ufCuenta_() {
-  var c = CacheService.getScriptCache(), H = Math.floor(Date.now() / 36e5), J = ufLee_(), V = J.h[H] || [0, 0, 0, 0], nueva = !J.h[H], s = [0, 0, 0, 0];
-  UF_K_.forEach(function (k, i) { var n = +c.get('uf' + k) || 0; if (n) { c.remove('uf' + k); V[i] += n; } }); J.h[H] = V; Object.keys(J.h).forEach(function (h) { if (+h <= H - 24) delete J.h[h]; else J.h[h].forEach(function (n, i) { s[i] += n; }); });
-  PropertiesService.getScriptProperties().setProperty('uf', JSON.stringify(J)); UFV_ = s[0] + s[1] + s[2] + s[3]; if (nueva) rbAnda_('uf', { t: new Date().toISOString(), n: UFV_, c: s[0], s: s[1], w: s[2], o: s[3], h: Object.keys(J.h).length, tope: c.get('ufTope') ? 1 : 0 });
+  var c = CacheService.getScriptCache(), H = Math.floor(Date.now() / 36e5), J = ufLee_(), V = J.h[H] || [0, 0, 0, 0];
+  UF_K_.forEach(function (k, i) { var n = +c.get('uf' + k) || 0; if (n) { c.remove('uf' + k); V[i] += n; } }); J.h[H] = V; Object.keys(J.h).forEach(function (h) { if (+h <= H - 24) delete J.h[h]; }); PropertiesService.getScriptProperties().setProperty('uf', JSON.stringify(J)); UFV_ = null;
+}
+/* una vez por hora, a la vista. Va al principio de la pasada: si el día está en el tope, lo primero es lo único que sale */
+function ufMuestra_() {
+  var pr = PropertiesService.getScriptProperties(), c = CacheService.getScriptCache(), H = Math.floor(Date.now() / 36e5), J, s = [0, 0, 0, 0], a; if (pr.getProperty('ufH') === String(H)) return; J = ufLee_(); Object.keys(J.h).forEach(function (h) { if (+h > H - 24) J.h[h].forEach(function (n, i) { s[i] += n; }); }); a = J.h[H - 1] || [0, 0, 0, 0];
+  pedir_(base_() + 'tkdatos/anda?updateMask.fieldPaths=uf', { method: 'patch', payload: JSON.stringify({ fields: { uf: { stringValue: JSON.stringify({ t: new Date().toISOString(), n: s[0] + s[1] + s[2] + s[3], c: s[0], s: s[1], w: s[2], o: s[3], h: Object.keys(J.h).length, hora: a, tope: c.get('ufTope') || 0 }) } } }) }); pr.setProperty('ufH', String(H));
 }
 function ufLee_() { var J = null; try { J = JSON.parse(PropertiesService.getScriptProperties().getProperty('uf') || 'null'); } catch (e) {} return J && J.h ? J : { h: {} }; }
 /* ¿conviene frenar? max: hasta cuántas en 24 horas puede empezar esta tarea */
