@@ -13,7 +13,7 @@
   /* de lo que contesta el buscador de Tokko a una parecida. Las nuestras no cuentan */
   function cpLee(x, r, op) {
     var p = (x.P || []).filter(function (y) { return y[0] === op; })[0], t = cpTipo(x.t), te = t === 'Terreno', mc = te ? 0 : +x.sc || 0, mt = te ? +x.tr || +x.st || 0 : +x.st || 0; if (!p || !(mc || mt) || x.mia || /coldwell.*juntos/i.test(x.em || '')) return null;
-    var o = { k: x.i ? 't' + x.i : 'z' + (x.zi || x.d), r: r, d: x.d || '', z: x.z || '', t: t, p: +p[2], m: p[1] }; [['i', x.i], ['a', x.a], ['b', x.b], ['c', x.c], ['mc', mc], ['mt', mt], ['e', x.e], ['f', x.f], ['u', x.u], ['em', x.em], ['fe', x.fe], ['bj', x.bj], ['rs', x.rs]].forEach(function (y) { if (y[1]) o[y[0]] = y[1]; }); if (x.an != null) o.an = +x.an; if (x.g) o.g = x.g; return o;
+    var o = { k: x.i ? 't' + x.i : 'z' + (x.zi || x.d), r: r, d: x.d || '', z: x.z || '', t: t, p: +p[2], m: p[1] }; [['i', x.i], ['a', x.a], ['b', x.b], ['c', x.c], ['mc', mc], ['mt', mt], ['e', x.e], ['f', x.f], ['u', x.u], ['em', x.em], ['fe', x.fe], ['fc', x.fc], ['bj', x.bj], ['rs', x.rs]].forEach(function (y) { if (y[1]) o[y[0]] = y[1]; }); if (x.an != null) o.an = +x.an; if (x.g) o.g = x.g; return o;
   }
   /* los metros que valen: los descubiertos cuentan la mitad. En un terreno, los del lote */
   function cpHom(mc, mt, te) { mc = +mc || 0; mt = +mt || 0; return te ? mt || mc : !mc ? mt : mt > mc ? mc + (mt - mc) * 0.5 : mc; }
@@ -29,14 +29,16 @@
   function cpHace(c, hoy) { return cpDias(c.bj && (!c.fe || c.bj > c.fe) ? c.bj : c.fe, hoy); }
   /* un alquiler envejece al doble de velocidad: a los tres meses ya es mucho. al: 1 si es de alquiler */
   function cpVieja(c, hoy, al) { var d = cpHace(c, hoy); return !c.rs && d != null && d > (al ? 90 : 180) && d < 1095; }   /* una cargada hace más de tres años pudo haber salido y vuelto: no se afirma que lleve todo ese tiempo sin venderse */
-  function cpPeso(c, hoy, al) { var d = cpHace(c, hoy), x = al ? d * 2 : d; return c.rs ? 1.5 : d == null ? 0.7 : d >= 1095 ? 0.4 : x <= 90 ? 1 : x <= 180 ? 0.7 : x <= 365 ? 0.4 : 0.2; }
+  function cpPeso(c, hoy, al) { var d = cpHace(c, hoy), x = al ? d * 2 : d, f = c.fc && !c.bj ? cpDias(c.fc, hoy) : 0; if (x <= 90 && f > (al ? 90 : 180) && f < 1095 && !c.rs) return 0.7;   /* se volvió a publicar hace poco, pero la ficha es de antes */ return c.rs ? 1.5 : d == null ? 0.7 : d >= 1095 ? 0.4 : x <= 90 ? 1 : x <= 180 ? 0.7 : x <= 365 ? 0.4 : 0.2; }
   /* el precio que deja q del peso por debajo. Con todos los pesos iguales es lo mismo que cpQ */
   function cpQw(M, q) { var L = M.slice().sort(function (a, b) { return a.eq - b.eq; }), T = 0, s = 0, i, X = []; L.forEach(function (o) { T += o.w; }); if (L.length < 2) return L.length ? L[0].eq : 0; L.forEach(function (o) { X.push((s + o.w / 2) / T); s += o.w; }); if (q <= X[0]) return L[0].eq; for (i = 1; i < L.length; i++) if (q <= X[i]) return L[i - 1].eq + (L[i].eq - L[i - 1].eq) * (q - X[i - 1]) / (X[i] - X[i - 1]); return L[L.length - 1].eq; }
   function cpQ(E, q) { var n = E.length; if (!n) return 0; var i = (n - 1) * q, a = Math.floor(i), b = Math.ceil(i); return E[a] + (E[b] - E[a]) * (i - a); }
+  /* la misma propiedad puede llegar por Tokko y por Zonaprop. En Zonaprop se sabe qué día se publicó el aviso; en Tokko, qué día se cargó la ficha, que puede ser de mucho antes: queda como dato (fc) */
+  function cpCruza(L) { var M = {}; L.forEach(function (c) { if (c.i && c.r === 'zp' && c.fe) M[c.i] = c.fe; }); L.forEach(function (c) { var f = c.i && c.r !== 'zp' && M[c.i]; if (f && f !== c.fe) { if (c.fe && c.fe < f) c.fc = c.fe; c.fe = f; } }); return L; }
   /* arma todo. dol: el dólar, para juntar las que están en pesos con las que están en dólares. Devuelve null si no hay con qué comparar */
   function cpArma(S, L, dol, hoy) {
     var te = S.t === 'Terreno', H = cpHom(S.mc, S.mt, te), V = {}, D = {}, A = [], mis = [], lv, M, E, med; if (!H) return null; if (S.k) V[S.k] = 1;   /* la que se mira no cuenta contra sí misma */
-    (L || []).forEach(function (c) {
+    cpCruza(L || []).forEach(function (c) {
       var h = cpHom(c.mc, c.mt, te), x = c.m === S.m ? c.p : !dol ? 0 : c.m === 'U$S' ? c.p * dol : c.p / dol, hu = cpHuella(c), o, r, am, i; if (!h || !x || V[c.k] || D[hu]) return; V[c.k] = D[hu] = 1; if (S.t && c.t !== S.t && S.t !== 'Otro') return;
       o = {}; Object.keys(c).forEach(function (k) { o[k] = c[k]; }); o.eq = Math.round(x / h * H); o.km = S.g && c.g ? Math.round(cpKm(S.g, c.g) * 100) / 100 : null; if (cpMisma(S, c)) { mis.push(o); return; }
       r = Math.abs(h / H - 1); am = +S.a && c.a && !te ? Math.abs(c.a - S.a) : 0; o.lv = 9; for (i = CP_NIV.length - 1; i >= 0; i--) if (am <= CP_NIV[i][0] && r <= CP_NIV[i][1] && (o.km == null ? i > 0 || !S.g : o.km <= CP_NIV[i][2])) o.lv = i; if (o.lv > 8) return;
@@ -94,6 +96,8 @@
   function posPl(v, m) { return money(Math.round(v), m || 'U$S').replace(/ /g, '\u00a0'); }
   /* desde cuándo está una parecida, en palabras. Con 1, es de las que llevan mucho */
   function cpEdad(c, al) { var h = todayStr(), d = cpDias(c.fe, h), v = c.de ? cpDias(c.de, h) : 0, b = c.bj ? cpDias(c.bj, h) : null, t = d == null ? '' : d < 8 ? 'recién publicada' : d < 60 ? 'hace ' + Math.round(d / 7) + (Math.round(d / 7) === 1 ? ' semana' : ' semanas') : d < 730 ? 'hace ' + Math.round(d / 30.4) + ' meses' : 'hace más de ' + Math.floor(d / 365) + ' años'; return c.rs ? ['reservada', 0] : d >= 1095 && !(b != null && b <= 90) ? ['cargada hace más de ' + Math.floor(d / 365) + ' años', 0] : b != null && b <= 90 ? ['bajó ' + (b < 2 ? 'ayer u hoy' : 'hace ' + b + ' días'), 0] : t ? [t + (d >= 60 ? ' que está' : '') + (d >= 60 && v >= 45 && b == null ? ', sin bajar' : ''), cpVieja(c, h, al) ? 1 : 0] : null; }
+  /* el aviso es nuevo, pero la ficha es de bastante antes */
+  function cpAntes(c) { var h = todayStr(), a = c.fc ? cpDias(c.fc, h) : 0, b = cpDias(c.fe, h); return a && b != null && a - b > 120 && a < 1095 ? 'La ficha es de hace ' + Math.round(a / 30.4) + ' meses: se volvió a publicar.' : ''; }
   function posRed(v) { var k = v >= 1e6 ? 1e4 : v >= 2e5 ? 1e3 : v >= 2e4 ? 500 : 10; return Math.round(v / k) * k; }
   /* con qué se comparó, en una frase */
   function posMuestra(S, r) {
@@ -145,8 +149,8 @@
   /* una parecida, con lo que tiene distinto */
   function cpFila(S, c, o) {
     o = o || {}; var D = cpDif(S, c), u = cpLink(c, o.us), igual = Math.abs(c.eq / c.p - 1) < 0.02 || c.m !== (S.m || 'U$S');
-    var ed = cpEdad(c, S.op === 'a'); return el('div', { class: 'cpf' + (ed && ed[1] ? ' vj' : '') }, c.f ? fotoImg(c.f, 'cpf-f') : el('span', { class: 'cpf-f ph' }, icon('home', 20)), el('div', { class: 'cpf-m' }, el('span', { class: 'cpf-p' }, el('b', {}, posPl(c.p, c.m), S.op === 'a' ? el('small', { text: ' por mes' }) : null), o.tag || null), el('span', { class: 'sm', text: cpDonde(c) }),
-      D.length || ed ? el('span', { class: 'cpf-d' }, D.map(function (x) { return el('span', { class: x[1] > 0 ? 'mas' : x[1] < 0 ? 'men' : '', text: x[0] }); }), ed ? el('span', { class: 'ed', text: ed[0] }) : null) : null, c.p0 ? el('span', { class: 'sm', text: 'Pedía ' + posPl(c.p0, c.m) + '.' }) : null, igual ? null : el('span', { class: 'sm', text: 'Llevada a los metros de esta: ' + posPl(posRed(c.eq), S.m) + '.' })), el('div', { class: 'cpf-a' }, u ? el('a', { class: 'linkbtn', href: u, target: '_blank', rel: 'noopener', text: 'Ver el aviso' }) : null, o.acc || null));
+    var ed = cpEdad(c, S.op === 'a'); return el('div', { class: 'cpf' + (ed && ed[1] ? ' vj' : '') }, c.f ? fovMini(c.f, 'cpf-f', 0, cpDonde(c), function () { cpVer(S, c, o.us); }) : el('span', { class: 'cpf-f ph' }, icon('home', 20)), el('div', { class: 'cpf-m' }, el('span', { class: 'cpf-p' }, el('b', {}, posPl(c.p, c.m), S.op === 'a' ? el('small', { text: ' por mes' }) : null), o.tag || null), el('span', { class: 'sm', text: cpDonde(c) }),
+      D.length || ed ? el('span', { class: 'cpf-d' }, D.map(function (x) { return el('span', { class: x[1] > 0 ? 'mas' : x[1] < 0 ? 'men' : '', text: x[0] }); }), ed ? el('span', { class: 'ed', text: ed[0] }) : null) : null, c.p0 ? el('span', { class: 'sm', text: 'Pedía ' + posPl(c.p0, c.m) + '.' }) : null, cpAntes(c) ? el('span', { class: 'sm', text: cpAntes(c) }) : null, igual ? null : el('span', { class: 'sm', text: 'Llevada a los metros de esta: ' + posPl(posRed(c.eq), S.m) + '.' })), el('div', { class: 'cpf-a' }, u ? el('a', { class: 'linkbtn', href: u, target: '_blank', rel: 'noopener', text: 'Ver el aviso' }) : null, o.acc || null));
   }
   /* de una tasación o de una captación, la propiedad como la usa la cuenta */
   function cpDeS(s, op, m) { var t = cpTipo(s.tipo), S = { op: op, t: t, a: +s.amb || 0, b: +s.banos || 0, mc: t === 'Terreno' ? 0 : +s.m2c || 0, mt: +s.m2t || 0, m: m || 'U$S', d: s.dir || '', z: s.loc || '' }; if (s.antig != null && s.antig !== '') S.an = +s.antig; if (s.coch != null && s.coch !== '') S.c = +s.coch; else if (typeof s.cochera === 'boolean') S.c = s.cochera ? 1 : 0; if (s.lat != null && s.lng != null) S.g = [+s.lat, +s.lng]; return S; }

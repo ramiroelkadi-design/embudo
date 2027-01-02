@@ -9,9 +9,12 @@
     if (!MEM.on) MEM.on = window.PRUEBA || !tfDb() ? null : Promise.all(['bajas', 'salidas'].map(function (k) { return tfDb().collection('tasbase').doc(k).get().then(function (d) { return dbEx(d) ? tkJson((d.data() || {}).j) : null; }); })).then(function (R) { MEM.b = R[0] || {}; MEM.x = R[1] || []; }, function () { MEM.on = null; });
     return Promise.race([MEM.on || Promise.resolve(), new Promise(function (r) { setTimeout(r, 4000); })]);
   }
+  /* en una misma respuesta, lo que se sabe por Zonaprop sirve para la ficha de Tokko de la misma propiedad: el día que se publicó */
+  function busCruza(j) { var R = (j && j.r) || {}, M = {}; ((R.zp || {}).L || []).forEach(function (x) { if (x.i && x.fe) M[x.i] = x.fe; }); ['cb', 'red', 'mis'].forEach(function (k) { ((R[k] || {}).L || []).forEach(function (x) { var f = x.i && M[x.i]; if (f && f !== x.fe) { if (x.fe && x.fe < f) x.fc = x.fe; x.fe = f; } }); }); return j; }
+  busPide = (function (o) { return async function () { var j = await o.apply(this, arguments); try { busCruza(j); } catch (e) { console.warn('Fechas', e); } return j; }; })(busPide);
   /* a una parecida le suma cuándo bajó y cuánto pedía, si se sabe */
   function memPone(c) { var b = c && MEM.b[c.k]; if (b && !c.bj) { c.bj = b[0]; if (b[2] > c.p * 1.004 && b[2] < c.p * 2) c.p0 = b[2]; } return c; }
-  tbuComp = (function (o) { return function () { var c = o.apply(this, arguments), b = c && MEM.b[c.key]; if (b) { c.bj = b[0]; if (b[2] > c.precio * 1.004 && b[2] < c.precio * 2) c.p0 = b[2]; } return c; }; })(tbuComp);
+  tbuComp = (function (o) { return function (x) { var c = o.apply(this, arguments), b = c && MEM.b[c.key]; if (c && x.fc) c.fc = x.fc; if (b) { c.bj = b[0]; if (b[2] > c.precio * 1.004 && b[2] < c.precio * 2) c.p0 = b[2]; } return c; }; })(tbuComp);
 
   /* las parecidas que dejaron de publicarse cerca, llevadas a los metros de esta. Si la misma sigue publicada por otra inmobiliaria, no salió */
   function salCerca(S, r) {

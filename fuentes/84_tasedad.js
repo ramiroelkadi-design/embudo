@@ -7,7 +7,7 @@
   tasConf = (function (o) { return function (t) { var c = o.apply(this, arguments), g = (t.cfg || {}).edad; c.edad = g != null ? !!g : String(t.creado || '') >= TED_DE; return c; }; })(tasConf);
   function tedFe(c) { return /^\d{4}-\d\d-\d\d/.test(c.fecha || '') ? String(c.fecha).slice(0, 10) : ''; }
   function tedPeso(c, al) {
-    var f = tedFe(c), d; if (c.estado === 'vendida') { d = f ? haceD(f) : 999; return d <= 180 ? 1.5 : d <= 365 ? 1.25 : 1; } d = cpPeso({ fe: f, bj: c.bj || '' }, todayStr(), al); return c.sem === 'rojo' ? Math.min(d, 0.3) : c.sem ? Math.max(d, 0.7) : d;
+    var f = tedFe(c), d; if (c.estado === 'vendida') { d = f ? haceD(f) : 999; return d <= 180 ? 1.5 : d <= 365 ? 1.25 : 1; } d = cpPeso({ fe: f, fc: c.fc || '', bj: c.bj || '' }, todayStr(), al); return c.sem === 'rojo' ? Math.min(d, 0.3) : c.sem ? Math.max(d, 0.7) : d;
   }
   function tedVieja(c, al) { return c.estado !== 'vendida' && (c.sem ? c.sem === 'rojo' : cpVieja({ fe: tedFe(c), bj: c.bj || '' }, todayStr(), al)); }
   /* uno que bajó hace poco volvió a competir */
@@ -26,5 +26,5 @@
   }
   tasRes = (function (o) { return function (t) { var r = o.apply(this, arguments); try { var k = document.querySelector('#gpBody .g-pane .kpis'), n = k && tedNota(gGet('tasaciones', t.id) || t); if (n) k.after(n); } catch (e) { console.error('Cuánto hace que están', e); } return r; }; })(tasRes);
   /* en cada uno de los que trae el buscador: desde cuándo está, y si bajó */
-  function tedEdad(c, al) { var e = c && c.estado !== 'vendida' ? cpEdad({ fe: tedFe(c), bj: c.bj || '' }, al) : null; return e ? el('span', { class: 'sm ted-e' + (e[1] ? ' vj' : ''), text: e[0].charAt(0).toUpperCase() + e[0].slice(1) + (c.p0 ? '. Pedía ' + money(c.p0, c.mon) : '') }) : null; }
+  function tedEdad(c, al) { var e = c && c.estado !== 'vendida' ? cpEdad({ fe: tedFe(c), bj: c.bj || '' }, al) : null; return e ? el('span', { class: 'sm ted-e' + (e[1] ? ' vj' : ''), text: e[0].charAt(0).toUpperCase() + e[0].slice(1) + (c.p0 ? '. Pedía ' + money(c.p0, c.mon) : '') + (cpAntes({ fe: tedFe(c), fc: c.fc }) ? '. ' + cpAntes({ fe: tedFe(c), fc: c.fc }).replace(/\.$/, '') : '') }) : null; }
   tasComp = (function (o) { return function () { memListo(); return o.apply(this, arguments); }; })(tasComp);
