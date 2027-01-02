@@ -5,7 +5,7 @@
    que el nuestro le pueda consultar. Ni comisiones ni comentarios. «portal» trae datos de la cuenta de cada oficina: no se guarda ni se escribe en ningún lado.
      vendidos/{v|a}{año-mes}   j: las ventas (v) o los alquileres (a) de ese mes, una fila por operación, en el orden de BLU_C_. Lo lee solo esta tarea
    De a pocos meses por vez; los últimos cuatro se vuelven a leer todos los días, porque las oficinas cargan con atraso. bluI dice cuándo se leyó cada uno. */
-var BLU_ = 'https://coldwellbanker.qreative.com.ar/api-realestate', BLU_C_ = ['fecha', 'dir', 'ubic', 'tipo', 'amb', 'dorm', 'hom', 'cub', 'cierre', 'mon', 'pub', 'alta', 'ref', 'ofi', 'url', 'tid', 'foto'], BLU_V_ = '3', BLU_A_ = '5';   /* la versión de la fila: si cambia, se vuelve a leer todo. La del armado: si cambia, se arma de nuevo con lo que ya se leyó */
+var BLU_ = 'https://coldwellbanker.qreative.com.ar/api-realestate', BLU_C_ = ['fecha', 'dir', 'ubic', 'tipo', 'amb', 'dorm', 'hom', 'cub', 'cierre', 'mon', 'pub', 'alta', 'ref', 'ofi', 'url', 'tid', 'foto'], BLU_V_ = '3', BLU_A_ = '6';   /* la versión de la fila: si cambia, se vuelve a leer todo. La del armado: si cambia, se arma de nuevo con lo que ya se leyó */
 function bluMal_(cod, m) { var e = new Error(m); e.cod = cod; return e; }
 function bluConf_() { var a = doc_(pedir_(base_() + 'ajustes/gestion')).acm || {}; return { u: String(a.bsUser || '').trim(), p: String(a.bsPass || '') }; }
 function bluEstado_(o) { var f = {}, m = []; Object.keys(o).forEach(function (k) { f[k] = typeof o[k] === 'number' ? { integerValue: String(o[k]) } : { stringValue: String(o[k]) }; m.push('updateMask.fieldPaths=blu.' + k); }); pedir_(base_() + 'ajustes/gestion?' + m.join('&'), { method: 'patch', payload: JSON.stringify({ fields: { blu: { mapValue: { fields: f } } } }) }); }
@@ -157,7 +157,7 @@ function bluGeo_() {
 }
 /* ----- lo que queda para comparar -----
    El precio de cierre suele ser real, pero los datos de la propiedad los carga cada oficina al cerrar, y a veces están mal. Por eso cada fila pasa un control y la que no da queda marcada:
-     's' sin metros · 'a' los metros no van con los ambientes · 'm' el precio del m² es un disparate para ese barrio y ese tipo
+     's' sin metros · 'a' los metros no van con los ambientes · 'm' el precio del m² es un disparate para ese barrio y ese tipo · 'p' cerró más de 30% abajo de lo publicado
    Las marcadas se muestran como dudosas y no entran en ninguna cuenta.
      vendidos/z-{barrio}   j: [fecha, dirección, zona, tipo, ambientes, metros, cierre, moneda, publicado, días, lat, lng, duda, v|a, oficina, asesor, teléfono, foto, número en Tokko, baños, años, link de la ficha, cuántas fotos]
      tasbase/blue          z: { barrio: [nombre, ventas, cuánto cerró abajo de lo publicado (%), días del medio, m² del medio, con cuántas se sacó cada uno…] }, r: lo mismo por región */
@@ -190,7 +190,7 @@ function bluArma_() {
   L.sort(function (x, y) { return x.f < y.f ? 1 : -1; }); var Y = {}; L = L.filter(function (o) { var q = cpCalle(o.d), k = q ? o.op + q + '|' + o.t + '|' + Math.round(o.p / (o.m === '$' ? 1e4 : 1e3)) : '', u = k && Y[k]; if (u && Math.abs(new Date(u.f) - new Date(o.f)) < 75 * 864e5) { (o.fi && !u.fi ? ['h', 'a', 'fi'] : []).forEach(function (c) { if (o[c]) u[c] = o[c]; }); ['h', 'a', 'pub', 'al', 'g', 'of', 'as', 'te', 'fo', 'id', 'b', 'an', 'lk', 'nf'].forEach(function (c) { if (!u[c] && o[c]) u[c] = o[c]; }); return false; } if (k) Y[k] = o; return true; });
   L.forEach(function (o) {
     var p = o.op === 'v' && o.m === '$' ? (dol ? o.p / dol : 0) : o.p, e = o.op === 'v' && o.m === '$' && !dol ? 0 : ref(o.k, o.op, o.t, o.a); o.du = bluDuda_({ t: o.t, a: o.a, h: o.h, p: p }, e); o.ve = e ? 1 : 0;
-    var n = o.al ? Math.round((new Date(o.f) - new Date(o.al)) / 864e5) : 0; o.n = n >= 4 && n <= 1500 ? n : 0; var r = o.pub ? o.p / o.pub : 0; o.r = r >= 0.6 && r <= 1.08 ? r : 0; if (!o.r) o.pub = r ? 0 : o.pub; (Z[o.op + o.k] = Z[o.op + o.k] || []).push(o);
+    var n = o.al ? Math.round((new Date(o.f) - new Date(o.al)) / 864e5) : 0; o.n = n >= 4 && n <= 1500 ? n : 0; var r = o.pub ? o.p / o.pub : 0; if (!o.du && r && r < 0.7) o.du = 'p'; o.r = r >= 0.7 && r <= 1.08 ? r : 0; if (!o.r) o.pub = r ? 0 : o.pub; (Z[o.op + o.k] = Z[o.op + o.k] || []).push(o);
   });
   /* donde no hay números del barrio, el control es contra las demás ventas de la zona */
   Object.keys(Z).forEach(function (k) { ['Departamento', 'PH', 'Casa'].forEach(function (t) { var X = Z[k].filter(function (o) { return o.t === t && !o.du && !o.ve && o.h; }), U = X.map(function (o) { return o.p / o.h; }).sort(function (a, b) { return a - b; }), m; if (U.length < 6) return; m = cpQ(U, 0.5); X.forEach(function (o) { var q = o.p / o.h / m; if (q < 0.45 || q > 2) o.du = 'm'; }); }); });
