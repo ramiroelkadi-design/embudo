@@ -30,11 +30,16 @@ function ceFila_(x, o, w) {
   var S = x.S, m = S.m || (S.op === 'a' ? '$' : 'U$S'), R = { f: o.f, d: o.d, z: o.z, t: o.t, a: o.a, h: Math.round(o.h * 10) / 10, p: o.p, m: o.m, pub: o.pub || 0, n: o.n || 0, op: o.op, of: o.of, as: o.as, te: o.te, fo: o.fo, id: o.id, b: o.b, an: o.an, lk: o.lk, nf: o.nf, zk: o.k, vi: o.vi, km: w.km, mis: w.mis }, F = {}; if (o.g) { R.la = o.g[0]; R.ln = o.g[1]; } if (o.m === m) R.eq = Math.round(o.p / o.h * x.H);
   Object.keys(R).forEach(function (k) { if (R[k] || k === 'an' && R[k] === 0 || k === 'km' && R[k] === 0) F[k] = R[k]; }); return F;
 }
+/* entre varias parecidas, la que cerró muy lejos de las demás suele tener algo mal cargado (dos unidades en una, los metros de otra): no se cuenta */
+function ceSinRaras_(M) {
+  if (M.length < 4) return M; var V = M.map(function (y) { return y[0].p / y[0].h; }), m = V.slice().sort(function (a, b) { return a - b; })[Math.floor((V.length - 1) / 2)], u = M[0][0].m; if (!m || M.some(function (y) { return y[0].m !== u; })) return M;
+  return M.filter(function (y, i) { return V[i] < m * 1.5 && V[i] > m * 0.6; });
+}
 function ceCruza_(L) {
   var hoy = avHoy_(), de = avHoy_(-CE_DIAS_), lim = avHoy_(-150), D = {}, V, N = {}, R = [], pr = rbPr_(), nue = 0; try { D = doc_(pedir_(base_() + 'vendidos/vi')); } catch (e) { if (!/404|NOT_FOUND/i.test(String(e.message || ''))) throw e; } V = D.j ? cpJ_(D.j, {}) : null;
   L.forEach(function (o) { if (o.f < lim) return; var k = ceClave_(o); o.vi = V && V[k] || (V && o.f > avHoy_(-120) ? hoy : o.f); if (V && !V[k]) nue++; N[k] = o.vi; if (o.vi >= de && !o.du && o.h) R.push(o); });
   var S = ceSujetos_(), A = {}, n = 0; if (!S.some(function (x) { return x.q === 'c'; })) return 0;   /* sin las publicadas a mano no se arma: la próxima pasada */
-  S.forEach(function (x) { var M = []; R.forEach(function (o) { if (x.de && o.vi < x.de) return; var w = ceVa_(x, o); if (w) M.push([o, w]); }); A[x.a] = A[x.a] || { c: {}, t: {} }; if (!M.length) return; n += M.length; A[x.a][x.q][x.id] = M.sort(function (p, q) { return q[1].mis - p[1].mis || (p[0].vi < q[0].vi ? 1 : p[0].vi > q[0].vi ? -1 : p[1].pt - q[1].pt); }).slice(0, CE_MAX_).map(function (y) { return ceFila_(x, y[0], y[1]); }); });
+  S.forEach(function (x) { var M = []; R.forEach(function (o) { if (x.de && o.vi < x.de) return; var w = ceVa_(x, o); if (w) M.push([o, w]); }); M = ceSinRaras_(M); A[x.a] = A[x.a] || { c: {}, t: {} }; if (!M.length) return; n += M.length; A[x.a][x.q][x.id] = M.sort(function (p, q) { return q[1].mis - p[1].mis || (p[0].vi < q[0].vi ? 1 : p[0].vi > q[0].vi ? -1 : p[1].pt - q[1].pt); }).slice(0, CE_MAX_).map(function (y) { return ceFila_(x, y[0], y[1]); }); });
   var b = base_().replace(/\/documents\/$/, '/documents'), raiz = b.replace(/^.*?\/v1\//, '') + '/', ya = new Date().toISOString(), W = Object.keys(A).map(function (a) { return { update: { name: raiz + 'cerca/' + a, fields: { t: { stringValue: ya }, j: { stringValue: JSON.stringify(A[a]) } } } }; });
   W.push({ update: { name: raiz + 'vendidos/vi', fields: { t: { stringValue: ya }, j: { stringValue: JSON.stringify(N) } } } }); pedir_(b + ':commit', { method: 'post', payload: JSON.stringify({ writes: W }) }); if (!pr.getProperty('ceU')) pr.setProperty('ceU', hoy);
   rbAnda_('ce', { t: ya, a: Object.keys(A).length, s: S.length, tas: S.filter(function (x) { return x.q === 't'; }).length, r: R.length, n: n, nue: nue, con: Object.keys(A).filter(function (a) { return Object.keys(A[a].c).length || Object.keys(A[a].t).length; }).length }); return n;
