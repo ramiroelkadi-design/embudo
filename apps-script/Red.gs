@@ -2,14 +2,18 @@
    Google deja 20.000 salidas por día a todo el proyecto, y si se pasan no anda nada hasta el día siguiente: ni las consultas. Por eso se cuentan, y lo que puede esperar (BlueSoft, los números
    por barrio, la competencia) se frena antes de llegar. Todo lo que sale a la red pasa por UF_.
      uf (propiedad)   { h: { hora: [consultas, pasada de cada diez minutos, buscador, lo demás] } } de las últimas 24 horas. Va también a tkdatos/anda, una vez por hora */
-var UFN_ = 0, UFV_ = null, UF_K_ = ['C', 'S', 'W', 'O'], UF_ = {
-  fetch: function (u, o) { UFN_++; try { return o ? UrlFetchApp.fetch(u, o) : UrlFetchApp.fetch(u); } catch (e) { ufTope_(e); throw e; } },
-  fetchAll: function (L) { UFN_ += L.length; try { return UrlFetchApp.fetchAll(L); } catch (e) { ufTope_(e); throw e; } }
+var UFN_ = 0, UFV_ = null, UFX_ = '', UF_K_ = ['C', 'S', 'W', 'O'], UF_ = {
+  fetch: function (u, o) { if (UFX_) throw new Error(UFX_); UFN_++; try { return o ? UrlFetchApp.fetch(u, o) : UrlFetchApp.fetch(u); } catch (e) { ufTope_(e); throw e; } },
+  fetchAll: function (L) { if (UFX_) throw new Error(UFX_); UFN_ += L.length; try { return UrlFetchApp.fetchAll(L); } catch (e) { ufTope_(e); throw e; } }
 };
-/* si Google avisa que se llegó al tope, lo que puede esperar para por tres horas */
-function ufTope_(e) { if (/demasiadas veces|too many times/i.test(String(e && e.message || e))) try { CacheService.getScriptCache().put('ufTope', new Date().toISOString(), 10800); } catch (x) {} }
-/* en el tope, la pasada larga va cada media hora: lo que queda es para las consultas */
-function ufEnTope_() { try { return !!CacheService.getScriptCache().get('ufTope'); } catch (e) { return false; } }
+/* Google avisó que se llegó al tope. Cada intento tarda diez segundos en fallar y también se cuenta, así que esta tarea no prueba más, y las que siguen van más espaciadas */
+function ufTope_(e) { var m = String(e && e.message || e); if (!/demasiadas veces|too many times/i.test(m)) return; UFX_ = m; try { CacheService.getScriptCache().put('ufTope', new Date().toISOString(), 10800); } catch (x) {} }
+/* minutos desde el último aviso; 999 si no hubo en las últimas tres horas */
+function ufHace_() { var t = ''; try { t = CacheService.getScriptCache().get('ufTope'); } catch (e) {} return t ? Math.max(0, (Date.now() - new Date(t)) / 6e4) : 999; }
+/* ¿le toca salir a esta tarea? Con lugar, siempre. En el tope, lo poco que queda es para las consultas: van cada cinco minutos, la pasada larga y las guardias una vez por hora. Cuando vuelve a andar, todo se acerca de a poco */
+function ufToca_(k) {
+  var h = ufHace_(), m = new Date().getMinutes(); if (h >= 180) return true; if (k === 'C') return m % (h < 15 ? 5 : 2) === 0; if (k === 'S') return h < 60 ? m < 10 : m % 30 < 10; return h < 60 ? m >= 20 && m < 35 : true;
+}
 /* al terminar cada tarea, lo que usó */
 function ufSuma_(k) { var n = UFN_, c; if (!n) return; UFN_ = 0; try { c = CacheService.getScriptCache(); c.put('uf' + k, String((+c.get('uf' + k) || 0) + n), 21600); } catch (e) {} }
 /* cada diez minutos pasa a la cuenta de las últimas 24 horas */

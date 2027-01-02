@@ -90,6 +90,7 @@ function cal_() {
   return c;
 }
 function revisarGuardias() {
+  if (!ufToca_('O')) return;
   var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;   // evita que dos ejecuciones a la vez dupliquen eventos
   try { asegurarTareas_(); } catch (e) { console.error(e); }
   try { revisarGuardias_(); } finally { lock.releaseLock(); }
@@ -467,8 +468,8 @@ function tkSlim_(p) {
     lat: +p.geo_lat || null, lng: +p.geo_long || null, sup: +p.total_surface || +p.roofed_surface || null, supCub: +p.roofed_surface || null, supTot: +p.total_surface || null, amb: +p.room_amount || null, st: p.status != null ? p.status : null };
 }
 function sincronizarTokko() {
-  if (ufEnTope_() && new Date().getMinutes() % 30 >= 10) return;
-  var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return; try { ufMuestra_(); } catch (e) { console.warn('Cuenta de la red: ' + e.message); }
+  if (!ufToca_('S')) return;
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return; try { ufMuestra_(); if (ufHace_() < 180) pedir_(base_() + 'tkdatos/anda?mask.fieldPaths=uf'); } catch (e) { console.warn('Cuenta de la red: ' + e.message); if (UFX_) { lock.releaseLock(); return; } }
   try {
     try { sincronizarTokko_(); } catch (e) { console.error(e); }
     try { sincronizarConsultas_(); } catch (e) { console.error(e); }
@@ -773,7 +774,7 @@ function tkZonas_(ix) { var z = {}; ix.p.forEach(function (p) { p.z.forEach(func
    de esta cuenta: si esta ya gastó más de 35 minutos, baja a una vez cada 5 para no dejar sin tiempo a los avisos y los mails. */
 function consultasNuevas() {
   var t0 = Date.now(), c = CacheService.getScriptCache(), ya = new Date(), h = +Utilities.formatDate(ya, ZONA_AR_, 'H'), m = ya.getMinutes(), kg = 'tkGasto' + Utilities.formatDate(ya, ZONA_AR_, 'yyyyMMdd'), gasto = +c.get(kg) || 0, cola = null;
-  if ((h < 7 && m % 10) || (gasto > 22e5 && m % 5)) return;
+  if ((h < 7 && m % 10) || (gasto > 22e5 && m % 5) || !ufToca_('C')) return;
   try {
     var key = c.get('tkClave'); if (!key) { key = String(doc_(pedir_(base_() + 'ajustes/gestion')).tokkoKey || '').trim(); if (!key) return; c.put('tkClave', key, 21600); }
     /* los dos pedidos salen juntos: las consultas nuevas y lo que la plataforma dejó anotado para hacer ya */
@@ -781,6 +782,7 @@ function consultasNuevas() {
     consultasMinuto_(RR[0], key, c, ya);
   } catch (e) { console.warn('Consultas al instante: ' + e.message); }
   finally { c.put(kg, String(gasto + Date.now() - t0 + 200), 21600); }
+  if (UFX_) return ufSuma_('C');
   if (cola) colaHace_(cola);
   try { rbFalta_(); } catch (e) { console.warn('Detalle de consultas: ' + e.message); }
   try { avMinuto_(); } catch (e) { console.warn('Avisos: ' + e.message); }
