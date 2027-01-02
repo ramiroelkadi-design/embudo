@@ -49,6 +49,12 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2027-01-02bmodel', t: 'Los modelos de documentos, revisados y de acuerdo entre sí', items: [
+    ['Se carga una sola vez', 'El plazo, el ajuste, el índice y los honorarios que figuran en la autorización pasan solos a la reserva, la aceptación y el contrato de esa propiedad.'],
+    ['Lo que es opcional no molesta', 'El motivo de la devolución, el inventario o el plazo para devolver el depósito salen solo si se completan.'],
+    ['Opciones nuevas', 'Desistimiento con o sin honorarios, alquiler en efectivo o por transferencia, seguro de caución, saldo en cuotas y firma del cónyuge en la aceptación.'],
+    ['Honorarios en alquileres de Provincia', 'Quedan para completar: los define el asesor en cada caso.'],
+    ['Por Contractia', 'El documento dice que se firma de manera electrónica. En papel sigue diciendo cuántos ejemplares se firman.']] },
     { id: '2027-01-02afichas', t: 'Una ficha por propiedad, y un aviso cuando se vende algo parecido cerca', items: [
     ['La ficha de cada propiedad, lista para compartir', 'En «Para tus redes», cada asesor tiene una por propiedad, con las fotos, los datos y su teléfono. La cambia a su gusto y la comparte.'],
     ['Publicación, historia, carrusel o PDF', 'Hay cinco diseños y cuatro colores. El texto para publicar ya sale escrito, en tres versiones.'],
