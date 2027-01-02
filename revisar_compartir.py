@@ -26,8 +26,15 @@ for x in I:
         if n < mi or n > ma: d('«%s» tiene %d letras: van de %d a %d' % (c, n, mi, ma))
     if not isinstance(x.get('h'), list) or not 2 <= len(x['h']) <= 5 or any('#' in h for h in x['h']): d('«h» lleva de 2 a 5 temas, sin #')
     if x.get('k') in ('noticia', 'zona') and (not str(x.get('u')).startswith('https://') or not x.get('s') or not F.match(str(x.get('n')))): d('falta el medio (s), el link (u) o la fecha de la nota (n)')
+    if x.get('k') == 'noticia':
+        p = x.get('p')
+        if not isinstance(p, dict) or set(p) - {'v', 'a'}: d('falta «p»: qué significa para un propietario, con «v» (vende) y «a» (alquila). Si no le sirve, {}')
+        else:
+            for q, t in p.items():
+                if not 25 <= len(str(t)) <= 170: d('«p.%s» tiene %d letras: van de 25 a 170' % (q, len(str(t))))
+        if x.get('z', '') not in ('cb', 'zn', ''): d('«z» es cb (Ciudad), zn (zona norte o Provincia) o vacío')
     if not nue: continue
-    t = ' '.join(str(x.get(c) or '') for c in ('t', 'c', 'x'))
+    t = ' '.join([str(x.get(c) or '') for c in ('t', 'c', 'x')] + [str(v) for v in (x.get('p') or {}).values()])
     if x.get('f') != hoy: o('es nueva y la fecha no es la de hoy')
     if F.match(str(x.get('n'))) and x['n'] < (datetime.date.today() - datetime.timedelta(days=5 if x.get('k') == 'noticia' else 21)).isoformat(): o('la nota es del %s: ¿sigue siendo novedad?' % x['n'])
     if re.search('[\U0001F300-\U0001FAFF\u2600-\u27BF]', t): d('sin emojis')
