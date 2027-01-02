@@ -147,3 +147,9 @@ rep("En Comparables cargás el usuario y la contraseña de BlueSoft para todos.'
 rep("'En cualquier tasación → Comparables → BlueSoft → «Agregar usuario y contraseña» (o «Editar»).', ","'«Comparables» trae en una sola búsqueda lo vendido en toda la red Coldwell, de BlueSoft, y lo que hoy se publica.', ")
 rep("trae lo publicado en la Red Tokko, la Red Coldwell y Zonaprop, parecido al inmueble y ordenado por cercanía, metros y ambientes.'","trae lo vendido en toda la red Coldwell y lo publicado en la Red Tokko, la Red Coldwell y Zonaprop, ordenado por parecido y cercanía.'")
 rep("'Mercado Libre, Argenprop y BlueSoft siguen un poco más abajo, con «★ Enviar a Juntos».'","'Mercado Libre y Argenprop siguen un poco más abajo, con «★ Enviar a Juntos».'")
+
+# las primeras semanas del año nadie viene atrasado: lo esperado todavía es casi cero
+rep("(ef === 0 ? 'ok' : (real / Math.max(esper, 1) >= 0.85 ? 'ok'","(ef === 0 ? 'ok' : ef < 0.06 && real < esper ? 'ini' : (real / Math.max(esper, 1) >= 0.85 ? 'ok'")
+rep("none: ['muted', null, 'Sin objetivo'] };","none: ['muted', null, 'Sin objetivo'], ini: ['muted', null, 'Arranca el año'] };")
+rep("s.obj && s.status !== 'done' && s.ef > 0 && s.ef < 1 ? el('span', { class: 'gap '","s.obj && s.status !== 'done' && s.status !== 'ini' && s.ef > 0 && s.ef < 1 ? el('span', { class: 'gap '")
+rep("(expFrac(y) > 0 && expFrac(y) < 1 ? ' · a hoy deberían ir en el '","(expFrac(y) >= 0.01 && expFrac(y) < 1 ? ' · a hoy deberían ir en el '")
