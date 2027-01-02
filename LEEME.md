@@ -44,7 +44,7 @@ Lo lee `ideTrae` (el mismo archivo). A los asesores les aparece en «Para tus re
 | `x` | el texto de la publicación, de 150 a 900 letras, sin link ni hashtags |
 | `h` | de 2 a 5 temas para los hashtags, sin `#` y con espacios: «Crédito Hipotecario» |
 | `s`, `u`, `n` | medio, link y fecha de la nota. En los consejos y las preguntas van vacíos |
-| `p` | solo en las `noticia`: qué significa para un propietario. `v`, para quien está vendiendo; `a`, para quien tiene una propiedad en alquiler. Una oración de 25 a 170 letras en cada uno, y solo el que corresponda. Si no le sirve a un propietario, `{}` |
-| `z` | solo en las `noticia`: `cb` si es de la Ciudad, `zn` si es de zona norte o de la Provincia, vacío si vale para todos |
+| `p` | opcional, en las `noticia`: qué significa para un propietario. `v`, para quien está vendiendo; `a`, para quien tiene una propiedad en alquiler. Una oración de 25 a 170 letras en cada uno, y solo el que corresponda. Si no le sirve a un propietario, `{}` |
+| `z` | opcional, en las `noticia`: `cb` si es de la Ciudad, `zn` si es de zona norte o de la Provincia, vacío si vale para todos |
 
-`p` y `z` los usa la plataforma (`notPara`, en `fuentes/88_cerca.js`) para elegir las noticias que entran en los informes a los propietarios y en los mensajes: a cada uno, las de su zona y según si vende o alquila.
+`p` y `z` los usa la plataforma (`notPara`, en `fuentes/88_cerca.js`) para elegir las noticias que entran en los informes a los propietarios y en los mensajes: a cada uno, las de su zona y según si vende o alquila. Sin ellos, usa una línea general según el tema.

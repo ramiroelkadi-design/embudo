@@ -26,9 +26,9 @@ for x in I:
         if n < mi or n > ma: d('«%s» tiene %d letras: van de %d a %d' % (c, n, mi, ma))
     if not isinstance(x.get('h'), list) or not 2 <= len(x['h']) <= 5 or any('#' in h for h in x['h']): d('«h» lleva de 2 a 5 temas, sin #')
     if x.get('k') in ('noticia', 'zona') and (not str(x.get('u')).startswith('https://') or not x.get('s') or not F.match(str(x.get('n')))): d('falta el medio (s), el link (u) o la fecha de la nota (n)')
-    if x.get('k') == 'noticia':
+    if 'p' in x:
         p = x.get('p')
-        if not isinstance(p, dict) or set(p) - {'v', 'a'}: d('falta «p»: qué significa para un propietario, con «v» (vende) y «a» (alquila). Si no le sirve, {}')
+        if not isinstance(p, dict) or set(p) - {'v', 'a'}: d('«p» lleva «v» (vende) y «a» (alquila), o va vacío')
         else:
             for q, t in p.items():
                 if not 25 <= len(str(t)) <= 170: d('«p.%s» tiene %d letras: van de 25 a 170' % (q, len(str(t))))
