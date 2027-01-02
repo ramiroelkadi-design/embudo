@@ -10,7 +10,10 @@
   aseModeStart = (function (o) { return function (db) {
     var r = o.apply(this, arguments), M = window.ASE_MODE; try { if (window.PRUEBA) setTimeout(function () { ceDemo(M.asesorId); }, 1500); else db.collection('cerca').doc(M.asesorId).onSnapshot(function (d) { if (dbEx(d)) cePon(M.asesorId, d.data() || {}); cpRepinta(); }, function () {}); } catch (e) {} return r;
   }; })(aseModeStart);
-  function ceTodas(aid, q, id) { return ((CER[aid] || {})[q] || {})[id] || []; }
+  /* la oficina (Captaciones y la vista previa) las trae todas juntas, la primera vez que hacen falta */
+  var CEO = 0;
+  cpOfi = (function (o) { return function () { if (!CEO && tfDb() && (!window.ASE_MODE || window.ASE_MODE.preview)) { CEO = 1; if (window.PRUEBA) setTimeout(function () { ceDemo('prueba'); }, 1600); else tfDb().collection('cerca').get().then(function (sn) { sn.docs.forEach(function (d) { cePon(d.id, d.data() || {}); }); cpRepinta(); }, function () { CEO = 0; }); } return o.apply(this, arguments); }; })(cpOfi);
+  function ceTodas(aid, q, id) { if (!CER[aid]) cpOfi(); return ((CER[aid] || {})[q] || {})[id] || []; }
   function ceVisto(aid, q, id) { var a = (diaDe(aid).cev || {})[q + id] || '', b = q === 'c' ? infUlt(aid, id) : ''; return a > b ? a : b; }
   /* las primeras semanas cuentan también las del último mes y medio que nunca vio: si no, al principio no habría nada */
   function ceNue(aid, q, id, dias) { var v = ceVisto(aid, q, id), d = dias || (!v && todayStr() <= '2027-01-22' ? 45 : CE_D); return ceTodas(aid, q, id).filter(function (o) { return o.vi > v && haceD(o.vi) <= d; }); }
