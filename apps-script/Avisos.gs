@@ -36,11 +36,12 @@ function pushYa_(L, D) {
 function avMinuto_() {
   var m = avMin_(); if (m < AV_DE_ || m >= AV_A_) return; var P = avPend_(), pr = avPr_();
   if (P.length) {
-    pr.deleteProperty('avPend'); var N = {}, L = [];
+    var D = avDisp_(); pr.deleteProperty('avPend'); var N = {}, L = [];   // primero los teléfonos: si no se pudieron leer, lo pendiente queda
     P.forEach(function (x) { if (x.q !== 'con') { L.push(x); return; } (N[x.a] = N[x.a] || []).push(x); });
-    Object.keys(N).forEach(function (a) { var G = N[a], k = G.reduce(function (s, x) { return s + (x.k || 1); }, 0); L.push(k === 1 ? G[0] : { a: a, q: 'con', g: 'con', u: 'con', ti: k + ' consultas nuevas', tx: G.map(function (x) { return x.d || ''; }).filter(function (x, i, M) { return x && M.indexOf(x) === i; }).slice(0, 4).join(', ') }); }); pushYa_(L);
+    Object.keys(N).forEach(function (a) { var G = N[a], k = G.reduce(function (s, x) { return s + (x.k || 1); }, 0); L.push(k === 1 ? G[0] : { a: a, q: 'con', g: 'con', u: 'con', ti: k + ' consultas nuevas', tx: G.map(function (x) { return x.d || ''; }).filter(function (x, i, M) { return x && M.indexOf(x) === i; }).slice(0, 4).join(', ') }); }); pushYa_(L, D);
   }
-  if (m >= 600 && pr.getProperty('avDia') !== avHoy_()) { pr.setProperty('avDia', avHoy_()); try { desFin_(); } catch (e) { console.warn('Destacados: ' + e.message); } avDiario_(); }
+  /* lo del día sale una sola vez: en el tope de la red espera, que a medias no sirve */
+  if (m >= 600 && pr.getProperty('avDia') !== avHoy_() && (ufHace_() >= 45 || m >= 1200)) { pr.setProperty('avDia', avHoy_()); try { desFin_(); } catch (e) { console.warn('Destacados: ' + e.message); } avDiario_(); }
 }
 /* el día que termina un destacado, un mail a quien los pone: hay que sacarlo en Tokko o seguirlo */
 function desFin_() {

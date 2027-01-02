@@ -10,9 +10,10 @@ var UFN_ = 0, UFV_ = null, UFX_ = '', UF_K_ = ['C', 'S', 'W', 'O'], UF_ = {
 function ufTope_(e) { var m = String(e && e.message || e); if (!/demasiadas veces|too many times/i.test(m)) return; UFX_ = m; try { CacheService.getScriptCache().put('ufTope', new Date().toISOString(), 10800); } catch (x) {} }
 /* minutos desde el último aviso; 999 si no hubo en las últimas tres horas */
 function ufHace_() { var t = ''; try { t = CacheService.getScriptCache().get('ufTope'); } catch (e) {} return t ? Math.max(0, (Date.now() - new Date(t)) / 6e4) : 999; }
-/* ¿le toca salir a esta tarea? Con lugar, siempre. En el tope, lo poco que queda es para las consultas: van cada cinco minutos, la pasada larga y las guardias una vez por hora. Cuando vuelve a andar, todo se acerca de a poco */
+/* ¿le toca salir a esta tarea? Con lugar, siempre. En el tope, lo poco que queda es para las consultas: van cada cinco minutos y la pasada larga una vez por hora.
+   Lo de las guardias y los mails espera a que haya pasado una hora sin avisos: primero manda y después anota que mandó, y si se corta en el medio lo mandaría otra vez. Cuando vuelve a andar, todo se acerca de a poco */
 function ufToca_(k) {
-  var h = ufHace_(), m = new Date().getMinutes(); if (h >= 180) return true; if (k === 'C') return m % (h < 15 ? 5 : 2) === 0; if (k === 'S') return h < 60 ? m < 10 : m % 30 < 10; return h < 60 ? m >= 20 && m < 35 : true;
+  var h = ufHace_(), m = new Date().getMinutes(); if (h >= 180) return true; if (k === 'C') return m % (h < 15 ? 5 : 2) === 0; if (k === 'S') return h < 60 ? m < 10 : m % 30 < 10; return h >= 60;
 }
 /* al terminar cada tarea, lo que usó */
 function ufSuma_(k) { var n = UFN_, c; if (!n) return; UFN_ = 0; try { c = CacheService.getScriptCache(); c.put('uf' + k, String((+c.get('uf' + k) || 0) + n), 21600); } catch (e) {} }
