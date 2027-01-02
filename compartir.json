@@ -1,6 +1,62 @@
 {
- "hecho": "2027-01-01",
+ "hecho": "2027-01-02",
  "ideas": [
+  {
+   "i": "270102-1",
+   "f": "2027-01-02",
+   "k": "noticia",
+   "e": "Créditos",
+   "t": "Hay $250.000 millones más para créditos hipotecarios, a UVA más 7,5% como máximo",
+   "c": "Se repartieron en diciembre entre doce entidades, con fondos de la ANSES.",
+   "x": "En diciembre, doce entidades recibieron $250.000 millones para dar créditos hipotecarios. El programa les da 90 días para prestarlos, con una tasa de hasta 7,5% anual más UVA. La plata sale de un fondo de la ANSES.\n\nEse tope vale solo para los créditos del programa, no para todos los que ofrece un banco. Si estás por pedir uno, preguntá si entra, qué requisitos tiene y cuánto te prestarían según tus ingresos. ¿Estás pensando en comprar con crédito? Contame qué buscás.",
+   "h": [
+    "Crédito Hipotecario",
+    "Créditos UVA",
+    "Comprar Propiedad"
+   ],
+   "s": "Ámbito",
+   "u": "https://www.ambito.com/negocios/mercado-inmobiliario-2027-que-pasara-los-precios-las-propiedades-los-creditos-hipotecarios-y-la-construccion-n6360663",
+   "n": "2027-01-01",
+   "p": {
+    "v": "Puede haber interesados que dependan de un crédito: conviene tener los papeles de la propiedad listos para cuando el banco los pida."
+   },
+   "z": ""
+  },
+  {
+   "i": "270102-2",
+   "f": "2027-01-02",
+   "k": "consejo",
+   "e": "Mudarse",
+   "t": "Antes de mudarte, sacá fotos de los medidores y de cada ambiente vacío",
+   "c": "Son unos minutos y te ahorran discusiones, tanto en la casa que dejás como en la nueva.",
+   "x": "El día de la mudanza, antes de entrar la primera caja, recorré la casa vacía con el celular en la mano. Te digo qué conviene registrar:\n\n• Los números de los medidores de luz, gas y agua, si tiene.\n• El estado de paredes, pisos y aberturas.\n• Las canillas y los artefactos funcionando.\n• Las llaves que te entregan.\n\nHacé lo mismo en la que dejás. Así queda claro cómo estaba todo y es más fácil pasar los servicios de nombre. ¿Tenés una mudanza en mente? Escribime.",
+   "h": [
+    "Mudanza",
+    "Consejos Inmobiliarios",
+    "Casa Nueva"
+   ],
+   "s": "",
+   "u": "",
+   "n": ""
+  },
+  {
+   "i": "270102-3",
+   "f": "2027-01-02",
+   "k": "zona",
+   "e": "Vicente López",
+   "t": "El Palacio Raggio, de casa de veraneo a museo de arte en Vicente López",
+   "c": "Nació a fines del siglo XIX y desde 1983 tiene un museo con arte argentino.",
+   "x": "A fines del siglo XIX, el Palacio Raggio era la casa de veraneo de una familia de origen italiano. Hoy es museo de arte y centro cultural, en Vicente López, cerca del límite con la Ciudad. Tiene una colección de arte argentino de los siglos XX y XXI, y también hay muestras temporarias, conciertos y seminarios.\n\nSi querés conocerlo, confirmá antes con el museo los días y horarios de enero. ¿Te gusta la zona para vivir? Contame qué estás buscando.",
+   "h": [
+    "Vicente López",
+    "Palacio Raggio",
+    "Zona Norte",
+    "Museos"
+   ],
+   "s": "La Nación",
+   "u": "https://www.lanacion.com.ar/propiedades/construccion-y-diseno/vicente-lopez-la-nueva-vida-de-este-palacio-del-siglo-xix-inspirado-en-las-villas-italianas-de-campo-nid28122026/",
+   "n": "2026-12-28"
+  },
   {
    "i": "270101-1",
    "f": "2027-01-01",
