@@ -12,7 +12,8 @@
   }; })(aseModeStart);
   function ceTodas(aid, q, id) { return ((CER[aid] || {})[q] || {})[id] || []; }
   function ceVisto(aid, q, id) { var a = (diaDe(aid).cev || {})[q + id] || '', b = q === 'c' ? infUlt(aid, id) : ''; return a > b ? a : b; }
-  function ceNue(aid, q, id, dias) { var v = ceVisto(aid, q, id); return ceTodas(aid, q, id).filter(function (o) { return o.vi > v && haceD(o.vi) <= (dias || CE_D); }); }
+  /* las primeras semanas cuentan también las del último mes y medio que nunca vio: si no, al principio no habría nada */
+  function ceNue(aid, q, id, dias) { var v = ceVisto(aid, q, id), d = dias || (!v && todayStr() <= '2027-01-22' ? 45 : CE_D); return ceTodas(aid, q, id).filter(function (o) { return o.vi > v && haceD(o.vi) <= d; }); }
   function ceSinContar(aid, tid) { var u = infUlt(aid, tid); return ceTodas(aid, 'c', tid).filter(function (o) { return o.vi > u && haceD(o.vi) <= 30; }); }
   /* de una tasación, a quién se le hizo: lo que dice la oportunidad. Si ya la captó o se dio por perdida, no hace falta avisar */
   function ceOpo(t) { var r = G.prelistings.filter(function (p) { return p.tasId === t.id || (p.tass || []).indexOf(t.id) >= 0; })[0]; return r ? opoDe('prelistings', r.id) || { r: r, src: 'prelistings', id: r.id } : null; }
@@ -26,12 +27,14 @@
   function ceTit(R) { var al = R[0].op === 'a', n = R.length; return n === 1 ? 'Se ' + (al ? 'alquiló' : 'vendió') + ' una parecida a ' : 'Se ' + (al ? 'alquilaron' : 'vendieron') + ' ' + n + ' parecidas a '; }
   /* la venta como comparable, para el informe o la tasación */
   function ceComp(o) { return venItem(o, o.op || 'v'); }
+  /* «hace poco», si fue hace poco: a veces la otra oficina la carga meses después */
+  function ceCu(R) { var d = Math.max.apply(null, R.map(function (o) { return haceD(o.f); })); return d <= 50 ? 'Hace poco se ' : R.length === 1 ? 'En ' + MESES[+String(R[0].f).slice(5, 7) - 1].toLowerCase() + ' se ' : 'En los últimos meses se '; }
   /* para el propietario. bu: en un renglón, para la lista del informe por mensaje */
   function ceTx(R, bu) {
     if (!R.length) return ''; var al = R[0].op === 'a', o = R[0], V = al ? 'alquiló' : 'vendió', por = al ? ' por mes' : ''; function una(x) { return [ceCalle(x) || 'Cerca', ceDe(x, 1)].filter(Boolean).join(': ') + ', en ' + posPl(x.p, x.m) + por + (x.pub && x.pub > x.p * 1.004 ? ' (pedía ' + posPl(x.pub, x.m) + ')' : ''); }
-    if (bu) return ('Hace poco se ' + (R.length === 1 ? V + ' cerca una parecida: ' + una(o).replace(/^Cerca: /, '') : (al ? 'alquilaron' : 'vendieron') + ' cerca ' + R.length + ' parecidas: ' + R.slice(0, 3).map(una).join('; ')) + '.').replace(/\u00a0/g, ' ');
-    if (R.length > 1) return ('Hace poco se ' + (al ? 'alquilaron' : 'vendieron') + ' ' + (R.length === 2 ? 'dos' : R.length === 3 ? 'tres' : R.length) + ' propiedades parecidas a la tuya:\n' + R.slice(0, 4).map(function (x) { return '• ' + una(x) + '.'; }).join('\n')).replace(/\u00a0/g, ' ');
-    return ('Hace poco se ' + V + ' una propiedad parecida a la tuya' + (ceCalle(o) ? ', en ' + ceCalle(o) : ', cerca') + (ceDe(o, 1) ? ': ' + ceDe(o, 1).replace(', ', ' y ') : '') + '. ' + (o.pub && o.pub > o.p * 1.004 ? 'La publicaban a ' + posPl(o.pub, o.m) + por + ' y se cerró en ' + posPl(o.p, o.m) : 'Se cerró en ' + posPl(o.p, o.m) + por + (o.pub ? ', lo mismo que pedían' : '')) + (o.n ? ', en ' + senLapso(o.n) : '') + '.').replace(/\u00a0/g, ' ');
+    if (bu) return (ceCu(R.slice(0, 3)) + (R.length === 1 ? V + ' cerca una parecida: ' + una(o).replace(/^Cerca: /, '') : (al ? 'alquilaron' : 'vendieron') + ' cerca ' + R.length + ' parecidas: ' + R.slice(0, 3).map(una).join('; ')) + '.').replace(/\u00a0/g, ' ');
+    if (R.length > 1) return (ceCu(R.slice(0, 4)) + (al ? 'alquilaron' : 'vendieron') + ' ' + (R.length === 2 ? 'dos' : R.length === 3 ? 'tres' : R.length) + ' propiedades parecidas a la tuya:\n' + R.slice(0, 4).map(function (x) { return '• ' + una(x) + '.'; }).join('\n')).replace(/\u00a0/g, ' ');
+    return (ceCu(R) + V + ' una propiedad parecida a la tuya' + (ceCalle(o) ? ', en ' + ceCalle(o) : ', cerca') + (ceDe(o, 1) ? ': ' + ceDe(o, 1).replace(', ', ' y ') : '') + '. ' + (o.pub && o.pub > o.p * 1.004 ? 'La publicaban a ' + posPl(o.pub, o.m) + por + ' y se cerró en ' + posPl(o.p, o.m) : 'Se cerró en ' + posPl(o.p, o.m) + por + (o.pub ? ', lo mismo que pedían' : '')) + (o.n ? ', en ' + senLapso(o.n) : '') + '.').replace(/\u00a0/g, ' ');
   }
   /* a cuánto equivaldrían en los metros de la de uno */
   function ceEq(R) { var E = R.filter(function (o) { return o.eq; }).map(function (o) { return o.eq; }).sort(function (a, b) { return a - b; }); return E.length ? { lo: E[0], hi: E[E.length - 1], me: cpQ(E, 0.5) } : null; }
