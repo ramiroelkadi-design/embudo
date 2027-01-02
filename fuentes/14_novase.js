@@ -50,8 +50,14 @@
     ['check', 'Se marca con un toque', 'Refuerzo, informes, garantía, escribanía: tocás el círculo y queda listo. La oficina lo ve al momento.'],
     ['send', 'Contarle al cliente', 'El mensaje sale armado con lo que ya está y lo que falta. Vos lo leés y lo mandás.'],
     ['chat', 'Todo con la oficina, ahí mismo', 'Avisás que la aceptaron, que cambió la fecha o que se firmó, y lo demás se anota en la operación.']] };
+  var NOV_FIC = { id: 'fic1', t: 'Nuevo: la ficha de cada propiedad', items: [
+    ['ficha', 'Lista para tus redes', 'Una por propiedad, con las fotos, los datos y tu teléfono. Para Instagram, los estados o un grupo de WhatsApp.'],
+    ['edit', 'A tu gusto', 'Cambiás el diseño, el color, las fotos y los textos. Queda guardada como la dejaste.'],
+    ['redes', 'Publicación, historia o carrusel', 'El texto para publicar ya está escrito. El carrusel también sale en PDF.'],
+    ['vend', 'Y si se vende algo parecido cerca', 'Te avisa, con el mensaje para el propietario escrito. También sirve para las que tasaste.']] };
   function novAse() {
     var M = window.ASE_MODE, F = document.activeElement; if (!M || M.preview || !aseLive() || document.querySelector('dialog[open]') || !gOpen || gOpen.tab !== 'resumen' || (F && /^(INPUT|TEXTAREA|SELECT)$/.test(F.tagName))) return; /* a quien ya está en otra cosa no se lo interrumpe: se muestra la próxima vez */ if (lsGet('juntos-novase') !== NOV_ASE.id) { lsSet('juntos-novase', NOV_ASE.id); novMira(NOV_ASE); return; }
+    if (lsGet('juntos-novfic') !== NOV_FIC.id && (M.portal && M.portal.cap || []).some(function (p) { return p.estado !== 'baja' && p.tid && p.foto; })) { lsSet('juntos-novfic', NOV_FIC.id); novMira(NOV_FIC, 'Ver las mías', diaIr('red')); return; }
     if (lsGet('juntos-novope') !== NOV_OPE.id && G.reservas.some(oprViva)) { lsSet('juntos-novope', NOV_OPE.id); novMira(NOV_OPE, 'Verlas', diaIr('ops')); return; }
     if (lsGet('juntos-novbus') !== NOV_BUS.id) { lsSet('juntos-novbus', NOV_BUS.id); novMira(NOV_BUS, 'Probarlo', diaIr('bus')); return; }
     if (lsGet('juntos-novcap') !== NOV_CAP.id && (M.portal && M.portal.cap || []).some(function (p) { return p.estado !== 'baja'; })) { lsSet('juntos-novcap', NOV_CAP.id); novMira(NOV_CAP, 'Verlas', diaIr('cap')); return; }

@@ -84,7 +84,7 @@
   function ideBien(j) {
     var hoy = todayStr(), V = {}; function tx(v, m) { return String(v || '').replace(/[ \t]+/g, ' ').trim().slice(0, m); } function fe(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || '') && v <= hoy ? v : ''; }
     return (j && Array.isArray(j.ideas) ? j.ideas : []).slice(0, 80).map(function (d) {
-      if (!d || !/^[\w-]{3,24}$/.test(d.i || '') || V[d.i] || !IDE_K[d.k] || !fe(d.f)) return null; var x = { i: d.i, f: d.f, k: d.k, e: tx(d.e, 28), t: tx(d.t, 120), c: tx(d.c, 200), x: tx(d.x, 1400), h: (Array.isArray(d.h) ? d.h : []).map(function (h) { return tx(h, 30); }).filter(Boolean).slice(0, 6), s: tx(d.s, 40), u: /^https:\/\/[^\s"'<>]+$/.test(d.u || '') ? d.u : '', n: fe(d.n) || d.f };
+      if (!d || !/^[\w-]{3,24}$/.test(d.i || '') || V[d.i] || !IDE_K[d.k] || !fe(d.f)) return null; var x = { i: d.i, f: d.f, k: d.k, e: tx(d.e, 28), t: tx(d.t, 120), c: tx(d.c, 200), x: tx(d.x, 1400), h: (Array.isArray(d.h) ? d.h : []).map(function (h) { return tx(h, 30); }).filter(Boolean).slice(0, 6), s: tx(d.s, 40), u: /^https:\/\/[^\s"'<>]+$/.test(d.u || '') ? d.u : '', n: fe(d.n) || d.f }; if (d.p && typeof d.p === 'object') { x.p = {}; ['v', 'a'].forEach(function (q) { var t = tx(d.p[q], 190); if (t) x.p[q] = t; }); } if (/^(cb|zn)$/.test(d.z)) x.z = d.z;
       if (x.t.length < 12 || x.x.length < 60 || (/^(noticia|zona)$/.test(x.k) && (!x.u || !x.s))) return null; V[x.i] = 1; return x;
     }).filter(Boolean).sort(function (a, b) { return a.f < b.f ? 1 : a.f > b.f ? -1 : 0; });
   }

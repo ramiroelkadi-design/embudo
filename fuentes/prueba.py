@@ -49,6 +49,13 @@ rep("  { id: 'adm-resp', a: 'adm', tema: 'General',","""  { id: 'adm-pru', a: 'a
   { id: 'adm-resp', a: 'adm', tema: 'General',""")
 rep("'adm-mer', 'adm-nov', 'adm-resp'] };","'adm-mer', 'adm-pru', 'adm-nov', 'adm-resp'] };")
 rep("var NOVEDADES = [","""var NOVEDADES = [
+    { id: '2027-01-02afichas', t: 'Una ficha por propiedad, y un aviso cuando se vende algo parecido cerca', items: [
+    ['La ficha de cada propiedad, lista para compartir', 'En «Para tus redes», cada asesor tiene una por propiedad, con las fotos, los datos y su teléfono. La cambia a su gusto y la comparte.'],
+    ['Publicación, historia, carrusel o PDF', 'Hay cinco diseños y cuatro colores. El texto para publicar ya sale escrito, en tres versiones.'],
+    ['También de cero', 'Para algo que todavía no está en Tokko: se cargan los datos y las fotos, y queda con las demás.'],
+    ['Se vendió una parecida cerca', 'Cuando otra oficina de la red cierra algo parecido a una captación o a una tasación, al asesor le aparece en Inicio, con el mensaje para el dueño ya escrito.'],
+    ['Ventas y noticias, en los informes', 'El mensaje, el flyer y el PDF del propietario pueden llevar lo que se vendió cerca y una noticia que le sirva. El informe de la tasación también suma noticias.'],
+    ['Las de la oficina', 'En ⋯ → «Placas para redes» están las mismas fichas, con los datos de la oficina.']] },
     { id: '2027-01-01bvend', t: 'Lo que se vendió en toda la red Coldwell, adentro de las tasaciones', items: [
     ['Una sola búsqueda', '«Buscar comparables» trae lo vendido en la red y lo que hoy se publica. Ya no hace falta entrar a BlueSoft.'],
     ['Las que más sirven, de un toque', 'Propone una selección ya hecha: primero las vendidas y después las publicadas hace poco. Con «Sumarlas» quedan elegidas.'],
