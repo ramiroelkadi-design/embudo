@@ -154,3 +154,4 @@ rep("(ef === 0 ? 'ok' : (real / Math.max(esper, 1) >= 0.85 ? 'ok'","(ef === 0 ? 
 rep("none: ['muted', null, 'Sin objetivo'] };","none: ['muted', null, 'Sin objetivo'], ini: ['muted', null, 'Arranca el año'] };")
 rep("s.obj && s.status !== 'done' && s.ef > 0 && s.ef < 1 ? el('span', { class: 'gap '","s.obj && s.status !== 'done' && s.status !== 'ini' && s.ef > 0 && s.ef < 1 ? el('span', { class: 'gap '")
 rep("(expFrac(y) > 0 && expFrac(y) < 1 ? ' · a hoy deberían ir en el '","(expFrac(y) >= 0.01 && expFrac(y) < 1 ? ' · a hoy deberían ir en el '")
+rep("Usan la base de vendidos y publicadas de la oficina, y podés sumar comparables de portales, links o PDF. El informe sale con tus datos.","Buscan lo que se vendió en toda la red Coldwell y lo que hoy se publica cerca, y podés sumar links o PDF. El informe sale con tus datos.")

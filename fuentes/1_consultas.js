@@ -158,8 +158,9 @@
   function consCuenta(rows, a, b) { var d = isoDia(a), h = b ? isoDia(b) : '9'; return rows.reduce(function (s, r) { return s + r.fs.filter(function (f) { return f >= d && f < h; }).length; }, 0); }
   function capPorTid(tid) { return gGet('captaciones', 'tk' + tid) || ((window.ASE_MODE && window.ASE_MODE.portal && window.ASE_MODE.portal.cap) || []).filter(function (c) { return +c.tid === +tid; })[0] || null; }
   /* la dirección como se lee: sin espacios de más, sin «N°», sin el 0 ni el «S/N» que deja Tokko y sin palabras todas en mayúscula */
+  function dirPala(w, M) { return /^(DE|DEL|LA|LAS|LOS|EL|AL)$/.test(w) || M && w === 'Y' ? w.toLowerCase() : M && /^[A-ZÁÉÍÓÚÜÑ]{2,3}\.?$/.test(w) && !/^(PB|PH|UF|CP|KM|MZ|[IVXLCDM]+)$/.test(w) ? w.charAt(0) + w.slice(1).toLowerCase() : w; }
   function dirLimpia(d) {
-    d = String(d || '').replace(/\s+/g, ' ').replace(/\s*([,;])\s*/g, '$1 ').replace(/\s+n(?:ro)?[°º.]\s*(?=al\s+\d|\d)/i, ' ').replace(/(?:\s+(?:s\/n|0+))+(?=\s*(?:$|,|·|\sPiso\s))/gi, '')
+    d = String(d || ''); var M = /[A-ZÁÉÍÓÚÜÑ]{4,}/.test(d) || !/[a-záéíóúüñ]/.test(d); d = d.split(' ').map(function (w) { return dirPala(w, M); }).join(' ').replace(/\s+/g, ' ').replace(/\s*([,;])\s*/g, '$1 ').replace(/\s+n(?:ro)?[°º.]\s*(?=al\s+\d|\d)/i, ' ').replace(/(?:\s+(?:s\/n|0+))+(?=\s*(?:$|,|·|\sPiso\s))/gi, '')
       .replace(/[A-ZÁÉÍÓÚÜÑ]{4,}/g, function (w) { return /^[IVXLCDM]+$/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase(); }).replace(/[\s,;]+$/, '').trim();
     return d.charAt(0).toUpperCase() + d.slice(1);
   }
@@ -168,6 +169,7 @@
     d = dirLimpia(d).split(/\s+Piso\s|\s·\s/i)[0].trim(); var c = d.split(', ')[0], al = /^(.*?)\s+al\s+(\d{1,5})\b/i.exec(c), tal = d.split(', ').slice(0, 2).join(', ');
     function cien(n) { return n >= 100 ? Math.floor(n / 100) * 100 : 0; }
     if (al) return al[1] + ' al ' + (cien(+al[2]) || al[2]); if (/\b(ruta|km|lote|barrio|[aá]rea|uf|manzana|mz|parcela|country|chacra)\b/i.test(c) || /^calle\s+\d+$/i.test(c)) return tal;
+    var an = /^(.*\bde\s+1[89]\d\d)(?:\s+(\d{2,5}))?\b/i.exec(c); if (an) return an[1] + (cien(+an[2] || 0) ? ' al ' + cien(+an[2]) : '');   /* «11 de Septiembre de 1888»: el año es parte del nombre */
     var m = /^(.*?[a-záéíóúüñ.)]\s+)(\d{2,5})\b/i.exec(c); return !m ? tal : cien(+m[2]) ? m[1].trim() + ' al ' + cien(+m[2]) : m[1].trim();
   }
   function dirCorta(d) { return dirLimpia(d).replace(/\s+Piso\s+/i, ' · Piso ').replace(/\s+Departamento\s+/i, ' ').trim(); }
