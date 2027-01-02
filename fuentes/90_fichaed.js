@@ -6,6 +6,9 @@
   function fiVivo() { return !window.ASE_MODE || aseLive(); }
   /* quién firma: el asesor o, en la oficina, la oficina con su teléfono */
   function fiQuien(a) { var q = piQuien(a), m = q.of && !q.t && /tel\.?\s*:?\s*(\d[\d\s-]{6,}\d)/i.exec(acmConf().oficina || ''); if (m) q.t = m[1]; return q; }
+  /* la ficha completa, de la copia que deja la tarea de Tokko. En la oficina, si falta, se pide a Tokko */
+  var FI_J = {};
+  function fiTk(tid) { if (window.ASE_MODE || window.PRUEBA || !tfDb()) return fichaTk(tid); return FI_J[tid] || (FI_J[tid] = tfDb().collection('tkfichas').doc(String(tid)).get().then(function (d) { var j = dbEx(d) ? tkJson((d.data() || {}).j) : null; if (!j || !j.id) throw new Error('sin copia'); return j; }).catch(function () { delete FI_J[tid]; return fichaTk(tid); })); }
   function fiNom(D, n) { return 'Ficha ' + (D.lu || D.ti) + (n ? ' ' + n : ''); }
   /* achica la foto y la guarda. Si no se puede guardar (vista previa, sin conexión), vale mientras la página esté abierta */
   async function fiSube(aid, k, file) {
@@ -81,7 +84,7 @@
     showModal(man ? 'Ficha para redes' : 'Ficha de ' + dirCorta(p.dir || p.titulo || ''), el('div', { class: 'rd-w fch-w' }, pv, el('div', { class: 'field rd-ct' }, preg('Diseño', ce), preg('Formato', cf), preg('Color', cc), preg('Foto de portada', cp), nm, fo, dt, el('div', { class: 'field' }, el('div', { class: 'rd-tx' }, el('span', { text: 'Texto para la publicación' }), otra), tx, li), aid || man ? el('p', { class: 'sm', text: 'Queda guardada como la dejes.' + (movil && B.url ? ' En una historia, sumale el sticker de link con la dirección del aviso.' : '') }) : null, est)), []).then(function () { dentro = false; v = -1; vm = -1; clearTimeout(T); clearTimeout(Tm); d.classList.remove('wide', 'rd-d', 'fch-dl'); if (o.volver) o.volver(); });
     d.classList.add('wide', 'rd-d', 'fch-dl'); pv.append(el('div', { class: 'rd-c f45 rd-es' })); todo(); if (x.tx) tocoTx = true; if (movil) try { document.activeElement.blur(); } catch (e) {}
     /* la ficha completa de Tokko trae los dormitorios, las comodidades y todas las fotos */
-    if (p && p.tid) fichaTk(p.tid).then(function (j) { if (!dentro) return; B = fiDatos(p, j, man); D = fiArma(B, x); fotos(); textos(); pinta(); }, function (e) { console.warn('Ficha completa', e && e.message); });
+    if (p && p.tid) fiTk(p.tid).then(function (j) { if (!dentro) return; B = fiDatos(p, j, man); D = fiArma(B, x); fotos(); textos(); pinta(); }, function (e) { console.warn('Ficha completa', e && e.message); });
   }
 
   /* ----- una ficha de cero: para algo que todavía no está en Tokko ----- */
@@ -110,7 +113,7 @@
       var x = fiX(aid, z.k), D = fiArma(z.B, x), us = redUsa('f:' + z.k), b = el('button', { type: 'button', class: 'rd-1', 'aria-label': 'Ficha de ' + (D.lu || D.ti), onclick: function () { fiAbre(aid, z.p, { k: z.k, volver: volver }); } }, el('span', { class: 'rd-m' }), el('b', { text: z.p ? dirCorta(z.p.dir || z.p.titulo || '') : D.lu || D.ti }), el('span', { class: 'sm', text: us ? 'La compartiste el ' + dmy(us).slice(0, 5) : D.ca && !/^En /.test(D.ca) ? D.ca : D.pz })), m = b.firstChild;
       var nv = 0; function dib(E) { var n = ++nv; return fiDibuja(E, q, '45', 0.4).then(function (c) { if (n === nv) m.replaceChildren(c); }, function (e) { console.error(e); }); } function cla(E) { return JSON.stringify([E.ti, E.K, E.pz, E.an, E.F.slice(0, 3)]); }
       /* primero con lo que ya está; si la ficha completa de Tokko suma algo (dormitorios, un jardín), se dibuja de nuevo */
-      function va() { dib(D); if (z.p) fichaTk(z.p.tid).then(function (j) { var E = fiArma(fiDatos(z.p, j), fiX(aid, z.k)); if (cla(E) !== cla(D)) { D = E; dib(E); } }, function () {}); } if (window.IntersectionObserver) { var io = new IntersectionObserver(function (E) { if (E.some(function (e) { return e.isIntersecting; })) { io.disconnect(); setTimeout(va, 40 * i); } }, { rootMargin: '300px' }); io.observe(b); } else va(); return b;
+      function va() { dib(D); if (z.p) fiTk(z.p.tid).then(function (j) { var E = fiArma(fiDatos(z.p, j), fiX(aid, z.k)); if (cla(E) !== cla(D)) { D = E; dib(E); } }, function () {}); } if (window.IntersectionObserver) { var io = new IntersectionObserver(function (E) { if (E.some(function (e) { return e.isIntersecting; })) { io.disconnect(); setTimeout(va, 40 * i); } }, { rootMargin: '300px' }); io.observe(b); } else va(); return b;
     }
     function pinta() { g.replaceChildren.apply(g, L.slice(0, FI_VER).map(mini)); var v = s.querySelector('.fch-v'); if (v) v.remove(); if (L.length > FI_VER) s.append(el('button', { type: 'button', class: 'linkbtn fch-v', text: 'Ver las ' + L.length, onclick: function () { FI_VER = 200; pinta(); } })); } pinta(); return s;
   }
