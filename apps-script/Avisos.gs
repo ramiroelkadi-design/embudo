@@ -24,7 +24,7 @@ function pushYa_(L, D) {
     if (d.a !== x.a || d.no[x.q]) return; var s; try { s = typeof d.s === 'string' ? JSON.parse(d.s) : d.s; if (!/^https:\/\//.test(s.endpoint)) return; R.push(pushPedido_(s, JSON.stringify({ t: x.ti, b: x.tx || '', u: x.u || '', g: x.g || x.q || '' }), { ttl: 43200, tema: x.g || '' })); Q.push([d, x]); } catch (e) { malos.push(d.i); }
   }); });
   var n = 0; for (var i = 0; i < R.length; i += 25) {
-    var S; try { S = UrlFetchApp.fetchAll(R.slice(i, i + 25)); } catch (e) { console.warn('Avisos: ' + e.message); Q.slice(i, i + 25).forEach(function (q) { falta.push(q[1]); }); continue; }
+    var S; try { S = UF_.fetchAll(R.slice(i, i + 25)); } catch (e) { console.warn('Avisos: ' + e.message); Q.slice(i, i + 25).forEach(function (q) { falta.push(q[1]); }); continue; }
     S.forEach(function (r, k) { var c = r.getResponseCode(), q = Q[i + k]; if (c < 300) n++; else if (c === 404 || c === 410 || c === 403) malos.push(q[0].i); else if (c === 429 || c >= 500) falta.push(q[1]); else console.warn('Aviso rechazado: ' + c + ' ' + r.getContentText().slice(0, 120)); });
   }
   /* el teléfono que ya no los recibe (se desinstaló o cambió) se saca de la lista */

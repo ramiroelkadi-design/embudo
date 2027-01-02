@@ -45,7 +45,7 @@ function rbPide_(u, o) {
     var nues = url.indexOf(TKW + '/') === 0, C = rbCk_(), h = Object.assign({}, nues ? { Referer: TKW + '/properties/', Cookie: Object.keys(C).map(function (k) { return k + '=' + C[k]; }).join('; ') } : {}, o.headers || {});
     if (nues && o.ajax !== false) { h['X-Requested-With'] = 'XMLHttpRequest'; if (C.csrftoken) h['X-CSRFToken'] = C.csrftoken; }
     var q = { method: met, headers: h, followRedirects: false, muteHttpExceptions: true }; if (pl != null) q.payload = pl; if (pl != null && ct) q.contentType = ct;
-    try { r = UrlFetchApp.fetch(url, q); } catch (e) { throw rbErr_('Tokko no contesta (sin conexión).', 'red'); }
+    try { r = UF_.fetch(url, q); } catch (e) { throw rbErr_('Tokko no contesta (sin conexión).', 'red'); }
     if (nues) rbTomaCk_(r); c = r.getResponseCode(); var H = r.getAllHeaders(); L = H.Location || H.location || '';
     if (c >= 300 && c < 400 && L) { url = /^https?:/.test(L) ? L.replace(/^http:/, 'https:') : TKW + (L.charAt(0) === '/' ? '' : '/') + L; if (o.quieto) return { cod: c, url: url, r: r }; met = 'get'; pl = null; ct = null; continue; } break;
   } return { cod: c, url: url, r: r };
@@ -206,7 +206,7 @@ function rbClave_() { var c = CacheService.getScriptCache(), k = c.get('tkClave'
 /* la ficha como la entrega la conexión de Tokko: por número solo las disponibles; las demás, por el buscador */
 function rbFicha_(tid) {
   var key = rbClave_(), T = []; for (var i = 1; i <= 40; i++) T.push(i);
-  var r = UrlFetchApp.fetch(TKW + '/api/v1/property/' + (+tid) + '/?format=json&lang=es_ar&key=' + encodeURIComponent(key), { muteHttpExceptions: true }); if (r.getResponseCode() === 200) return JSON.parse(r.getContentText());
+  var r = UF_.fetch(TKW + '/api/v1/property/' + (+tid) + '/?format=json&lang=es_ar&key=' + encodeURIComponent(key), { muteHttpExceptions: true }); if (r.getResponseCode() === 200) return JSON.parse(r.getContentText());
   var d = tkGet_(key, 'property/search/?limit=2&data=' + encodeURIComponent(JSON.stringify({ with_custom_tags: [], current_localization_id: 0, current_localization_type: 'country', price_from: 0, price_to: 999999999999, operation_types: [1, 2, 3], property_types: T, currency: 'ANY', filters: [['id', '=', +tid]], only_available: false, append_available: 'checked' })));
   var j = (d.objects || []).filter(function (x) { return +x.id === +tid; })[0]; if (!j) throw rbErr_('Tokko no entrega esa propiedad: puede estar borrada o tener apagado «Publicar» en su ficha.'); return j;
 }

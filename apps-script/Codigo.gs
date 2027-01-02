@@ -27,7 +27,7 @@ function instalar() {
 function base_() { return 'https://firestore.googleapis.com/v1/projects/' + PROJECT_ID + '/databases/(default)/documents/'; }
 function pedir_(url, opt) {
   opt = opt || {}; opt.headers = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }; opt.muteHttpExceptions = true; opt.contentType = 'application/json';
-  var r = UrlFetchApp.fetch(url, opt); if (r.getResponseCode() >= 300) throw new Error(r.getContentText());
+  var r = UF_.fetch(url, opt); if (r.getResponseCode() >= 300) throw new Error(r.getContentText());
   return JSON.parse(r.getContentText() || '{}');
 }
 function valor_(v) { if (!v) return null; if ('arrayValue' in v) return (v.arrayValue.values || []).map(valor_); if ('mapValue' in v) { var o = {}; Object.keys(v.mapValue.fields || {}).forEach(function (k) { o[k] = valor_(v.mapValue.fields[k]); }); return o; } if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return +v.integerValue; if ('doubleValue' in v) return v.doubleValue; if ('booleanValue' in v) return v.booleanValue; return null; }
@@ -97,6 +97,7 @@ function revisarGuardias() {
   try { opiNuevas_(); } catch (e) { console.error(e); }
   try { mercado_(); } catch (e) { console.error(e); }
   try { legRepaso_(); } catch (e) { console.error(e); }
+  ufSuma_('O');
 }
 /* Las tareas programadas nuevas se crean solas: cuando se publica una versión con una tarea nueva,
    la próxima revisión de 15 minutos la agrega (no hace falta ejecutar nada a mano). */
@@ -378,6 +379,7 @@ function respaldoDiario() {
   var hoy = Utilities.formatDate(new Date(), 'America/Argentina/Buenos_Aires', 'yyyy-MM-dd');
   try { respaldoDiario_(); }
   catch (e) { console.error(e); try { marcar_('respaldo', { error: String(e && e.message || e).slice(0, 300), errorFecha: hoy }, 'ajustes'); } catch (x) { console.error(x); } throw e; }
+  finally { ufSuma_('O'); }
 }
 /* si el respaldo de anoche no quedó registrado, se vuelve a intentar (desde revisarGuardias), hasta tres veces en el día.
    A partir de las 6: el cupo diario de lecturas de la base se renueva a las 5, así que antes podría fallar otra vez por lo mismo. */
@@ -484,6 +486,7 @@ function sincronizarTokko() {
   if (Date.now() - t0 < 120000) try { brPasada_(); } catch (e) { console.error(e); }   // los números de cada barrio, unas zonas por día
   try { brTrae_(); } catch (e) { console.error(e); }
   if (Date.now() - t0 < 180000) try { bluPasada_(); } catch (e) { console.error(e); }   // los valores de cierre de la red, de BlueSoft, si la oficina lo conectó
+  ufSuma_('S'); try { ufCuenta_(); } catch (e) { console.warn('Cuenta de la red: ' + e.message); }
 }
 function sincronizarTokko_() {
   var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim();
@@ -492,7 +495,7 @@ function sincronizarTokko_() {
   /* entre una página y otra, Tokko puede repetir una propiedad y saltearse otra: se juntan sin repetir y, si falta alguna, se piden de nuevo con páginas de otro tamaño */
   [50, 47].some(function (lim) {
     for (var g = 0, off = 0; g < 80; g++) {
-      var r = UrlFetchApp.fetch('https://www.tokkobroker.com/api/v1/property/?format=json&lang=es_ar&key=' + encodeURIComponent(key) + '&limit=' + lim + '&offset=' + off, { muteHttpExceptions: true });
+      var r = UF_.fetch('https://www.tokkobroker.com/api/v1/property/?format=json&lang=es_ar&key=' + encodeURIComponent(key) + '&limit=' + lim + '&offset=' + off, { muteHttpExceptions: true });
       if (r.getResponseCode() >= 300) throw new Error('Tokko respondió ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
       var d = JSON.parse(r.getContentText()), objs = d.objects || d.results || [];
       if (d.meta && d.meta.total_count != null) total = +d.meta.total_count;
@@ -611,7 +614,7 @@ var ZONA_AR_ = 'America/Argentina/Buenos_Aires';
 function tkGet_(key, ruta) {
   var url = 'https://www.tokkobroker.com/api/v1/' + ruta + (ruta.indexOf('?') < 0 ? '?' : '&') + 'format=json&lang=es_ar&key=' + encodeURIComponent(key);
   for (var i = 0; i < 3; i++) {
-    var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true }), c = r.getResponseCode();
+    var r = UF_.fetch(url, { muteHttpExceptions: true }), c = r.getResponseCode();
     if (c < 300) return JSON.parse(r.getContentText());
     if (c === 401 || c === 403) break;
     Utilities.sleep(1200 * (i + 1));
@@ -773,13 +776,14 @@ function consultasNuevas() {
   try {
     var key = c.get('tkClave'); if (!key) { key = String(doc_(pedir_(base_() + 'ajustes/gestion')).tokkoKey || '').trim(); if (!key) return; c.put('tkClave', key, 21600); }
     /* los dos pedidos salen juntos: las consultas nuevas y lo que la plataforma dejó anotado para hacer ya */
-    var RR = UrlFetchApp.fetchAll([{ url: 'https://www.tokkobroker.com/api/v1/contact/?order_by=-deleted_at&limit=20&format=json&lang=es_ar&key=' + encodeURIComponent(key), muteHttpExceptions: true }, colaPedido_()]); cola = RR[1];
+    var RR = UF_.fetchAll([{ url: 'https://www.tokkobroker.com/api/v1/contact/?order_by=-deleted_at&limit=20&format=json&lang=es_ar&key=' + encodeURIComponent(key), muteHttpExceptions: true }, colaPedido_()]); cola = RR[1];
     consultasMinuto_(RR[0], key, c, ya);
   } catch (e) { console.warn('Consultas al instante: ' + e.message); }
   finally { c.put(kg, String(gasto + Date.now() - t0 + 200), 21600); }
   if (cola) colaHace_(cola);
   try { rbFalta_(); } catch (e) { console.warn('Detalle de consultas: ' + e.message); }
   try { avMinuto_(); } catch (e) { console.warn('Avisos: ' + e.message); }
+  ufSuma_('C');
 }
 function consultasMinuto_(r, key, c, ya) {
   var cod = r.getResponseCode(); if (cod >= 300) { if (cod === 401 || cod === 403) c.remove('tkClave'); return; }
@@ -835,7 +839,7 @@ function releerConsultas() { try { pedir_(base_() + 'tkdatos/sync', { method: 'd
 function buscarEnTokko() {
   var texto = 'italia 461';
   var conf = doc_(pedir_(base_() + 'ajustes/gestion')), key = String(conf.tokkoKey || '').trim(), off = 0, hall = [];
-  for (var g = 0; g < 80; g++) { var d = JSON.parse(UrlFetchApp.fetch('https://www.tokkobroker.com/api/v1/property/?format=json&lang=es_ar&key=' + encodeURIComponent(key) + '&limit=50&offset=' + off).getContentText()), o = d.objects || []; o.forEach(function (p) { var s = tkSlim_(p); if (normTxt_(s.dir + ' ' + s.titulo).indexOf(texto) >= 0) hall.push(s.tid + ' · ' + s.dir + ' · ' + s.prod + ' · ' + JSON.stringify(s.ops)); }); off += o.length; if (!o.length || !(d.meta && d.meta.next)) break; }
+  for (var g = 0; g < 80; g++) { var d = JSON.parse(UF_.fetch('https://www.tokkobroker.com/api/v1/property/?format=json&lang=es_ar&key=' + encodeURIComponent(key) + '&limit=50&offset=' + off).getContentText()), o = d.objects || []; o.forEach(function (p) { var s = tkSlim_(p); if (normTxt_(s.dir + ' ' + s.titulo).indexOf(texto) >= 0) hall.push(s.tid + ' · ' + s.dir + ' · ' + s.prod + ' · ' + JSON.stringify(s.ops)); }); off += o.length; if (!o.length || !(d.meta && d.meta.next)) break; }
   console.log(off + ' propiedades revisadas. ' + (hall.length ? 'Encontradas: ' + hall.join(' | ') : 'No aparece "' + texto + '".'));
 }
 

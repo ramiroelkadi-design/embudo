@@ -33,13 +33,13 @@ function merLee_(xml, f) {
 }
 function merNoticias_() {
   var D = merDoc_(), antes = merJson_(D.not, []), V = {}, N = []; MER_RSS_.forEach(function (f) {
-    try { var r = UrlFetchApp.fetch(f.u, { muteHttpExceptions: true, followRedirects: true, headers: { Accept: 'application/rss+xml, application/xml' } }); if (r.getResponseCode() !== 200) throw new Error('respondió ' + r.getResponseCode()); N = N.concat(merLee_(r.getContentText('UTF-8'), f)); } catch (e) { console.warn(f.s + ': ' + e.message); }
+    try { var r = UF_.fetch(f.u, { muteHttpExceptions: true, followRedirects: true, headers: { Accept: 'application/rss+xml, application/xml' } }); if (r.getResponseCode() !== 200) throw new Error('respondió ' + r.getResponseCode()); N = N.concat(merLee_(r.getContentText('UTF-8'), f)); } catch (e) { console.warn(f.s + ': ' + e.message); }
   });
   /* lo nuevo pisa a lo guardado (a veces corrigen el título); lo de más de 45 días se va */
   var viejo = merHoy_(new Date(Date.now() - 45 * 864e5)), L = N.concat(Array.isArray(antes) ? antes : []).filter(function (n) { if (!n || !n.i || V[n.i] || V[n.t] || n.f < viejo) return false; V[n.i] = V[n.t] = 1; return true; }).sort(function (a, b) { return a.f < b.f ? 1 : a.f > b.f ? -1 : 0; }).slice(0, 60);
   var j = JSON.stringify(L); if (N.length && j !== D.not) marcar_('mercado', { not: j, t: new Date().toISOString() }, 'tasbase'); return L.length;
 }
-function merApi_(r) { try { var x = UrlFetchApp.fetch('https://api.argentinadatos.com/v1/' + r, { muteHttpExceptions: true }); return x.getResponseCode() === 200 ? JSON.parse(x.getContentText('UTF-8')) : null; } catch (e) { return null; } }
+function merApi_(r) { try { var x = UF_.fetch('https://api.argentinadatos.com/v1/' + r, { muteHttpExceptions: true }); return x.getResponseCode() === 200 ? JSON.parse(x.getContentText('UTF-8')) : null; } catch (e) { return null; } }
 /* se arma con la misma función que usa la página (Comun.gs). Si una parte no responde, queda la anterior */
 function merIndica_() {
   var a = merJson_(merDoc_().ind, {}), x = comun_({ asesores: [], captaciones: [] }, {}).merIndArma(merApi_('cotizaciones/dolares/oficial'), merApi_('finanzas/creditos/hipotecariosUva'), merApi_('finanzas/indices/inflacion'), merApi_('finanzas/indices/inflacionInteranual'), merApi_('finanzas/indices/riesgo-pais')), n = 0;
@@ -47,7 +47,7 @@ function merIndica_() {
 }
 /* el dólar mayorista del día, a la venta: con ese se cuentan las operaciones en pesos hasta que Coldwell pasa la definitiva (70_cotizacion.js). Si dolarapi no responde, el último de estos días */
 function merMay_() {
-  try { var r = UrlFetchApp.fetch('https://dolarapi.com/v1/dolares/mayorista', { muteHttpExceptions: true }), x = r.getResponseCode() === 200 ? JSON.parse(r.getContentText('UTF-8')) : null; if (x && +x.venta > 0) return { v: +x.venta, f: merHoy_(new Date(x.fechaActualizacion || Date.now())) }; } catch (e) { console.warn('dolarapi: ' + e.message); }
+  try { var r = UF_.fetch('https://dolarapi.com/v1/dolares/mayorista', { muteHttpExceptions: true }), x = r.getResponseCode() === 200 ? JSON.parse(r.getContentText('UTF-8')) : null; if (x && +x.venta > 0) return { v: +x.venta, f: merHoy_(new Date(x.fechaActualizacion || Date.now())) }; } catch (e) { console.warn('dolarapi: ' + e.message); }
   for (var i = 0; i < 7; i++) { var d = merHoy_(new Date(Date.now() - i * 864e5)), y = merApi_('cotizaciones/dolares/mayorista/' + d.replace(/-/g, '/')); if (y && +y.venta > 0) return { v: +y.venta, f: d }; } return null;
 }
 function merMayor_() { var x = merMay_(); if (!x) return false; x.t = new Date().toISOString(); marcar_('mercado', { may: JSON.stringify(x) }, 'tasbase'); return true; }

@@ -6,7 +6,7 @@
 var BUS_ = { mis: [[]], cb: [[99]], red: [[3], ['network_share__in', 'op', [50, 30]]], zp: [['outer-4']] };   /* las nuestras, Red Coldwell, Red Tokko y Zonaprop */
 function doGet(e) {
   var r; try { r = busResponde_(String(((e || {}).parameter || {}).b || '')); } catch (x) { console.warn('Buscador: ' + x.message); r = { e: x.cod === 'sesion' ? 'cuenta' : 'red', m: x.cod ? x.message : 'Tokko no contesta.' }; }
-  return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+  ufSuma_('W'); return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
 }
 /* b = documento.número. El número lo inventa quien pide y queda guardado en el pedido: si no coincide, o el pedido tiene más de dos minutos, no se contesta */
 function busResponde_(b) {
@@ -81,7 +81,7 @@ function busB62_(n) { var A = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVW
 function busFichas_(q, u) {
   var c = CacheService.getScriptCache(), I = busIds_(q.i, 8), ya = I.length ? c.getAll(I.map(function (i) { return 'busF' + i; })) || {} : {}, O = {}, A = 'abcdefghij', S = [], F = I.filter(function (i) { try { var x = JSON.parse(ya['busF' + i] || 'null'); if (x) { O[i] = x; return false; } } catch (e) {} return true; });
   if (!F.length || !u) return O;
-  function lee(L) { return UrlFetchApp.fetchAll(L.map(function (x) { return { url: 'https://ficha.info/p/' + x, method: 'get', followRedirects: true, muteHttpExceptions: true }; })).map(function (r) { return r.getResponseCode() === 200 ? r.getContentText() : ''; }); }
+  function lee(L) { return UF_.fetchAll(L.map(function (x) { return { url: 'https://ficha.info/p/' + x, method: 'get', followRedirects: true, muteHttpExceptions: true }; })).map(function (r) { return r.getResponseCode() === 200 ? r.getContentText() : ''; }); }
   function pon(i, h) { var x = busFicha_(h, i); if (!x) return; O[i] = x; try { c.put('busF' + i, JSON.stringify(x), 21600); } catch (e) {} }
   lee(F.map(function (i) { var a = busB62_(i), b = busB62_(u); return A.charAt(a.length) + a + A.charAt(b.length) + b + busB62_(Math.floor(Math.abs(i - u) / 2)) + 'a'; })).forEach(function (h, n) { if (h.indexOf('basic_info') >= 0) { pon(F[n], h); return; } var m = /(?:^|[^0-9A-Za-z_])([0-9a-f]{32})(?![0-9A-Za-z])/.exec(h); if (m) S.push([F[n], m[1]]); });
   if (S.length) lee(S.map(function (x) { return x[1]; })).forEach(function (h, n) { pon(S[n][0], h); }); return O;

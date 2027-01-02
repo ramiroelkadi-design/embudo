@@ -14,7 +14,7 @@ function brZonas_() {
 }
 /* una vez por día, después de la competencia: dieciséis zonas, así cada una se renueva en la semana. Al principio, de a más, hasta tenerlas todas */
 function brPasada_() {
-  var pr = rbPr_(), hoy = avHoy_(); if (avMin_() < 330 || pr.getProperty('cpD') !== hoy || pr.getProperty('brZ') === hoy || typeof PUBL_ === 'undefined' || !PUBL_ || !PUBL_.length || !rbSesion_(80000)) return 0;
+  var pr = rbPr_(), hoy = avHoy_(); if (avMin_() < 330 || pr.getProperty('cpD') !== hoy || pr.getProperty('brZ') === hoy || typeof PUBL_ === 'undefined' || !PUBL_ || !PUBL_.length || ufPara_(15000) || !rbSesion_(80000)) return 0;
   var d = {}, J, n = 0, t0 = Date.now(), dol = cpDolar_(); try { d = doc_(pedir_(base_() + 'tasbase/barrios')); } catch (e) {} J = cpJ_(d.j, {});
   var L = brZonas_().filter(function (z) { return !J[z.id] || J[z.id].t < avHoy_(-6); }).sort(function (a, b) { return (J[a.id] ? J[a.id].t : '') < (J[b.id] ? J[b.id].t : '') ? -1 : 1; }), I = L.slice(0, Object.keys(J).length < 60 ? 45 : 16), listo = true;
   try { for (var i = 0; i < I.length; i++) { if (rbQueda_() < 24000) { listo = false; break; } var x = brMide_(I[i], J[I[i].id], hoy, dol); if (x) { J[I[i].id] = x; n++; } } } catch (e) { rbAnda_('brE', { t: new Date().toISOString(), e: String(e.message || '').slice(0, 200) }); if (!/^(sesion|uso|candado)$/.test(e.cod || '')) console.warn('Barrios: ' + e.message); listo = true; } finally { rbGuardaCk_(); }
@@ -36,7 +36,7 @@ function brMide_(z, antes, hoy, dol) {
 function brTrae_() {
   var pr = rbPr_(), hoy = avHoy_(), u = pr.getProperty('brB') || ''; if (u > avHoy_(-6) || pr.getProperty('brI') === hoy) return false; pr.setProperty('brI', hoy);
   try {
-    var r = UrlFetchApp.fetch('https://brechapropiedad.com/api/informe', { muteHttpExceptions: true }); if (r.getResponseCode() !== 200) throw new Error('contestó ' + r.getResponseCode()); var j = JSON.parse(r.getContentText('UTF-8')), B = {}, s = j.semana || {}, b = s.bajaPromedio || {}; if (!j.porBarrio || !j.porBarrio.length) throw new Error('vino sin barrios');
+    var r = UF_.fetch('https://brechapropiedad.com/api/informe', { muteHttpExceptions: true }); if (r.getResponseCode() !== 200) throw new Error('contestó ' + r.getResponseCode()); var j = JSON.parse(r.getContentText('UTF-8')), B = {}, s = j.semana || {}, b = s.bajaPromedio || {}; if (!j.porBarrio || !j.porBarrio.length) throw new Error('vino sin barrios');
     (j.barrios || []).forEach(function (x) { B[x.barrio] = { a: x.avisos, d: x.diasPromedio, b: x.pctBajaron, c: Math.abs(x.bajaPromedioPct || 0) }; }); j.porBarrio.forEach(function (x) { var y = B[x.barrio] = B[x.barrio] || { a: x.avisos, d: x.diasPromedio }, w = x.semana || {}; y.n = w.nuevos || 0; y.j = w.bajaron || 0; if (x.porAmbientes && x.porAmbientes.length) y.m = x.porAmbientes.map(function (m) { return [m.ambientes, m.avisos, m.diasPromedio, m.precioPromedioUSD, m.m2PromedioUSD]; }); });
     marcar_('barrios', { br: JSON.stringify({ t: String(j.dataAl || hoy).slice(0, 10), d: (j.diasPublicado || {}).promedio, dm: (j.diasPublicado || {}).mediana, b: (j.rebajas || {}).pctBajaron, c: Math.abs((j.rebajas || {}).recorteMedioPct || 0), n: s.nuevos, j: s.bajaron, jp: b.pct, ju: b.usd, B: B }) }, 'tasbase'); pr.setProperty('brB', hoy); return true;
   } catch (e) { rbAnda_('brB', { t: new Date().toISOString(), e: String(e.message || '').slice(0, 160) }); console.warn('Informe de Brecha: ' + e.message); return false; }

@@ -11,7 +11,7 @@ function bluConf_() { var a = doc_(pedir_(base_() + 'ajustes/gestion')).acm || {
 function bluEstado_(o) { var f = {}, m = []; Object.keys(o).forEach(function (k) { f[k] = typeof o[k] === 'number' ? { integerValue: String(o[k]) } : { stringValue: String(o[k]) }; m.push('updateMask.fieldPaths=blu.' + k); }); pedir_(base_() + 'ajustes/gestion?' + m.join('&'), { method: 'patch', payload: JSON.stringify({ fields: { blu: { mapValue: { fields: f } } } }) }); }
 /* la dirección para entrar lleva la clave: no se escribe nunca en el registro ni en un mensaje */
 function bluPide_(camino, tk) {
-  var r, c; try { r = UrlFetchApp.fetch(BLU_ + camino, { method: 'get', muteHttpExceptions: true, headers: tk ? { 'x-auth-token': tk } : {} }); c = r.getResponseCode(); } catch (e) { throw bluMal_('red', 'BlueSoft no contesta.'); }
+  var r, c; try { r = UF_.fetch(BLU_ + camino, { method: 'get', muteHttpExceptions: true, headers: tk ? { 'x-auth-token': tk } : {} }); c = r.getResponseCode(); } catch (e) { throw bluMal_('red', 'BlueSoft no contesta.'); }
   if (!tk && (c === 404 || c === 401 || c === 403)) throw bluMal_('clave', 'BlueSoft no aceptó el usuario o la contraseña.'); if (c === 401 || c === 403) throw bluMal_('sesion', 'BlueSoft cerró la sesión.'); if (c >= 300) throw bluMal_('red', 'BlueSoft respondió ' + c + '.');
   try { return JSON.parse(r.getContentText('UTF-8')); } catch (e) { throw bluMal_('red', 'BlueSoft contestó algo que no se entiende.'); }
 }
@@ -63,7 +63,7 @@ function bluFalta_(I, hoy) {
   return L.sort(function (a, b) { return a[2] - b[2] || a[3] - b[3]; });
 }
 /* de a un paso: leer meses, armar lo que se usa, completar con las fichas. Si queda tiempo, sigue con el que viene */
-function bluPasada_() { var t0 = Date.now(), n = 0; while (Date.now() - t0 < 38000 && n < 12 && bluPaso_()) n++; return n; }
+function bluPasada_() { if (ufPara_(14000)) return 0; var t0 = Date.now(), n = 0; while (Date.now() - t0 < 38000 && n < 12 && bluPaso_()) n++; return n; }
 function bluPaso_() {
   var pr = rbPr_(); if (pr.getProperty('bluOn') !== '1' || pr.getProperty('bluPara') === avHoy_()) return 0; var I, hoy = avHoy_(), t0 = Date.now(), n = 0; try { I = JSON.parse(pr.getProperty('bluI') || '{}'); } catch (e) { I = {}; }
   if (pr.getProperty('bluV') !== BLU_V_) { I = {}; pr.setProperty('bluV', BLU_V_); pr.deleteProperty('bluA'); pr.deleteProperty('bluQ'); if (!pr.getProperty('bluOfi')) CacheService.getScriptCache().remove('bluTk'); }
@@ -105,7 +105,7 @@ function bluMeses_(n) { var h = avHoy_(), L = []; for (var i = 0; i < n; i++) L.
 var BLT_ = '0123456789'.split('').map(function (n) { return 't-' + n; });
 /* abre varias fichas. El link corto arma la ficha y dice cuál es la definitiva: son dos lecturas, como en busFichas_. Devuelve [código, página] de cada una */
 function bluAbre_(L) {
-  function lee(K) { return K.length ? UrlFetchApp.fetchAll(K.map(function (x) { return { url: 'https://ficha.info/p/' + x, method: 'get', followRedirects: true, muteHttpExceptions: true }; })).map(function (r) { var c = r.getResponseCode(); return [c, c === 200 ? r.getContentText() : '']; }) : []; }
+  function lee(K) { return K.length ? UF_.fetchAll(K.map(function (x) { return { url: 'https://ficha.info/p/' + x, method: 'get', followRedirects: true, muteHttpExceptions: true }; })).map(function (r) { var c = r.getResponseCode(); return [c, c === 200 ? r.getContentText() : '']; }) : []; }
   var R = lee(L), S = []; R.forEach(function (r, i) { if (r[0] !== 200 || r[1].replace(/\\"/g, '"').indexOf('"property":{"id":') >= 0) return; var m = /(?:^|[^0-9A-Za-z_])([0-9a-f]{32})(?![0-9A-Za-z])/.exec(r[1]); if (m && m[1] !== L[i]) S.push([i, m[1]]); else r[2] = 1; });
   lee(S.map(function (x) { return x[1]; })).forEach(function (r, n) { R[S[n][0]] = r; }); return R;
 }
@@ -150,7 +150,7 @@ function bluGeo_() {
   var t0 = Date.now(), D = bluDocs_(bluMeses_(24).map(function (m) { return 'v' + m; }).concat(bluMeses_(12).map(function (m) { return 'a' + m; })).concat(['g'])), G = D.g || {}, P = [], V = {}, n = 0, ok = 0; delete D.g;
   Object.keys(D).forEach(function (m) { (D[m] || []).forEach(function (r) { var k = bluGeoK_(r), z; if (!k || V[k] || G[k] !== undefined) return; V[k] = 1; z = bluZona_(r[2]); P.push([k, Object.assign({ direccion: bluDir_(r[1]), max: 1, aplanar: true }, z[2] === 'CABA' ? { provincia: 'Ciudad Autónoma de Buenos Aires' } : { provincia: 'Buenos Aires', departamento: /clemente paz/i.test(z[3]) ? 'José C. Paz' : z[3] })]); }); }); var hay = P.length;
   while (P.length && n < 2400 && Date.now() - t0 < 40000) {
-    var L = P.splice(0, 300), R = UrlFetchApp.fetch('https://apis.datos.gob.ar/georef/api/direcciones', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify({ direcciones: L.map(function (x) { return x[1]; }) }) }), j; if (R.getResponseCode() >= 300) throw new Error('el servicio respondió ' + R.getResponseCode()); j = JSON.parse(R.getContentText('UTF-8')).resultados || [];
+    var L = P.splice(0, 300), R = UF_.fetch('https://apis.datos.gob.ar/georef/api/direcciones', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify({ direcciones: L.map(function (x) { return x[1]; }) }) }), j; if (R.getResponseCode() >= 300) throw new Error('el servicio respondió ' + R.getResponseCode()); j = JSON.parse(R.getContentText('UTF-8')).resultados || [];
     L.forEach(function (x, i) { var d = ((j[i] || {}).direcciones || [])[0] || {}, la = +d.ubicacion_lat, lo = +d.ubicacion_lon, si = la > -34.95 && la < -34.1 && lo > -59.3 && lo < -58.2; G[x[0]] = si ? [Math.round(la * 1e5) / 1e5, Math.round(lo * 1e5) / 1e5] : 0; n++; if (si) ok++; });
   }
   if (n) marcar_('g', { t: new Date().toISOString(), j: JSON.stringify(G) }, 'vendidos'); rbAnda_('bluG', { t: new Date().toISOString(), n: n, ok: ok, de: hay, f: P.length, s: Math.round((Date.now() - t0) / 1000) }); return n;

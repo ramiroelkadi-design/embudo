@@ -33,7 +33,7 @@ jobs:
       - name: Publicar
         if: env.SKIP != '1'
         run: |
-          C="npx --yes @google/clasp@2.4.2"; H="buscador $(cat apps-script/Buscador.gs apps-script/Tokko.gs apps-script/Portales.gs apps-script/appsscript.json | sha256sum | cut -c1-12)"
+          C="npx --yes @google/clasp@2.4.2"; H="buscador $(cat apps-script/Buscador.gs apps-script/Tokko.gs apps-script/Portales.gs apps-script/Red.gs apps-script/appsscript.json | sha256sum | cut -c1-12)"
           num() { grep -oE 'AKfycb[A-Za-z0-9_-]{20,}' | head -1; }
           $C deployments > /tmp/dep.txt 2>/tmp/err.txt || true
           ID=$(grep ' - buscador' /tmp/dep.txt | num || true); if [ -n "$ID" ]; then echo "::add-mask::$ID"; fi

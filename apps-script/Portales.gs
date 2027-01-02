@@ -2,7 +2,7 @@
    Lo mismo que antes traía el botón, ahora solo y sin que nadie tenga nada abierto. Solo lee (lista cerrada de Tokko.gs). */
 function rbLista0_(L) {   // varias lecturas a la vez; si la sesión venció, entra y repite
   L.forEach(function (u) { if (!LEER_.some(function (r) { return r.test(u); })) throw rbErr_('Consulta no permitida.', 'candado'); });
-  function manda() { var C = rbCk_(), ck = Object.keys(C).map(function (k) { return k + '=' + C[k]; }).join('; '); return UrlFetchApp.fetchAll(L.map(function (u) { return { url: TKW + u, method: 'get', followRedirects: false, muteHttpExceptions: true, headers: { Referer: TKW + '/properties/', Cookie: ck, 'X-Requested-With': 'XMLHttpRequest' } }; })); }
+  function manda() { var C = rbCk_(), ck = Object.keys(C).map(function (k) { return k + '=' + C[k]; }).join('; '); return UF_.fetchAll(L.map(function (u) { return { url: TKW + u, method: 'get', followRedirects: false, muteHttpExceptions: true, headers: { Referer: TKW + '/properties/', Cookie: ck, 'X-Requested-With': 'XMLHttpRequest' } }; })); }
   var R = manda(); if (R.some(function (r) { var h = r.getAllHeaders(); return r.getResponseCode() === 401 || (r.getResponseCode() >= 300 && r.getResponseCode() < 400 && /\/(login|not_connected)/.test(h.Location || h.location || '')); })) { rbEntra_(); R = manda(); }
   return R.map(function (r) { if (r.getResponseCode() !== 200) return null; try { return JSON.parse(r.getContentText()); } catch (e) { return null; } });
 }
@@ -114,9 +114,9 @@ function pubLista_(O) {
 /* Proppit es un link que adentro tiene los de otros seis portales: se cambian por los de cada uno */
 function pubProppit_(X) {   // X: [{ L: lista, i: cuál es el de Proppit }]
   for (var i = 0; i < X.length; i += 15) {
-    var G = X.slice(i, i + 15), R = UrlFetchApp.fetchAll(G.map(function (x) { return { url: x.L[x.i].u, followRedirects: false, muteHttpExceptions: true }; })), K = [];
+    var G = X.slice(i, i + 15), R = UF_.fetchAll(G.map(function (x) { return { url: x.L[x.i].u, followRedirects: false, muteHttpExceptions: true }; })), K = [];
     R.forEach(function (r, n) { var h = r.getAllHeaders(), id = (/property-links\/([0-9a-f-]{30,40})/i.exec(String(h.Location || h.location || '') + ' ' + (r.getResponseCode() < 300 ? r.getContentText().slice(0, 20000) : '')) || [])[1]; if (id) K.push([G[n], id]); });
-    if (K.length) UrlFetchApp.fetchAll(K.map(function (k) { return { url: 'https://api.proppit.com/property-links/' + k[1], muteHttpExceptions: true }; })).forEach(function (r, n) {
+    if (K.length) UF_.fetchAll(K.map(function (k) { return { url: 'https://api.proppit.com/property-links/' + k[1], muteHttpExceptions: true }; })).forEach(function (r, n) {
       var D = []; try { D = JSON.parse(r.getContentText()).data || []; } catch (e) {} D = D.filter(function (d) { return d && /^https:\/\//.test(d.link || ''); }); if (!D.length) return;
       var x = K[n][0], p = x.L[x.i]; x.L.splice.apply(x.L, [x.i, 1].concat(D.map(function (d) { return { n: String(d.site || '').slice(0, 30) || 'Proppit', u: d.link, f: p.f, s: p.s }; })));
     });
