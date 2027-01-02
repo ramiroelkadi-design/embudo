@@ -6,7 +6,7 @@
      Se leen una vez, cuando hacen falta. */
   var MEM = { b: {}, x: [], on: null };
   function memListo() {
-    if (!MEM.on) MEM.on = window.PRUEBA || !tfDb() ? null : Promise.all(['bajas', 'salidas'].map(function (k) { return tfDb().collection('tasbase').doc(k).get().then(function (d) { return dbEx(d) ? tkJson((d.data() || {}).j) : null; }); })).then(function (R) { MEM.b = R[0] || {}; MEM.x = R[1] || []; }, function () { MEM.on = null; });
+    if (MEM.on && MEM.h && Date.now() - MEM.h > VEN_H) MEM.on = null; if (!MEM.on) MEM.h = Date.now(); if (!MEM.on) MEM.on = window.PRUEBA || !tfDb() ? null : Promise.all(['bajas', 'salidas'].map(function (k) { return tfDb().collection('tasbase').doc(k).get().then(function (d) { return dbEx(d) ? tkJson((d.data() || {}).j) : null; }); })).then(function (R) { MEM.b = R[0] || {}; MEM.x = R[1] || []; }, function () { MEM.on = null; });
     return Promise.race([MEM.on || Promise.resolve(), new Promise(function (r) { setTimeout(r, 4000); })]);
   }
   /* en una misma respuesta, lo que se sabe por Zonaprop sirve para la ficha de Tokko de la misma propiedad: el día que se publicó */
