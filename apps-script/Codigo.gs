@@ -93,7 +93,8 @@ function revisarGuardias() {
   if (!ufToca_('O')) return;
   var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;   // evita que dos ejecuciones a la vez dupliquen eventos
   try { asegurarTareas_(); } catch (e) { console.error(e); }
-  try { revisarGuardias_(); } finally { lock.releaseLock(); }
+  try { revisarGuardias_(); } catch (e) { if (!UFX_) throw e; console.warn('Guardias: ' + e.message); } finally { lock.releaseLock(); }
+  if (UFX_) return ufSuma_('O');   // en el tope del día: se sigue en la próxima
   try { respaldoPendiente_(); } catch (e) { console.error(e); }
   try { opiNuevas_(); } catch (e) { console.error(e); }
   try { mercado_(); } catch (e) { console.error(e); }
@@ -777,9 +778,10 @@ function consultasNuevas() {
   if ((h < 7 && m % 10) || (gasto > 22e5 && m % 5) || !ufToca_('C')) return;
   try {
     var key = c.get('tkClave'); if (!key) { key = String(doc_(pedir_(base_() + 'ajustes/gestion')).tokkoKey || '').trim(); if (!key) return; c.put('tkClave', key, 21600); }
-    /* los dos pedidos salen juntos: las consultas nuevas y lo que la plataforma dejó anotado para hacer ya */
-    var RR = UF_.fetchAll([{ url: 'https://www.tokkobroker.com/api/v1/contact/?order_by=-deleted_at&limit=20&format=json&lang=es_ar&key=' + encodeURIComponent(key), muteHttpExceptions: true }, colaPedido_()]); cola = RR[1];
+    /* los dos pedidos salen juntos: las consultas nuevas y lo que la plataforma dejó anotado para hacer ya. Cerca del tope del día van de a uno, primero las consultas: juntos, si no hay lugar para los dos no sale ninguno */
+    var qc = 'https://www.tokkobroker.com/api/v1/contact/?order_by=-deleted_at&limit=20&format=json&lang=es_ar&key=' + encodeURIComponent(key), junto = ufHace_() >= 180, RR = junto ? UF_.fetchAll([{ url: qc, muteHttpExceptions: true }, colaPedido_()]) : [UF_.fetch(qc, { muteHttpExceptions: true })]; cola = RR[1];
     consultasMinuto_(RR[0], key, c, ya);
+    if (!junto) { var qo = colaPedido_(), qu = qo.url; delete qo.url; cola = UF_.fetch(qu, qo); }
   } catch (e) { console.warn('Consultas al instante: ' + e.message); }
   finally { c.put(kg, String(gasto + Date.now() - t0 + 200), 21600); }
   if (UFX_) return ufSuma_('C');
