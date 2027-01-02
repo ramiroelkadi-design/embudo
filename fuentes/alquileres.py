@@ -127,6 +127,7 @@ rep("      if (gF.vdL && v.loc !== gF.vdL) return false;","      if (gF.vdL && l
 rep("' del U$S/m² ajustado y lo aplicamos') + ' a la superficie homogénea del inmueble.']];","' del U$S/m² ajustado y lo aplicamos') + ' a la superficie homogénea del inmueble.' + (cf.edad && comps.some(function (c) { return tedVieja(c, A); }) ? ' Las de más de ' + (A ? 3 : 6) + ' meses publicadas pesan menos.' : '')]];")
 
 # la base que se publica para los asesores es la nuestra: lo de la red lo lee cada uno de donde está
+rep("      return !sl || norm(c.loc || '') === sl;\n    }\n    return (cf.alq","      return !sl || norm(c.loc || '') === sl || venEnZona(t, c);\n    }\n    return (cf.alq")
 rep("var items = tasBaseItems().map(function (c) {","var items = tasBaseItems().filter(venNuestra).map(function (c) {")
 
 # ayuda: lo vendido y lo publicado, en una sola búsqueda
