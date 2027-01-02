@@ -60,7 +60,8 @@
 
   /* al sumar una vendida a la tasación, se completa con sus demás fotos y con cómo era: así el informe sale con todo */
   tasAdd = (function (o) { return function (t, list) {
-    var V = (list || []).filter(function (c) { return /^blu:/.test(c.key || '') && c.vid && c.vnf; }), r; V.forEach(function (c) { c.fotosTry = true; }); r = o.apply(this, arguments); if (!V.length) return r;
+    list = (list || []).map(function (c) { return c.ven ? tbuSinVen(c) : c; });   /* también las que se suman desde el mapa */
+    var V = list.filter(function (c) { return /^blu:/.test(c.key || '') && c.vid && c.vnf; }), r; V.forEach(function (c) { c.fotosTry = true; }); r = o.call(this, t, list); if (!V.length) return r;
     Promise.all(V.map(function (c) { return fovVen(c.vid).then(function (d) { return [c.key, d]; }); })).then(function (R) {
       var y = gGet('tasaciones', t.id), n = 0, C; if (!y) return; C = (y.comps || []).map(function (c) { var x = R.filter(function (z) { return z[0] === c.key && z[1]; })[0], f = x ? tbuDato(c, x[1]) : {}; if (!Object.keys(f).length) return c; n++; return Object.assign({}, c, f); }); if (!n) return; gUpd('tasaciones', t.id, { comps: C }); if (gOpen && gOpen.id === t.id && gOpen.tab === 'comp') tasAseRefreshSafe();
     }).catch(function (e) { console.warn('Fotos de las vendidas', e); }); return r;
