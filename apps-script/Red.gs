@@ -8,6 +8,8 @@ var UFN_ = 0, UFV_ = null, UF_K_ = ['C', 'S', 'W', 'O'], UF_ = {
 };
 /* si Google avisa que se llegó al tope, lo que puede esperar para por tres horas */
 function ufTope_(e) { if (/demasiadas veces|too many times/i.test(String(e && e.message || e))) try { CacheService.getScriptCache().put('ufTope', new Date().toISOString(), 10800); } catch (x) {} }
+/* en el tope, la pasada larga va cada media hora: lo que queda es para las consultas */
+function ufEnTope_() { try { return !!CacheService.getScriptCache().get('ufTope'); } catch (e) { return false; } }
 /* al terminar cada tarea, lo que usó */
 function ufSuma_(k) { var n = UFN_, c; if (!n) return; UFN_ = 0; try { c = CacheService.getScriptCache(); c.put('uf' + k, String((+c.get('uf' + k) || 0) + n), 21600); } catch (e) {} }
 /* cada diez minutos pasa a la cuenta de las últimas 24 horas */

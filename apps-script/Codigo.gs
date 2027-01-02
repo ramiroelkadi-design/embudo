@@ -467,6 +467,7 @@ function tkSlim_(p) {
     lat: +p.geo_lat || null, lng: +p.geo_long || null, sup: +p.total_surface || +p.roofed_surface || null, supCub: +p.roofed_surface || null, supTot: +p.total_surface || null, amb: +p.room_amount || null, st: p.status != null ? p.status : null };
 }
 function sincronizarTokko() {
+  if (ufEnTope_() && new Date().getMinutes() % 30 >= 10) return;
   var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return; try { ufMuestra_(); } catch (e) { console.warn('Cuenta de la red: ' + e.message); }
   try {
     try { sincronizarTokko_(); } catch (e) { console.error(e); }
