@@ -5,7 +5,7 @@
    que el nuestro le pueda consultar. Ni comisiones ni comentarios. «portal» trae datos de la cuenta de cada oficina: no se guarda ni se escribe en ningún lado.
      vendidos/{v|a}{año-mes}   j: las ventas (v) o los alquileres (a) de ese mes, una fila por operación, en el orden de BLU_C_. Lo lee solo esta tarea
    De a pocos meses por vez; los últimos cuatro se vuelven a leer todos los días, porque las oficinas cargan con atraso. bluI dice cuándo se leyó cada uno. */
-var BLU_ = 'https://coldwellbanker.qreative.com.ar/api-realestate', BLU_C_ = ['fecha', 'dir', 'ubic', 'tipo', 'amb', 'dorm', 'hom', 'cub', 'cierre', 'mon', 'pub', 'alta', 'ref', 'ofi', 'url', 'tid', 'foto'], BLU_V_ = '3', BLU_A_ = '4';   /* la versión de la fila: si cambia, se vuelve a leer todo. La del armado: si cambia, se arma de nuevo con lo que ya se leyó */
+var BLU_ = 'https://coldwellbanker.qreative.com.ar/api-realestate', BLU_C_ = ['fecha', 'dir', 'ubic', 'tipo', 'amb', 'dorm', 'hom', 'cub', 'cierre', 'mon', 'pub', 'alta', 'ref', 'ofi', 'url', 'tid', 'foto'], BLU_V_ = '3', BLU_A_ = '5';   /* la versión de la fila: si cambia, se vuelve a leer todo. La del armado: si cambia, se arma de nuevo con lo que ya se leyó */
 function bluMal_(cod, m) { var e = new Error(m); e.cod = cod; return e; }
 function bluConf_() { var a = doc_(pedir_(base_() + 'ajustes/gestion')).acm || {}; return { u: String(a.bsUser || '').trim(), p: String(a.bsPass || '') }; }
 function bluEstado_(o) { var f = {}, m = []; Object.keys(o).forEach(function (k) { f[k] = typeof o[k] === 'number' ? { integerValue: String(o[k]) } : { stringValue: String(o[k]) }; m.push('updateMask.fieldPaths=blu.' + k); }); pedir_(base_() + 'ajustes/gestion?' + m.join('&'), { method: 'patch', payload: JSON.stringify({ fields: { blu: { mapValue: { fields: f } } } }) }); }
@@ -122,12 +122,16 @@ function bluFichas_() {
     L.forEach(function (x, i) { var k = x[2], f = F[i]; n++; if (f) { ok++; f[14] = hoy; if (f[9] && f[9].charAt(0) !== 'o') tel++; if (f[13]) FO.push([k, bluFotos_(H[i])]); } T['t-' + k % 10][k] = f || hoy; W['t-' + k % 10] = 1; }); if (F.some(Boolean)) { mal = 0; ult = []; } else { mal++; L.forEach(function (x) { ult.push(x[2]); }); } if (mal >= 4 && anda === undefined) anda = bluAnda_(u); if (mal >= 4 && anda) { mal = 0; ult = []; } if (c1[429] || c2[429]) break; Utilities.sleep(150);
   }
   /* si no abre ni una que hoy está publicada, no es de las propiedades: se deja para mañana, sin darlas por cerradas */
-  if (mal >= 4) ult.forEach(function (k) { delete T['t-' + k % 10][k]; }); if (mal >= 4 && !ok) { pr.setProperty('bluQ', hoy); rbAnda_('bluT', { t: new Date().toISOString(), n: n, ok: ok, f: hay, de: hay, c: c1, d: c2, l: la, u: u ? 1 : 0, no: 1 }); return 0; }
+  if (mal >= 4) ult.forEach(function (k) { delete T['t-' + k % 10][k]; }); if (mal >= 4 && !ok) { pr.setProperty('bluQ', hoy); rbAnda_('bluT', { t: new Date().toISOString(), n: n, ok: ok, f: hay, de: hay, c: c1, d: c2, l: la, u: u ? 1 : 0, no: 1, cn: BLU_CN_ }); return 0; }
   var b = base_().replace(/\/documents\/$/, '/documents'), raiz = b.replace(/^.*?\/v1\//, '') + '/vendidos/f-', nf = 0; for (var i = 0; i < FO.length; i += 150) pedir_(b + ':commit', { method: 'post', payload: JSON.stringify({ writes: FO.slice(i, i + 150).map(function (x) { nf += x[1].f.length; return { update: { name: raiz + x[0], fields: { j: { stringValue: JSON.stringify(x[1]) } } } }; }) }) });
-  Object.keys(W).forEach(function (k) { marcar_(k, { t: new Date().toISOString(), j: JSON.stringify(T[k]) }, 'vendidos'); }); pr.setProperty('bluFd', hoy + '|' + (lleva + n)); if (!Q.length || !n || mal >= 4 || lleva + n >= BLU_DIA_) pr.setProperty('bluQ', hoy); rbAnda_('bluT', { t: new Date().toISOString(), n: n, ok: ok, te: tel, nu: nu, fo: nf, f: Q.length, de: hay, c: c1, d: c2, l: la, u: u ? 1 : 0, s: Math.round((Date.now() - t0) / 1000) }); return n;
+  Object.keys(W).forEach(function (k) { marcar_(k, { t: new Date().toISOString(), j: JSON.stringify(T[k]) }, 'vendidos'); }); pr.setProperty('bluFd', hoy + '|' + (lleva + n)); if (!Q.length || !n || mal >= 4 || lleva + n >= BLU_DIA_) pr.setProperty('bluQ', hoy); rbAnda_('bluT', { t: new Date().toISOString(), n: n, ok: ok, te: tel, nu: nu, fo: nf, f: Q.length, de: hay, c: c1, d: c2, l: la, u: u ? 1 : 0, cn: BLU_CN_, dia: lleva + n, s: Math.round((Date.now() - t0) / 1000) }); return n;
 }
 /* ¿las fichas abren? Prueba con cuatro de la red que hoy están publicadas */
-function bluAnda_(u) { var L = []; try { L = bluAlbum_().sort(function (a, b) { return b - a; }).slice(0, 4); } catch (e) {} return !!(u && L.length) && bluAbre_(L.map(function (k) { return bluLink_(k, u); })).some(function (r) { return r[1] && bluFicha_(r[1]); }); }
+var BLU_CN_ = '';   /* cómo salió esa prueba, para el registro */
+function bluAnda_(u) {
+  var L = [], R; try { L = bluAlbum_().sort(function (a, b) { return b - a; }); } catch (e) { BLU_CN_ = e.message; } if (!u || !L.length) { BLU_CN_ = BLU_CN_ || 'sin álbum'; return false; }
+  R = bluAbre_([0, 0.25, 0.5, 0.75].map(function (x) { return bluLink_(L[Math.floor(x * L.length)], u); })); BLU_CN_ = L.length + ': ' + R.map(function (r) { return r[0] + (r[2] ? 's' : '') + (r[1] && bluFicha_(r[1]) ? 'ok' : ''); }).join(' '); return / \d+ok/.test(BLU_CN_);
+}
 /* Cuando una propiedad se vende, su ficha deja de abrir, y BlueSoft avisa recién al cerrar. Por eso se guardan antes las fotos y los datos de las de la red que hoy compiten con las nuestras (Compe.gs):
    el día que se vendan, ya están. Devuelve sus números de Tokko */
 function bluAlbum_() {
