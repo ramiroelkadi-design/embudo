@@ -480,6 +480,7 @@ function sincronizarTokko() {
   if (Date.now() - t0 < 150000) try { pubPasada_(); } catch (e) { console.error(e); }
   if (Date.now() - t0 < 120000) try { cpPasada_(); } catch (e) { console.error(e); rbAnda_('cpE', { t: new Date().toISOString(), e: 'Pasada: ' + String(e.message || e).slice(0, 180) }); }   // la competencia de cada publicada, una vez por día
   try { cpAvisa_(); } catch (e) { console.error(e); }
+  try { ceAvisa_(); } catch (e) { console.error(e); }   // lo que se vendió cerca de lo de cada asesor
   if (Date.now() - t0 < 120000) try { brPasada_(); } catch (e) { console.error(e); }   // los números de cada barrio, unas zonas por día
   try { brTrae_(); } catch (e) { console.error(e); }
   if (Date.now() - t0 < 180000) try { bluPasada_(); } catch (e) { console.error(e); }   // los valores de cierre de la red, de BlueSoft, si la oficina lo conectó

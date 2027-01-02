@@ -142,6 +142,11 @@ service cloud.firestore {
       allow read: if esRecep();
       allow read: if esAsesor() && aseId == miAsesorId();
     }
+    // LO QUE SE VENDIÓ CERCA de sus propiedades y de sus tasaciones (Cerca.gs). Igual que la competencia: cada uno lee solo lo suyo.
+    match /cerca/{aseId} {
+      allow read: if esRecep();
+      allow read: if esAsesor() && aseId == miAsesorId();
+    }
     // PRESENTACIONES DE LA INDUCCIÓN: las sube la oficina. A cada asesor se le abre cada una recién cuando termina ese encuentro, según las
     // fechas de su grupo. Esas fechas las publica la oficina en su portal: el asesor las lee, pero no las puede cambiar.
     match /induccion/{n} {
